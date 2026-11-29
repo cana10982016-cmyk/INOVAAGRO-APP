@@ -288,3 +288,19 @@
   .fin-tab tbody tr.fin-mes td:first-child { flex: 1; }
   .fin-tab tbody tr.fin-mes td.fin-mes-x { display: none; }
 }
+
+/* Separação por ano */
+.fin-tab tbody tr.fin-ano td { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border-top: 2px solid var(--accent); }
+.fin-tab tbody tr.fin-ano:hover td { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
+.fin-ano .fin-mes-i > b, .fin-ano .fin-mes-v b { font-size: 15px; font-weight: 700; }
+.fin-meses button.ano { min-width: 92px; background: var(--accent); border-color: var(--accent); color: #fff; }
+.fin-meses button.ano .m, .fin-meses button.ano small { color: rgba(255, 255, 255, .85); }
+.fin-meses button.ano:not(:first-child) { margin-left: 10px; }
+@media (max-width: 760px) {
+  .fin-tab tbody tr.fin-ano { margin-top: 18px; padding: 0 10px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+  .fin-tab tbody tr.fin-ano td { border-top: 0; }
+}
+.fin-mes-i { min-width: 0; }
+.fin-mes-i > b { white-space: nowrap; }
+.fin-mes-i .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 760px) { .fin-mes-i { gap: 8px; } .fin-mes-i .muted { font-size: 12px; } .fin-tab tbody tr.fin-mes td:first-child { min-width: 0; } }

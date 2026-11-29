@@ -53,9 +53,9 @@ window.Financeiro = (function () {
 
   // ---------- Estado e preferências ----------
   const LS = 'inovaagro.financeiro.v1';
-  const F = { aba: 'resumo', per: 'mes', de: '', ate: '', veic: '', func: '', tipo: '', faz: '', status: '', lim: 80, sel: new Set(), ultVeic: '', cf: 'abertas', lucroAberto: '', ctr: '', mes: '', fech: new Set() };
+  const F = { aba: 'resumo', per: 'mes', de: '', ate: '', veic: '', func: '', tipo: '', faz: '', status: '', lim: 80, sel: new Set(), ultVeic: '', cf: 'abertas', lucroAberto: '', ctr: '', mes: '', ano: '', fech: new Set() };
   try { Object.assign(F, JSON.parse(localStorage.getItem(LS) || '{}'), { sel: new Set(), lim: 80, fech: new Set() }); } catch (e) { }
-  const salvarPref = () => { try { localStorage.setItem(LS, JSON.stringify({ aba: F.aba, per: F.per, de: F.de, ate: F.ate, veic: F.veic, func: F.func, tipo: F.tipo, faz: F.faz, status: F.status, ultVeic: F.ultVeic, mes: F.mes })); } catch (e) { } };
+  const salvarPref = () => { try { localStorage.setItem(LS, JSON.stringify({ aba: F.aba, per: F.per, de: F.de, ate: F.ate, veic: F.veic, func: F.func, tipo: F.tipo, faz: F.faz, status: F.status, ultVeic: F.ultVeic, mes: F.mes, ano: F.ano })); } catch (e) { } };
 
   const S = () => I().S;
   const veiculos = () => (S().data.veiculos || []).slice().sort((a, b) => String(a.placa || '').localeCompare(String(b.placa || '')));
@@ -85,7 +85,7 @@ window.Financeiro = (function () {
   const nomePessoa = em => { if (!em) return '—'; const m = membros[String(em).toLowerCase()]; return (m && m.nome) || (S().nomes || {})[String(em).toLowerCase()] || (em === 'local' ? 'Este aparelho' : String(em).split('@')[0]); };
 
   // ---------- Período ----------
-  const PER = { mes: 'Este mês', mes_ant: 'Mês passado', mesx: 'Escolher mês', d30: 'Últimos 30 dias', d90: 'Últimos 90 dias', ano: 'Este ano', tudo: 'Tudo', custom: 'Escolher datas' };
+  const PER = { mes: 'Este mês', mes_ant: 'Mês passado', mesx: 'Escolher mês', d30: 'Últimos 30 dias', d90: 'Últimos 90 dias', ano: 'Este ano', anox: 'Escolher ano', tudo: 'Tudo', custom: 'Escolher datas' };
   const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   function periodo() {
     const h = new Date(), y = h.getFullYear(), m = h.getMonth();
@@ -95,6 +95,7 @@ window.Financeiro = (function () {
       case 'd30': return [iso(new Date(h - 29 * 864e5)), iso(h)];
       case 'd90': return [iso(new Date(h - 89 * 864e5)), iso(h)];
       case 'ano': return [y + '-01-01', y + '-12-31'];
+      case 'anox': { const a = F.ano || String(y); return [a + '-01-01', a + '-12-31']; }
       case 'mesx': { const [a, b] = (F.mes || I().today().slice(0, 7)).split('-').map(Number); return [iso(new Date(a, b - 1, 1)), iso(new Date(a, b, 0))]; }
       case 'custom': return [F.de || '', F.ate || ''];
       default: return ['', ''];
@@ -104,6 +105,7 @@ window.Financeiro = (function () {
   const MES_LONGO = m => new Date(m + '-15T12:00:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase());
   const MES_CURTO = m => { const t = new Date(m + '-15T12:00:00').toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''); return t + (m.slice(0, 4) !== I().today().slice(0, 4) ? '/' + m.slice(2, 4) : ''); };
   const mesSomar = (m, k) => { const [a, b] = m.split('-').map(Number), d = new Date(a, b - 1 + k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+  const anoDoFiltro = () => ['ano', 'anox'].includes(F.per) ? periodo()[0].slice(0, 4) : '';
   const mesDoFiltro = () => ['mes', 'mes_ant', 'mesx'].includes(F.per) ? periodo()[0].slice(0, 7) : '';
   const noPer = (d, p) => (!p[0] || (d || '') >= p[0]) && (!p[1] || (d || '') <= p[1]);
   function filtradas(semPeriodo) {
@@ -319,6 +321,7 @@ window.Financeiro = (function () {
       ${F.aba === 'contratos' ? '' : `<div class="fin-filtros">
         <select data-flt="per" aria-label="Período">${Object.entries(PER).map(([k, l]) => `<option value="${k}" ${F.per === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
         ${mesDoFiltro() ? `<span class="fin-mesnav" role="group" aria-label="Mês"><button type="button" data-f="mes-nav" data-d="-1" aria-label="Mês anterior">${svg(IC.voltar)}</button><b>${esc(MES_LONGO(mesDoFiltro()))}</b><button type="button" data-f="mes-nav" data-d="1" aria-label="Próximo mês" ${mesDoFiltro() >= I().today().slice(0, 7) ? 'disabled' : ''}>${svg(IC.voltar)}</button></span>` : ''}
+        ${anoDoFiltro() ? `<span class="fin-mesnav" role="group" aria-label="Ano"><button type="button" data-f="ano-nav" data-d="-1" aria-label="Ano anterior">${svg(IC.voltar)}</button><b>Ano de ${esc(anoDoFiltro())}</b><button type="button" data-f="ano-nav" data-d="1" aria-label="Próximo ano" ${anoDoFiltro() >= I().today().slice(0, 4) ? 'disabled' : ''}>${svg(IC.voltar)}</button></span>` : ''}
         ${F.per === 'custom' ? `<input type="date" data-flt="de" value="${esc(F.de)}" aria-label="De"><input type="date" data-flt="ate" value="${esc(F.ate)}" aria-label="Até">` : ''}
         ${['contas', 'lucro', 'contratos'].includes(F.aba) ? '' : `<select data-flt="veic" aria-label="Veículo"><option value="">Todos os veículos</option>${veiculos().map(v => `<option value="${esc(v.id)}" ${String(v.id) === F.veic ? 'selected' : ''}>${esc(v.placa)} · ${esc(v.modelo || '')}</option>`).join('')}</select>
         ${adm ? `<select data-flt="func" aria-label="Funcionário"><option value="">Toda a equipe</option>${pessoas.map(e => `<option value="${esc(e)}" ${e === F.func ? 'selected' : ''}>${esc(nomePessoa(e))}</option>`).join('')}</select>` : ''}
@@ -402,10 +405,21 @@ window.Financeiro = (function () {
     for (const d of ord) { const m = String(d.data || '').slice(0, 7) || 'sem'; if (!meses.has(m)) meses.set(m, { n: 0, v: 0 }); const x = meses.get(m); x.n++; x.v += n(d.valor); }
     const cols = adm ? 10 : 7, nomeM = m => m === 'sem' ? 'Sem data' : MES_LONGO(m);
     const cab = m => { const x = meses.get(m), f = F.fech.has(m); return `<tr class="fin-mes${f ? ' fech' : ''}" data-f="mes-tog" data-m="${esc(m)}" aria-expanded="${!f}"><td colspan="${adm ? cols - 2 : cols}"><span class="fin-mes-i"><i class="chev">${svg(IC.voltar)}</i><b>${esc(nomeM(m))}</b><span class="muted">${I().fmtInt(x.n)} lançamento${x.n > 1 ? 's' : ''}</span></span></td>${adm ? `<td class="r num fin-mes-v"><b>${R$(x.v)}</b></td><td class="fin-mes-x"></td>` : ''}</tr>`; };
-    let mAnt = null; const linhasHtml = [];
-    for (const d of mostra) { const m = String(d.data || '').slice(0, 7) || 'sem'; if (m !== mAnt) { linhasHtml.push(cab(m)); mAnt = m; } if (!F.fech.has(m)) linhasHtml.push(d); }
+    // Separação por ano (aparece quando o filtro pega mais de um ano)
+    const anos = new Map();
+    for (const d of ord) { const a = String(d.data || '').slice(0, 4) || 'sem'; if (!anos.has(a)) anos.set(a, { n: 0, v: 0 }); const x = anos.get(a); x.n++; x.v += n(d.valor); }
+    const variosAnos = anos.size > 1;
+    const cabAno = a => { const x = anos.get(a), f = F.fech.has('a' + a); return `<tr class="fin-mes fin-ano${f ? ' fech' : ''}" data-f="mes-tog" data-m="a${esc(a)}" aria-expanded="${!f}"><td colspan="${adm ? cols - 2 : cols}"><span class="fin-mes-i"><i class="chev">${svg(IC.voltar)}</i><b>${a === 'sem' ? 'Sem data' : 'Ano de ' + esc(a)}</b><span class="muted">${I().fmtInt(x.n)} lançamento${x.n > 1 ? 's' : ''}</span></span></td>${adm ? `<td class="r num fin-mes-v"><b>${R$(x.v)}</b></td><td class="fin-mes-x"></td>` : ''}</tr>`; };
+    let mAnt = null, aAnt = null; const linhasHtml = [];
+    for (const d of mostra) {
+      const m = String(d.data || '').slice(0, 7) || 'sem', a = m === 'sem' ? 'sem' : m.slice(0, 4);
+      if (variosAnos && a !== aAnt) { linhasHtml.push(cabAno(a)); aAnt = a; }
+      if (variosAnos && F.fech.has('a' + a)) continue;
+      if (m !== mAnt) { linhasHtml.push(cab(m)); mAnt = m; } if (!F.fech.has(m)) linhasHtml.push(d);
+    }
     const varios = meses.size > 1, maxV = Math.max(...[...meses.values()].map(x => adm ? x.v : x.n), 1);
-    const faixa = varios ? `<div class="fin-meses" role="list" aria-label="Despesas por mês">${[...meses.entries()].filter(([m]) => m !== 'sem').map(([m, x]) => `<button role="listitem" data-f="mes-ir" data-m="${esc(m)}" title="Ver só ${esc(MES_LONGO(m))}"><span class="m">${esc(MES_CURTO(m))}</span><b class="num">${adm ? R0(x.v) : I().fmtInt(x.n)}</b><small>${adm ? I().fmtInt(x.n) + ' lanç.' : 'lançamento' + (x.n > 1 ? 's' : '')}</small><i style="width:${Math.max(6, (adm ? x.v : x.n) / maxV * 100).toFixed(1)}%"></i></button>`).join('')}</div>` : '';
+    let aF = null;
+    const faixa = varios ? `<div class="fin-meses" role="list" aria-label="Despesas por mês">${[...meses.entries()].filter(([m]) => m !== 'sem').map(([m, x]) => `${variosAnos && m.slice(0, 4) !== aF ? (aF = m.slice(0, 4), `<button role="listitem" class="ano" data-f="ano-ir" data-a="${esc(aF)}" title="Ver só o ano de ${esc(aF)}"><span class="m">Ano</span><b class="num">${esc(aF)}</b><small>${adm ? esc(R0(anos.get(aF).v)) : I().fmtInt(anos.get(aF).n) + ' lanç.'}</small></button>`) : ''}<button role="listitem" data-f="mes-ir" data-m="${esc(m)}" title="Ver só ${esc(MES_LONGO(m))}"><span class="m">${esc(MES_CURTO(m))}</span><b class="num">${adm ? R0(x.v) : I().fmtInt(x.n)}</b><small>${adm ? I().fmtInt(x.n) + ' lanç.' : 'lançamento' + (x.n > 1 ? 's' : '')}</small><i style="width:${Math.max(6, (adm ? x.v : x.n) / maxV * 100).toFixed(1)}%"></i></button>`).join('')}</div>` : '';
     const sel = [...F.sel].filter(id => I().get('despesas', id));
     return `${faixa}${adm && sel.length ? `<div class="fin-bulk"><b>${sel.length} selecionada(s)</b><button class="btn small" data-f="bulk" data-st="Aprovada">${svg(IC.ok)}Aprovar</button><button class="btn small" data-f="bulk" data-st="Reembolsada">Marcar reembolsada</button><button class="btn small" data-f="bulk" data-st="Recusada">Recusar</button><button class="lnk" data-f="sel-limpar">Limpar seleção</button></div>` : ''}
       <div class="table-wrap fin-tab"><table><thead><tr>${adm ? `<th class="ck"><input type="checkbox" data-f="sel-tudo" aria-label="Selecionar todas" ${mostra.length && mostra.every(d => F.sel.has(String(d.id))) ? 'checked' : ''}></th>` : ''}<th>Data</th><th>Tipo</th><th>Detalhe</th><th>Veículo</th><th>Fazenda</th>${adm ? '<th>Funcionário</th>' : ''}<th>Situação</th>${adm ? '<th class="r">Valor</th>' : ''}<th aria-label="Comprovante"></th></tr></thead>
@@ -461,6 +475,7 @@ window.Financeiro = (function () {
       case 'mais': F.lim += 120; render(); break;
       case 'mes-nav': F.fech.clear(); F.mes = mesSomar(mesDoFiltro() || I().today().slice(0, 7), +b.dataset.d); F.per = F.mes === I().today().slice(0, 7) ? 'mes' : 'mesx'; F.lim = 80; F.sel.clear(); salvarPref(); render(); break;
       case 'mes-ir': F.fech.clear(); F.mes = b.dataset.m; F.per = F.mes === I().today().slice(0, 7) ? 'mes' : 'mesx'; F.lim = 80; F.sel.clear(); salvarPref(); render(); break;
+      case 'ano-nav': case 'ano-ir': { F.fech.clear(); F.ano = b.dataset.f === 'ano-ir' ? b.dataset.a : String(+(anoDoFiltro() || I().today().slice(0, 4)) + +b.dataset.d); F.per = F.ano === I().today().slice(0, 4) ? 'ano' : 'anox'; F.lim = 80; F.sel.clear(); salvarPref(); render(); break; }
       case 'mes-tog': F.fech.has(b.dataset.m) ? F.fech.delete(b.dataset.m) : F.fech.add(b.dataset.m); render(); break;
       case 'sel-limpar': F.sel.clear(); render(); break;
       case 'bulk': {
@@ -780,7 +795,7 @@ window.Financeiro = (function () {
     return libP[k] = libP[k] || new Promise((ok, falha) => { const s = document.createElement('script'); s.src = LIBS[k][0]; s.onload = ok; s.onerror = () => { delete libP[k]; falha(new Error('lib')); }; document.head.appendChild(s); });
   }
   function filtroTxt() {
-    const p = periodo(), out = [F.per === 'custom' ? `${fd(p[0])} a ${fd(p[1])}` : F.per === 'tudo' ? 'Todo o período' : F.per === 'mesx' ? MES_LONGO(p[0].slice(0, 7)) : `${PER[F.per]} (${fd(p[0])} a ${fd(p[1])})`];
+    const p = periodo(), out = [F.per === 'custom' ? `${fd(p[0])} a ${fd(p[1])}` : F.per === 'tudo' ? 'Todo o período' : F.per === 'mesx' ? MES_LONGO(p[0].slice(0, 7)) : F.per === 'anox' ? 'Ano de ' + p[0].slice(0, 4) : `${PER[F.per]} (${fd(p[0])} a ${fd(p[1])})`];
     if (F.veic) out.push('Veículo ' + ((veic(F.veic) || {}).placa || ''));
     if (F.func) out.push(nomePessoa(F.func));
     if (F.tipo) out.push(TIPO_INFO[F.tipo].plural);
@@ -791,7 +806,7 @@ window.Financeiro = (function () {
   const r2 = v => v == null ? null : Math.round(v * 100) / 100;
   function linhas(lista) {
     return lista.slice().sort((a, b) => String(a.data || '').localeCompare(String(b.data || ''))).map(d => ({
-      'Mês': d.data ? MES_LONGO(String(d.data).slice(0, 7)) : '', Data: fd(d.data), Tipo: d.tipo, Detalhe: descr(d), 'Veículo': (veic(d.veiculo_id) || {}).placa || '', 'Km': d.km ?? null, 'Litros': d.litros ?? null, 'R$/L': d.preco_litro ?? null,
+      Ano: d.data ? String(d.data).slice(0, 4) : '', 'Mês': d.data ? MES_LONGO(String(d.data).slice(0, 7)) : '', Data: fd(d.data), Tipo: d.tipo, Detalhe: descr(d), 'Veículo': (veic(d.veiculo_id) || {}).placa || '', 'Km': d.km ?? null, 'Litros': d.litros ?? null, 'R$/L': d.preco_litro ?? null,
       Fazenda: (I().get('fazendas', d.fazenda_id) || {}).nome || '', 'Funcionário': nomePessoa(d.usuario), Pagamento: d.forma_pagamento || '', 'Situação': d.status || 'Pendente', 'Valor (R$)': r2(n(d.valor)), Comprovante: d.comprovante ? 'Sim' : 'Não', 'Observações': d.obs || '',
     }));
   }
@@ -809,7 +824,9 @@ window.Financeiro = (function () {
     if (!lista.length) { I().toast('Nenhuma despesa neste filtro.'); return; }
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(linhas(lista)), 'Lançamentos');
     { const pm = porGrupo(lista, d => String(d.data || '').slice(0, 7), m => m ? MES_LONGO(m) : 'Sem data', 'Mês'), ord = new Map([...new Set(lista.map(d => String(d.data || '').slice(0, 7)))].sort().map((m, i) => [m ? MES_LONGO(m) : 'Sem data', i]));
-      if (pm.length > 1) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(pm.sort((a, b) => ord.get(a['Mês']) - ord.get(b['Mês']))), 'Por mês'); }
+      if (pm.length > 1) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(pm.sort((a, b) => ord.get(a['Mês']) - ord.get(b['Mês']))), 'Por mês');
+      const pa = porGrupo(lista, d => String(d.data || '').slice(0, 4), a => a || 'Sem data', 'Ano');
+      if (pa.length > 1) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(pa.sort((a, b) => String(a.Ano).localeCompare(String(b.Ano)))), 'Por ano'); }
     const pv = porVeiculo(p, lista); if (pv.length) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(pv), 'Por veículo');
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(porGrupo(lista, d => String(d.usuario || '').toLowerCase(), nomePessoa, 'Funcionário')), 'Por funcionário');
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(porGrupo(lista.flatMap(d => partes(d).length ? partes(d).map(([fid, v]) => Object.assign({}, d, { fazenda_id: fid, valor: v })) : [d]), d => d.fazenda_id, id => id ? (I().get('fazendas', id) || {}).nome || '' : 'Sem fazenda', 'Fazenda')), 'Por fazenda');
