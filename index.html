@@ -2092,6 +2092,44 @@ body.campo-on .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); ma
 .fin-ctr td.cp .btn { white-space: nowrap; }
 .fin-vazio .btn { margin-top: 12px; }
 
+/* Despesas separadas por mês */
+.fin-mesnav { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.fin-mesnav b { min-width: 150px; text-align: center; font-size: 13.5px; font-weight: 600; }
+.fin-mesnav button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--fg); cursor: pointer; }
+.fin-mesnav button:hover:not(:disabled) { background: var(--row-hover); }
+.fin-mesnav button:disabled { opacity: .3; cursor: default; }
+.fin-mesnav button[data-d="1"] svg { transform: scaleX(-1); }
+.fin-mesnav svg, .fin-mes .chev svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fin-meses { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; margin-bottom: 10px; scrollbar-width: thin; }
+.fin-meses button { position: relative; flex: 0 0 auto; min-width: 112px; display: grid; gap: 1px; justify-items: start; padding: 9px 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); color: var(--fg); text-align: left; cursor: pointer; overflow: hidden; transition: border-color .15s, transform .15s; }
+.fin-meses button:hover { border-color: var(--accent); transform: translateY(-1px); }
+.fin-meses .m { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.fin-meses b { font-size: 15px; font-weight: 650; }
+.fin-meses small { font-size: 11px; color: var(--muted); }
+.fin-meses i { position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 0 3px 3px 0; background: var(--accent); opacity: .85; }
+.fin-tab tbody tr.fin-mes { cursor: pointer; }
+.fin-tab tbody tr.fin-mes td { padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.fin-tab tbody tr.fin-mes:hover td { background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
+.fin-mes-i { display: flex; align-items: center; gap: 10px; }
+.fin-mes-i > b { font-size: 14px; }
+.fin-mes-i .muted { font-size: 12.5px; }
+.fin-mes-v b { font-size: 14px; }
+.fin-mes .chev { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: var(--accent); transform: rotate(-90deg); transition: transform .15s; }
+.fin-mes.fech .chev { transform: rotate(180deg); }
+@media (max-width: 760px) {
+  .fin-filtros .fin-mesnav { grid-column: 1 / -1; justify-content: space-between; }
+  .fin-mesnav b { min-width: 0; flex: 1; }
+  .fin-mesnav button { width: 40px; height: 38px; }
+  .fin-meses { margin: 0 -2px 8px; }
+  .fin-meses button { min-width: 100px; }
+  .fin-tab tbody tr.fin-mes { display: block; padding: 0; margin: 14px 0 8px; background: none; border: 0; box-shadow: none; }
+  .fin-tab tbody tr.fin-mes:first-child { margin-top: 0; }
+  .fin-tab tbody tr.fin-mes { display: flex; align-items: center; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .fin-tab tbody tr.fin-mes td { display: block; padding: 8px 4px; background: none !important; border: 0; }
+  .fin-tab tbody tr.fin-mes td:first-child { flex: 1; }
+  .fin-tab tbody tr.fin-mes td.fin-mes-x { display: none; }
+}
+
 /* INOVAAGRO — telas novas: recomendação na visita, produtividade da cana, backup e relatório mensal */
 
 /* Recomendação técnica (janela da visita / da ordem) */
@@ -8190,9 +8228,9 @@ window.Financeiro = (function () {
 
   // ---------- Estado e preferências ----------
   const LS = 'inovaagro.financeiro.v1';
-  const F = { aba: 'resumo', per: 'mes', de: '', ate: '', veic: '', func: '', tipo: '', faz: '', status: '', lim: 80, sel: new Set(), ultVeic: '', cf: 'abertas', lucroAberto: '', ctr: '' };
-  try { Object.assign(F, JSON.parse(localStorage.getItem(LS) || '{}'), { sel: new Set(), lim: 80 }); } catch (e) { }
-  const salvarPref = () => { try { localStorage.setItem(LS, JSON.stringify({ aba: F.aba, per: F.per, de: F.de, ate: F.ate, veic: F.veic, func: F.func, tipo: F.tipo, faz: F.faz, status: F.status, ultVeic: F.ultVeic })); } catch (e) { } };
+  const F = { aba: 'resumo', per: 'mes', de: '', ate: '', veic: '', func: '', tipo: '', faz: '', status: '', lim: 80, sel: new Set(), ultVeic: '', cf: 'abertas', lucroAberto: '', ctr: '', mes: '', fech: new Set() };
+  try { Object.assign(F, JSON.parse(localStorage.getItem(LS) || '{}'), { sel: new Set(), lim: 80, fech: new Set() }); } catch (e) { }
+  const salvarPref = () => { try { localStorage.setItem(LS, JSON.stringify({ aba: F.aba, per: F.per, de: F.de, ate: F.ate, veic: F.veic, func: F.func, tipo: F.tipo, faz: F.faz, status: F.status, ultVeic: F.ultVeic, mes: F.mes })); } catch (e) { } };
 
   const S = () => I().S;
   const veiculos = () => (S().data.veiculos || []).slice().sort((a, b) => String(a.placa || '').localeCompare(String(b.placa || '')));
@@ -8222,7 +8260,7 @@ window.Financeiro = (function () {
   const nomePessoa = em => { if (!em) return '—'; const m = membros[String(em).toLowerCase()]; return (m && m.nome) || (S().nomes || {})[String(em).toLowerCase()] || (em === 'local' ? 'Este aparelho' : String(em).split('@')[0]); };
 
   // ---------- Período ----------
-  const PER = { mes: 'Este mês', mes_ant: 'Mês passado', d30: 'Últimos 30 dias', d90: 'Últimos 90 dias', ano: 'Este ano', tudo: 'Tudo', custom: 'Escolher datas' };
+  const PER = { mes: 'Este mês', mes_ant: 'Mês passado', mesx: 'Escolher mês', d30: 'Últimos 30 dias', d90: 'Últimos 90 dias', ano: 'Este ano', tudo: 'Tudo', custom: 'Escolher datas' };
   const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   function periodo() {
     const h = new Date(), y = h.getFullYear(), m = h.getMonth();
@@ -8232,10 +8270,16 @@ window.Financeiro = (function () {
       case 'd30': return [iso(new Date(h - 29 * 864e5)), iso(h)];
       case 'd90': return [iso(new Date(h - 89 * 864e5)), iso(h)];
       case 'ano': return [y + '-01-01', y + '-12-31'];
+      case 'mesx': { const [a, b] = (F.mes || I().today().slice(0, 7)).split('-').map(Number); return [iso(new Date(a, b - 1, 1)), iso(new Date(a, b, 0))]; }
       case 'custom': return [F.de || '', F.ate || ''];
       default: return ['', ''];
     }
   }
+  // Mês por extenso ("novembro de 2026") e navegação mês a mês
+  const MES_LONGO = m => new Date(m + '-15T12:00:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase());
+  const MES_CURTO = m => { const t = new Date(m + '-15T12:00:00').toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''); return t + (m.slice(0, 4) !== I().today().slice(0, 4) ? '/' + m.slice(2, 4) : ''); };
+  const mesSomar = (m, k) => { const [a, b] = m.split('-').map(Number), d = new Date(a, b - 1 + k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+  const mesDoFiltro = () => ['mes', 'mes_ant', 'mesx'].includes(F.per) ? periodo()[0].slice(0, 7) : '';
   const noPer = (d, p) => (!p[0] || (d || '') >= p[0]) && (!p[1] || (d || '') <= p[1]);
   function filtradas(semPeriodo) {
     const p = periodo();
@@ -8449,6 +8493,7 @@ window.Financeiro = (function () {
       ${ed && !['contas', 'lucro', 'contratos'].includes(F.aba) ? `<div class="fin-quick" role="group" aria-label="Lançamento rápido">${TIPOS.map(t => `<button data-f="novo" data-tipo="${t}"><i class="fin-qi ${TIPO_INFO[t].cls}">${svg(TIPO_INFO[t].ic)}</i><span>${t === 'Outra' ? 'Outra despesa' : t}</span></button>`).join('')}</div>` : ''}
       ${F.aba === 'contratos' ? '' : `<div class="fin-filtros">
         <select data-flt="per" aria-label="Período">${Object.entries(PER).map(([k, l]) => `<option value="${k}" ${F.per === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        ${mesDoFiltro() ? `<span class="fin-mesnav" role="group" aria-label="Mês"><button type="button" data-f="mes-nav" data-d="-1" aria-label="Mês anterior">${svg(IC.voltar)}</button><b>${esc(MES_LONGO(mesDoFiltro()))}</b><button type="button" data-f="mes-nav" data-d="1" aria-label="Próximo mês" ${mesDoFiltro() >= I().today().slice(0, 7) ? 'disabled' : ''}>${svg(IC.voltar)}</button></span>` : ''}
         ${F.per === 'custom' ? `<input type="date" data-flt="de" value="${esc(F.de)}" aria-label="De"><input type="date" data-flt="ate" value="${esc(F.ate)}" aria-label="Até">` : ''}
         ${['contas', 'lucro', 'contratos'].includes(F.aba) ? '' : `<select data-flt="veic" aria-label="Veículo"><option value="">Todos os veículos</option>${veiculos().map(v => `<option value="${esc(v.id)}" ${String(v.id) === F.veic ? 'selected' : ''}>${esc(v.placa)} · ${esc(v.modelo || '')}</option>`).join('')}</select>
         ${adm ? `<select data-flt="func" aria-label="Funcionário"><option value="">Toda a equipe</option>${pessoas.map(e => `<option value="${esc(e)}" ${e === F.func ? 'selected' : ''}>${esc(nomePessoa(e))}</option>`).join('')}</select>` : ''}
@@ -8527,10 +8572,20 @@ window.Financeiro = (function () {
     for (const v of veiculos()) for (const t of trechos(v.id)) kmlPor.set(String(t.id), t.kml);
     const ord = lista.slice().sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')) || String(b.criado_em || '').localeCompare(String(a.criado_em || '')));
     const mostra = ord.slice(0, F.lim), tot = lista.reduce((a, d) => a + n(d.valor), 0);
+    // Separação por mês: total e quantidade de cada mês (sobre todo o filtro, não só o que está na tela)
+    const meses = new Map();
+    for (const d of ord) { const m = String(d.data || '').slice(0, 7) || 'sem'; if (!meses.has(m)) meses.set(m, { n: 0, v: 0 }); const x = meses.get(m); x.n++; x.v += n(d.valor); }
+    const cols = adm ? 10 : 7, nomeM = m => m === 'sem' ? 'Sem data' : MES_LONGO(m);
+    const cab = m => { const x = meses.get(m), f = F.fech.has(m); return `<tr class="fin-mes${f ? ' fech' : ''}" data-f="mes-tog" data-m="${esc(m)}" aria-expanded="${!f}"><td colspan="${adm ? cols - 2 : cols}"><span class="fin-mes-i"><i class="chev">${svg(IC.voltar)}</i><b>${esc(nomeM(m))}</b><span class="muted">${I().fmtInt(x.n)} lançamento${x.n > 1 ? 's' : ''}</span></span></td>${adm ? `<td class="r num fin-mes-v"><b>${R$(x.v)}</b></td><td class="fin-mes-x"></td>` : ''}</tr>`; };
+    let mAnt = null; const linhasHtml = [];
+    for (const d of mostra) { const m = String(d.data || '').slice(0, 7) || 'sem'; if (m !== mAnt) { linhasHtml.push(cab(m)); mAnt = m; } if (!F.fech.has(m)) linhasHtml.push(d); }
+    const varios = meses.size > 1, maxV = Math.max(...[...meses.values()].map(x => adm ? x.v : x.n), 1);
+    const faixa = varios ? `<div class="fin-meses" role="list" aria-label="Despesas por mês">${[...meses.entries()].filter(([m]) => m !== 'sem').map(([m, x]) => `<button role="listitem" data-f="mes-ir" data-m="${esc(m)}" title="Ver só ${esc(MES_LONGO(m))}"><span class="m">${esc(MES_CURTO(m))}</span><b class="num">${adm ? R0(x.v) : I().fmtInt(x.n)}</b><small>${adm ? I().fmtInt(x.n) + ' lanç.' : 'lançamento' + (x.n > 1 ? 's' : '')}</small><i style="width:${Math.max(6, (adm ? x.v : x.n) / maxV * 100).toFixed(1)}%"></i></button>`).join('')}</div>` : '';
     const sel = [...F.sel].filter(id => I().get('despesas', id));
-    return `${adm && sel.length ? `<div class="fin-bulk"><b>${sel.length} selecionada(s)</b><button class="btn small" data-f="bulk" data-st="Aprovada">${svg(IC.ok)}Aprovar</button><button class="btn small" data-f="bulk" data-st="Reembolsada">Marcar reembolsada</button><button class="btn small" data-f="bulk" data-st="Recusada">Recusar</button><button class="lnk" data-f="sel-limpar">Limpar seleção</button></div>` : ''}
+    return `${faixa}${adm && sel.length ? `<div class="fin-bulk"><b>${sel.length} selecionada(s)</b><button class="btn small" data-f="bulk" data-st="Aprovada">${svg(IC.ok)}Aprovar</button><button class="btn small" data-f="bulk" data-st="Reembolsada">Marcar reembolsada</button><button class="btn small" data-f="bulk" data-st="Recusada">Recusar</button><button class="lnk" data-f="sel-limpar">Limpar seleção</button></div>` : ''}
       <div class="table-wrap fin-tab"><table><thead><tr>${adm ? `<th class="ck"><input type="checkbox" data-f="sel-tudo" aria-label="Selecionar todas" ${mostra.length && mostra.every(d => F.sel.has(String(d.id))) ? 'checked' : ''}></th>` : ''}<th>Data</th><th>Tipo</th><th>Detalhe</th><th>Veículo</th><th>Fazenda</th>${adm ? '<th>Funcionário</th>' : ''}<th>Situação</th>${adm ? '<th class="r">Valor</th>' : ''}<th aria-label="Comprovante"></th></tr></thead>
-      <tbody>${mostra.map(d => {
+      <tbody>${linhasHtml.map(d => {
+        if (typeof d === 'string') return d;
         const v = veic(d.veiculo_id), fzs = fazendasDe(d), f = I().get('fazendas', fzs[0]), ti = TIPO_INFO[d.tipo] || TIPO_INFO['Outra'], st = d.status || 'Pendente', k = kmlPor.get(String(d.id));
         return `<tr class="click" data-f="abrir" data-id="${esc(d.id)}">${adm ? `<td class="ck"><input type="checkbox" data-f="sel" data-id="${esc(d.id)}" ${F.sel.has(String(d.id)) ? 'checked' : ''} aria-label="Selecionar"></td>` : ''}
           <td class="dt">${fd(d.data)}</td><td class="tp"><span class="fin-tipo"><i class="sw ${ti.cls}"></i>${esc(d.tipo || 'Outra')}</span></td>
@@ -8579,6 +8634,9 @@ window.Financeiro = (function () {
       case 'ver-pend': F.status = 'Pendente'; F.aba = 'lanc'; F.per = 'tudo'; salvarPref(); render(); break;
       case 'limpar': Object.assign(F, { veic: '', func: '', tipo: '', faz: '', status: '' }); salvarPref(); render(); break;
       case 'mais': F.lim += 120; render(); break;
+      case 'mes-nav': F.fech.clear(); F.mes = mesSomar(mesDoFiltro() || I().today().slice(0, 7), +b.dataset.d); F.per = F.mes === I().today().slice(0, 7) ? 'mes' : 'mesx'; F.lim = 80; F.sel.clear(); salvarPref(); render(); break;
+      case 'mes-ir': F.fech.clear(); F.mes = b.dataset.m; F.per = F.mes === I().today().slice(0, 7) ? 'mes' : 'mesx'; F.lim = 80; F.sel.clear(); salvarPref(); render(); break;
+      case 'mes-tog': F.fech.has(b.dataset.m) ? F.fech.delete(b.dataset.m) : F.fech.add(b.dataset.m); render(); break;
       case 'sel-limpar': F.sel.clear(); render(); break;
       case 'bulk': {
         const ids = [...F.sel]; let k = 0;
@@ -8897,7 +8955,7 @@ window.Financeiro = (function () {
     return libP[k] = libP[k] || new Promise((ok, falha) => { const s = document.createElement('script'); s.src = LIBS[k][0]; s.onload = ok; s.onerror = () => { delete libP[k]; falha(new Error('lib')); }; document.head.appendChild(s); });
   }
   function filtroTxt() {
-    const p = periodo(), out = [F.per === 'custom' ? `${fd(p[0])} a ${fd(p[1])}` : F.per === 'tudo' ? 'Todo o período' : `${PER[F.per]} (${fd(p[0])} a ${fd(p[1])})`];
+    const p = periodo(), out = [F.per === 'custom' ? `${fd(p[0])} a ${fd(p[1])}` : F.per === 'tudo' ? 'Todo o período' : F.per === 'mesx' ? MES_LONGO(p[0].slice(0, 7)) : `${PER[F.per]} (${fd(p[0])} a ${fd(p[1])})`];
     if (F.veic) out.push('Veículo ' + ((veic(F.veic) || {}).placa || ''));
     if (F.func) out.push(nomePessoa(F.func));
     if (F.tipo) out.push(TIPO_INFO[F.tipo].plural);
@@ -8908,7 +8966,7 @@ window.Financeiro = (function () {
   const r2 = v => v == null ? null : Math.round(v * 100) / 100;
   function linhas(lista) {
     return lista.slice().sort((a, b) => String(a.data || '').localeCompare(String(b.data || ''))).map(d => ({
-      Data: fd(d.data), Tipo: d.tipo, Detalhe: descr(d), 'Veículo': (veic(d.veiculo_id) || {}).placa || '', 'Km': d.km ?? null, 'Litros': d.litros ?? null, 'R$/L': d.preco_litro ?? null,
+      'Mês': d.data ? MES_LONGO(String(d.data).slice(0, 7)) : '', Data: fd(d.data), Tipo: d.tipo, Detalhe: descr(d), 'Veículo': (veic(d.veiculo_id) || {}).placa || '', 'Km': d.km ?? null, 'Litros': d.litros ?? null, 'R$/L': d.preco_litro ?? null,
       Fazenda: (I().get('fazendas', d.fazenda_id) || {}).nome || '', 'Funcionário': nomePessoa(d.usuario), Pagamento: d.forma_pagamento || '', 'Situação': d.status || 'Pendente', 'Valor (R$)': r2(n(d.valor)), Comprovante: d.comprovante ? 'Sim' : 'Não', 'Observações': d.obs || '',
     }));
   }
@@ -8925,6 +8983,8 @@ window.Financeiro = (function () {
     const X = window.XLSX, wb = X.utils.book_new(), p = periodo(), lista = filtradas();
     if (!lista.length) { I().toast('Nenhuma despesa neste filtro.'); return; }
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(linhas(lista)), 'Lançamentos');
+    { const pm = porGrupo(lista, d => String(d.data || '').slice(0, 7), m => m ? MES_LONGO(m) : 'Sem data', 'Mês'), ord = new Map([...new Set(lista.map(d => String(d.data || '').slice(0, 7)))].sort().map((m, i) => [m ? MES_LONGO(m) : 'Sem data', i]));
+      if (pm.length > 1) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(pm.sort((a, b) => ord.get(a['Mês']) - ord.get(b['Mês']))), 'Por mês'); }
     const pv = porVeiculo(p, lista); if (pv.length) X.utils.book_append_sheet(wb, X.utils.json_to_sheet(pv), 'Por veículo');
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(porGrupo(lista, d => String(d.usuario || '').toLowerCase(), nomePessoa, 'Funcionário')), 'Por funcionário');
     X.utils.book_append_sheet(wb, X.utils.json_to_sheet(porGrupo(lista.flatMap(d => partes(d).length ? partes(d).map(([fid, v]) => Object.assign({}, d, { fazenda_id: fid, valor: v })) : [d]), d => d.fazenda_id, id => id ? (I().get('fazendas', id) || {}).nome || '' : 'Sem fazenda', 'Fazenda')), 'Por fazenda');

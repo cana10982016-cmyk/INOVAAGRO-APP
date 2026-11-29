@@ -250,3 +250,41 @@
 .fin-ctr td.fz small, .fin-ctr td.ds small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 .fin-ctr td.cp .btn { white-space: nowrap; }
 .fin-vazio .btn { margin-top: 12px; }
+
+/* Despesas separadas por mês */
+.fin-mesnav { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.fin-mesnav b { min-width: 150px; text-align: center; font-size: 13.5px; font-weight: 600; }
+.fin-mesnav button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--fg); cursor: pointer; }
+.fin-mesnav button:hover:not(:disabled) { background: var(--row-hover); }
+.fin-mesnav button:disabled { opacity: .3; cursor: default; }
+.fin-mesnav button[data-d="1"] svg { transform: scaleX(-1); }
+.fin-mesnav svg, .fin-mes .chev svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fin-meses { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; margin-bottom: 10px; scrollbar-width: thin; }
+.fin-meses button { position: relative; flex: 0 0 auto; min-width: 112px; display: grid; gap: 1px; justify-items: start; padding: 9px 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); color: var(--fg); text-align: left; cursor: pointer; overflow: hidden; transition: border-color .15s, transform .15s; }
+.fin-meses button:hover { border-color: var(--accent); transform: translateY(-1px); }
+.fin-meses .m { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.fin-meses b { font-size: 15px; font-weight: 650; }
+.fin-meses small { font-size: 11px; color: var(--muted); }
+.fin-meses i { position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 0 3px 3px 0; background: var(--accent); opacity: .85; }
+.fin-tab tbody tr.fin-mes { cursor: pointer; }
+.fin-tab tbody tr.fin-mes td { padding: 10px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.fin-tab tbody tr.fin-mes:hover td { background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
+.fin-mes-i { display: flex; align-items: center; gap: 10px; }
+.fin-mes-i > b { font-size: 14px; }
+.fin-mes-i .muted { font-size: 12.5px; }
+.fin-mes-v b { font-size: 14px; }
+.fin-mes .chev { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: var(--accent); transform: rotate(-90deg); transition: transform .15s; }
+.fin-mes.fech .chev { transform: rotate(180deg); }
+@media (max-width: 760px) {
+  .fin-filtros .fin-mesnav { grid-column: 1 / -1; justify-content: space-between; }
+  .fin-mesnav b { min-width: 0; flex: 1; }
+  .fin-mesnav button { width: 40px; height: 38px; }
+  .fin-meses { margin: 0 -2px 8px; }
+  .fin-meses button { min-width: 100px; }
+  .fin-tab tbody tr.fin-mes { display: block; padding: 0; margin: 14px 0 8px; background: none; border: 0; box-shadow: none; }
+  .fin-tab tbody tr.fin-mes:first-child { margin-top: 0; }
+  .fin-tab tbody tr.fin-mes { display: flex; align-items: center; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .fin-tab tbody tr.fin-mes td { display: block; padding: 8px 4px; background: none !important; border: 0; }
+  .fin-tab tbody tr.fin-mes td:first-child { flex: 1; }
+  .fin-tab tbody tr.fin-mes td.fin-mes-x { display: none; }
+}
