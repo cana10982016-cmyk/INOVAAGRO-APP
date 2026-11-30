@@ -11,6 +11,7 @@ window.Financeiro = (function () {
   const n = v => { const x = Number(v); return isFinite(x) ? x : 0; };
   const nn = v => v === '' || v == null || !isFinite(Number(v)) ? null : Number(v);
   const R$ = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const RL = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 3, maximumFractionDigits: 3 }); // preço por litro: 3 casas, como na bomba
   const R0 = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
   const dec = (v, d = 1) => v == null || !isFinite(v) ? '—' : Number(v).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
   const km = v => v == null ? '—' : Math.round(v).toLocaleString('pt-BR') + ' km';
@@ -342,6 +343,12 @@ window.Financeiro = (function () {
   function tipHtml(titulo, o) { return esc(`<b>${esc(titulo)}</b>` + TIPOS.filter(t => o[t]).map(t => `<span><i class="sw ${TIPO_INFO[t].cls}"></i>${TIPO_INFO[t].plural}<em>${R$(o[t])}</em></span>`).join('') + `<span class="t">Total<em>${R$(o.tot)}</em></span>`); }
   function pilha(o, max) { return TIPOS.filter(t => o[t] > 0).map(t => `<i class="${TIPO_INFO[t].cls}" style="flex-basis:${(o[t] / max * 100).toFixed(2)}%"></i>`).join(''); }
 
+  // Preço médio por litro separado por combustível (misturar etanol com diesel dava uma média que não existe na bomba)
+  function precoMedio(comb) {
+    const m = new Map();
+    for (const d of comb) { if (!(n(d.litros) > 0)) continue; const k = d.combustivel || 'Sem tipo'; const x = m.get(k) || { v: 0, l: 0 }; x.v += n(d.valor); x.l += n(d.litros); m.set(k, x); }
+    return [...m.entries()].sort((a, b) => b[1].l - a[1].l).map(([k, x]) => `<span style="white-space:nowrap">${esc(k)} ${RL(x.v / x.l)}/L</span>`).join('<br>') || '';
+  }
   function htmlResumo(p, lista) {
     const o = somaTipo(lista), comb = lista.filter(d => d.tipo === 'Combustível');
     const lit = comb.reduce((a, d) => a + n(d.litros), 0);
@@ -351,7 +358,7 @@ window.Financeiro = (function () {
     for (const x of vs) for (const t of trechos(x.v.id).filter(t => noPer(t.data, p))) { trK += t.km; trL += t.litros; }
     const tiles = [
       ['Total no período', R$(o.tot), `${I().fmtInt(lista.length)} lançamento${lista.length === 1 ? '' : 's'}${o['Outra'] ? ' · outras ' + R0(o['Outra']) : ''}`, ''],
-      ['Combustível', R$(o['Combustível']), lit ? `${dec(lit, 0)} L · média ${R$(o['Combustível'] / lit)}/L` : 'sem abastecimentos', 'fk1'],
+      ['Combustível', R$(o['Combustível']), lit ? `${dec(lit, 0)} L · preço médio:<br>${precoMedio(comb)}` : 'sem abastecimentos', 'fk1'],
       ['Manutenção', R$(o['Manutenção']), `${I().fmtInt(lista.filter(d => d.tipo === 'Manutenção').length)} serviço(s)`, 'fk2'],
       ['Alimentação', R$(o['Alimentação']), `${I().fmtInt(lista.filter(d => d.tipo === 'Alimentação').length)} refeição(ões)`, 'fk3'],
       ['Custo por km', rod ? R$(cv / rod) : '—', rod ? `${km(rod)} rodados (combustível + manutenção)` : 'informe o km nos lançamentos', ''],
@@ -388,7 +395,7 @@ window.Financeiro = (function () {
 
   // ---------- Lançamentos ----------
   function descr(d) {
-    if (d.tipo === 'Combustível') return [d.litros ? dec(n(d.litros), 2) + ' L' + (d.combustivel ? ' de ' + (/^(Gasolina|Etanol)$/.test(d.combustivel) ? d.combustivel.toLowerCase() : d.combustivel) : '') : d.combustivel, d.posto].filter(Boolean).join(' · ');
+    if (d.tipo === 'Combustível') return [d.litros ? dec(n(d.litros), 2) + ' L' + (d.combustivel ? ' de ' + (/^(Gasolina|Etanol)$/.test(d.combustivel) ? d.combustivel.toLowerCase() : d.combustivel) : '') : d.combustivel, n(d.litros) > 0 && n(d.valor) > 0 ? RL(n(d.valor) / n(d.litros)) + '/L' : '', d.posto].filter(Boolean).join(' · ');
     if (d.tipo === 'Manutenção') return [d.manutencao, d.oficina].filter(Boolean).join(' · ');
     if (d.tipo === 'Alimentação') return [d.refeicao, n(d.pessoas) > 1 ? d.pessoas + ' pessoas' : '', d.local].filter(Boolean).join(' · ');
     if (d.tipo === 'Diária') return [n(d.dias) ? dec(n(d.dias), n(d.dias) % 1 ? 1 : 0) + (n(d.dias) === 1 ? ' diária' : ' diárias') : '', d.descricao].filter(Boolean).join(' · ');
@@ -636,19 +643,40 @@ window.Financeiro = (function () {
       else if (d.tipo === 'Alimentação') por('local', r.nome, 'local');
       else if (d.tipo === 'Outra') por('descricao', r.nome, 'descrição');
       por('valor', r.valor != null ? r.valor.toFixed(2) : null, 'valor');
-      calc('litros'); desenharFazs();
+      if (d.tipo === 'Combustível' && el.litros) {
+        // o valor total do cupom é o que foi pago: ele e os litros mandam; o preço só é calculado se faltar
+        auto.clear(); // o que veio do cupom conta como digitado
+        if (nn(el.valor.value) > 0 && nn(el.litros.value) > 0) auto.add('preco_litro'); // preço = valor ÷ litros do próprio cupom
+        completarTrio();
+      }
+      calc(); desenharFazs();
       msg(feito.length ? `${svg(IC.ok)} Preenchido pela foto: <b>${feito.join(', ')}</b>. Confira antes de salvar.` : 'Li a foto, mas não achei valores claros. Preencha à mão. <button type="button" class="lnk" data-ocr>Tentar de novo</button>');
     }
-    // Combustível: litros × preço = valor (preenche o que faltar); mostra km rodados e consumo desde o último tanque cheio
-    let ultimo = 'valor';
+    // Combustível: valor total e litros (os dois que vêm no cupom) mandam; o preço por litro é sempre valor ÷ litros.
+    // O app só completa o campo que ficou vazio ou que ele mesmo preencheu; nunca troca o que a pessoa digitou.
+    // (Antes, depois da 1ª tecla em Litros o preço ficava "preso" e o valor total era refeito errado a cada tecla.)
+    const TRIO = ['preco_litro', 'litros', 'valor'];
+    const auto = new Set(d.tipo === 'Combustível' && nn(d.valor) > 0 && nn(d.litros) > 0 ? ['preco_litro'] : []);
+    function completarTrio(src) {
+      const el = form.elements, val = k => nn(el[k].value) > 0 ? nn(el[k].value) : null;
+      if (src) { auto.delete(src); if (!val(src)) return; } // a pessoa apagou o campo para digitar de novo: não preenche por cima
+      const meu = k => val(k) && !auto.has(k); // digitado pela pessoa
+      const pôr = (k, v) => { el[k].value = v; auto.add(k); };
+      const limpar = k => { if (auto.has(k)) { el[k].value = ''; auto.delete(k); } };
+      if (meu('valor') && meu('litros')) pôr('preco_litro', (val('valor') / val('litros')).toFixed(3));
+      else if (meu('litros') && meu('preco_litro')) pôr('valor', (val('litros') * val('preco_litro')).toFixed(2));
+      else if (meu('valor') && meu('preco_litro')) pôr('litros', (val('valor') / val('preco_litro')).toFixed(3));
+      else TRIO.forEach(limpar); // só um campo digitado: nada a calcular
+    }
+    // Com valor e litros digitados, o preço fica travado (calculado) para não divergir do cupom
+    function travaPreco() {
+      const el = form.elements, trava = nn(el.valor.value) > 0 && nn(el.litros.value) > 0 && !TRIO.slice(1).some(k => auto.has(k));
+      el.preco_litro.readOnly = trava; el.preco_litro.classList.toggle('fin-auto', trava);
+      return trava ? `Preço por litro calculado: <b>${RL(nn(el.valor.value) / nn(el.litros.value))}</b> (valor ÷ litros)` : '';
+    }
     function calc(src) {
-      if (src) ultimo = src;
       const el = form.elements, box = $('#fin-calc', form);
-      if (d.tipo === 'Combustível' && el.litros) {
-        const L = nn(el.litros.value), V = nn(el.valor.value), P = nn(el.preco_litro.value);
-        if (src === 'litros' || src === 'preco_litro') { if (L && P) el.valor.value = (L * P).toFixed(2); else if (L && V) el.preco_litro.value = (V / L).toFixed(3); }
-        else if (src === 'valor') { if (L && V) el.preco_litro.value = (V / L).toFixed(3); else if (P && V) el.litros.value = (V / P).toFixed(2); }
-      }
+      if (d.tipo === 'Combustível' && el.litros && TRIO.includes(src)) completarTrio(src);
       if (d.tipo === 'Diária' && el.dias && (src === 'dias' || src === 'valor_dia' || src === 'init')) { const a = nn(el.dias.value), b = nn(el.valor_dia.value); if (a && b) el.valor.value = (a * b).toFixed(2); }
       if (d.tipo === 'Km rodado' && el.km_rodado) {
         if (src === 'km_ini' || src === 'km_fim') { const a = nn(el.km_ini.value), b = nn(el.km_fim.value); if (a != null && b != null && b > a) el.km_rodado.value = b - a; }
@@ -657,7 +685,8 @@ window.Financeiro = (function () {
       if (src === 'valor' || src === 'litros' || src === 'preco_litro') desenharFazs();
       if (!box) return;
       const vid = el.veiculo_id && el.veiculo_id.value, K = el.km ? nn(el.km.value) : null, v = veic(vid);
-      if (!v) { box.innerHTML = ''; return; }
+      const av = d.tipo === 'Combustível' && el.litros ? travaPreco() : '';
+      if (!v) { box.innerHTML = av; return; }
       const outros = despesas().filter(x => String(x.veiculo_id) === String(vid) && String(x.id) !== String(d.id) && n(x.km) > 0);
       const ant = outros.filter(x => !K || n(x.km) < K).sort((a, b) => n(b.km) - n(a.km))[0];
       const msgs = [];
@@ -674,6 +703,7 @@ window.Financeiro = (function () {
       }
       const rv = revisao(Object.assign({}, v, K ? { km_inicial: Math.max(K, n(v.km_inicial)) } : {}));
       if (rv && rv.cls !== 'ok') msgs.push(`<span class="${rv.cls}">${esc(rv.txt)}</span>`);
+      if (av) msgs.unshift(av);
       box.innerHTML = msgs.length ? msgs.join('<span class="sep">·</span>') : '';
     }
     montar();
