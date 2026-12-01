@@ -15,8 +15,9 @@ window.EscFaz = (function () {
     const ts = I().S.talPorFaz.get(k(f.id)) || [];
     return { n: ts.length, ha: ts.reduce((a, t) => a + (Number(t.area_ha) || 0), 0) };
   }
-  function rotulo(fazs, sel) {
+  function rotulo(fazs, sel, modo) {
     const s = sel.filter(id => fazs.some(f => k(f.id) === id));
+    if (!s.length && modo === 'escolher') return { t: 'Escolher fazendas', sub: '', todas: true, vazio: true };
     if (!s.length) return { t: 'Todas as fazendas', sub: fazs.length + (fazs.length === 1 ? ' fazenda' : ' fazendas'), todas: true };
     if (s.length === 1) return { t: (I().get('fazendas', s[0]) || {}).nome || 'Fazenda', sub: '1 de ' + fazs.length };
     return { t: s.length + ' fazendas', sub: 'de ' + fazs.length };
@@ -28,14 +29,14 @@ window.EscFaz = (function () {
     if (!box) return;
     const fazs = o.fazs.slice().sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
     const sel = (o.sel || []).map(k).filter(id => fazs.some(f => k(f.id) === id));
-    const r = rotulo(fazs, sel);
-    box.classList.add('ef');
+    const r = rotulo(fazs, sel, o.modo);
+    box.classList.add('ef'); box.classList.toggle('ef-vazio', !!r.vazio);
     box.innerHTML = `<button type="button" class="ef-campo" aria-haspopup="dialog"><span class="ef-txt"><b>${esc(r.t)}</b>${r.todas ? '' : `<small>${esc(r.sub)}</small>`}</span>${SETA}</button>`;
     if (o.chips) {
       const c = o.chips;
       c.classList.add('ef-chips');
       c.hidden = !sel.length;
-      c.innerHTML = sel.length ? sel.map(id => `<span class="ef-chip">${esc((I().get('fazendas', id) || {}).nome || 'Fazenda')}<button type="button" data-ef-tirar="${esc(id)}" aria-label="Tirar ${esc((I().get('fazendas', id) || {}).nome || '')}">×</button></span>`).join('') + `<button type="button" class="ef-limpar" data-ef-limpar>Voltar para todas</button>` : '';
+      c.innerHTML = sel.length ? sel.map(id => `<span class="ef-chip">${esc((I().get('fazendas', id) || {}).nome || 'Fazenda')}<button type="button" data-ef-tirar="${esc(id)}" aria-label="Tirar ${esc((I().get('fazendas', id) || {}).nome || '')}">×</button></span>`).join('') + `${o.modo === 'escolher' ? '' : '<button type="button" class="ef-limpar" data-ef-limpar>Voltar para todas</button>'}` : '';
       c.onclick = e => {
         const t = e.target.closest('[data-ef-tirar]'); if (t) { o.mudar(sel.filter(id => id !== t.dataset.efTirar)); return; }
         if (e.target.closest('[data-ef-limpar]')) o.mudar([]);
@@ -55,7 +56,7 @@ window.EscFaz = (function () {
     setTimeout(() => { a.pn.remove(); a.fundo && a.fundo.remove(); }, 160);
     if (aplicar) {
       const novo = [...a.marc], antes = a.sel;
-      if (novo.length !== antes.length || novo.some(id => !antes.includes(id))) a.o.mudar(novo.length === a.fazs.length ? [] : novo);
+      if (novo.length !== antes.length || novo.some(id => !antes.includes(id))) a.o.mudar(novo.length === a.fazs.length && a.o.modo !== 'escolher' ? [] : novo);
     }
   }
 
@@ -70,7 +71,7 @@ window.EscFaz = (function () {
     const pn = document.createElement('div');
     pn.className = 'ef-pn' + (cel ? ' cel' : '');
     pn.setAttribute('role', 'dialog'); pn.setAttribute('aria-label', 'Escolher fazendas');
-    pn.innerHTML = `${cel ? '<span class="ef-alca"></span><div class="ef-tit"><b>Escolher fazendas</b><small>Marque uma ou mais. Sem nenhuma marcada, entram todas.</small></div>' : ''}
+    pn.innerHTML = `${cel ? '<span class="ef-alca"></span><div class="ef-tit"><b>Escolher fazendas</b><small>' + (o.modo === 'escolher' ? 'Marque uma ou mais fazendas. Depois escolha os talhões de cada uma.' : 'Marque uma ou mais. Sem nenhuma marcada, entram todas.') + '</small></div>' : ''}
       <div class="ef-busca">${LUPA}<input type="search" placeholder="Buscar fazenda, cidade ou produtor" aria-label="Buscar fazenda"></div>
       <div class="ef-atalhos"><button type="button" data-ef="todas">Marcar todas</button><button type="button" data-ef="nenhuma">Desmarcar</button><span class="ef-cont"></span></div>
       <div class="ef-lista" role="listbox" aria-multiselectable="true"></div>
@@ -90,7 +91,7 @@ window.EscFaz = (function () {
     const visiveis = () => fazs.filter(f => !busca || semAc([f.nome, f.municipio, (I().get('produtores', f.produtor_id) || {}).nome].join(' ')).includes(busca));
     const resumo = () => {
       const ha = [...marc].reduce((a, id) => a + (infos.get(id) || { ha: 0 }).ha, 0);
-      pn.querySelector('.ef-resumo').innerHTML = marc.size ? `<b>${marc.size}</b> ${marc.size === 1 ? 'fazenda' : 'fazendas'} · ${I().fmtHa0(ha)} ha` : `<b>Todas</b> as ${fazs.length} fazendas`;
+      pn.querySelector('.ef-resumo').innerHTML = marc.size ? `<b>${marc.size}</b> ${marc.size === 1 ? 'fazenda' : 'fazendas'} · ${I().fmtHa0(ha)} ha` : o.modo === 'escolher' ? 'Nenhuma fazenda marcada' : `<b>Todas</b> as ${fazs.length} fazendas`;
       pn.querySelector('.ef-cont').textContent = busca ? visiveis().length + ' encontrada(s)' : '';
     };
     const linha = f => { const id = k(f.id), x = infos.get(id), on = marc.has(id);

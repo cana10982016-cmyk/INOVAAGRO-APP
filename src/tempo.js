@@ -194,7 +194,7 @@ window.Tempo = (function () {
   const nomeFaz = id => (I().get('fazendas', id) || {}).nome || 'Fazenda';
   function ordensApl(fazId) {
     const h = hoje(), fim = somar(h, 6);
-    return (S().data.ordens || []).filter(o => pend(o) && ehApl(o) && o.data_prevista && o.data_prevista >= h && o.data_prevista <= fim && (!fazId || key(o.fazenda_id) === key(fazId)))
+    return (S().data.ordens || []).filter(o => pend(o) && ehApl(o) && o.data_prevista && o.data_prevista >= h && o.data_prevista <= fim && (!fazId || (I().fazIdsOrdem ? I().fazIdsOrdem(o) : [String(o.fazenda_id)]).includes(key(fazId))))
       .sort((a, b) => a.data_prevista.localeCompare(b.data_prevista));
   }
   function veredito(o) {
@@ -393,7 +393,7 @@ window.Tempo = (function () {
       const v = veredito(o); if (!v || v.n === 0) continue;
       out.push({ id: `tpo-${o.id}-${o.data_prevista}-${v.n}`, tipo: 'atividades', data: h, cor: v.n === 2 ? '#d03b3b' : '#eda100', t: `${v.n === 2 ? 'Tempo ruim' : 'Atenção ao tempo'} para a aplicação: ${o.titulo || o.tipo}`, d: `${nomeFaz(o.fazenda_id)} · ${diaLongo(o.data_prevista)} · ${v.txt}`, go: 'ordens:' + o.id });
     }
-    const fz = new Set(ordensApl().map(o => key(o.fazenda_id)));
+    const fz = new Set(ordensApl().flatMap(o => (I().fazIdsOrdem ? I().fazIdsOrdem(o) : [String(o.fazenda_id)])));
     for (const id of fz) {
       const f = I().get('fazendas', id), F = doCache(f); if (!F || idade(F) > 24 * 36e5) continue;
       const al = alertas(F).filter(a => a[0] === 2 && a[3] && a[3] <= somar(h, 3)); if (!al.length) continue;
@@ -419,7 +419,7 @@ window.Tempo = (function () {
   async function preparar() {
     if (!window.INOVA || !S().data.ordens || navigator.onLine === false || Date.now() - ultima < FRESCO) return;
     ultima = Date.now();
-    const fs = [...new Set(ordensApl().map(o => key(o.fazenda_id)))].map(id => I().get('fazendas', id)).filter(f => f && idade(doCache(f)) > FRESCO).slice(0, 50);
+    const fs = [...new Set(ordensApl().flatMap(o => (I().fazIdsOrdem ? I().fazIdsOrdem(o) : [String(o.fazenda_id)])))].map(id => I().get('fazendas', id)).filter(f => f && idade(doCache(f)) > FRESCO).slice(0, 50);
     if (!fs.length) return;
     try { await baixar(fs); if (I().updateBadges) I().updateBadges(); if (/^#ord/.test(location.hash)) I().refresh(); } catch (e) { console.warn('previsão', e); }
   }

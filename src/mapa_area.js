@@ -6,9 +6,14 @@
   const poligonos = g => !g ? [] : g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
 
   // Talhões escolhidos + os demais talhões da(s) mesma(s) fazenda(s), para dar contexto
-  function montar(ids) {
+  function montar(ids, fazIds) {
     const N = I(); if (!N) return null;
     const alvos = (ids || []).map(id => N.get('talhoes', id)).filter(t => t && t.geometry && aneis(t.geometry).length);
+    if (!alvos.length && fazIds && fazIds.length) {
+      // fazenda escolhida sem talhão marcado: mostra a fazenda toda, para tocar e incluir
+      const viz = []; for (const f of fazIds) for (const t of N.S.talPorFaz.get(k(f)) || []) if (t.geometry && aneis(t.geometry).length) viz.push(t);
+      return viz.length ? { alvos: [], viz, set: new Set(), quadro: viz } : null;
+    }
     if (!alvos.length) return null;
     const set = new Set(alvos.map(t => k(t.id))), fazs = new Set(alvos.map(t => k(t.fazenda_id)));
     const viz = []; for (const f of fazs) for (const t of N.S.talPorFaz.get(f) || []) if (!set.has(k(t.id)) && t.geometry) viz.push(t);
@@ -52,8 +57,8 @@
 
   // ---- Tela: SVG que segue o tema (claro/escuro). Talhões clicáveis quando opts.clicavel ----
   function svg(ids, opts = {}) {
-    const g = montar(ids); if (!g) return '';
-    const W = opts.largura || 640, H = opts.alto || 300, Q = quadro(g.alvos, W, H, opts.pontos);
+    const g = montar(ids, opts.fazIds); if (!g) return '';
+    const W = opts.largura || 640, H = opts.alto || 300, Q = quadro(g.quadro || g.alvos, W, H, opts.pontos, g.quadro ? 0.06 : undefined);
     const path = t => aneis(t.geometry).map(r => 'M' + r.map(P => Q.P(P).map(v => v.toFixed(1)).join(',')).join('L') + 'Z').join('');
     const viz = g.viz.map(t => `<path class="ma-viz" d="${path(t)}"${opts.clicavel ? ` data-ma-tal="${esc(t.id)}"><title>${esc(t.nome)} · toque para incluir</title></path>` : '/>'}`).join('');
     const alv = g.alvos.map(t => `<path class="ma-alvo" d="${path(t)}"${opts.clicavel ? ` data-ma-tal="${esc(t.id)}"><title>${esc(t.nome)} · toque para tirar</title></path>` : '/>'}`).join('');
@@ -67,10 +72,26 @@
   }
   // Caixa completa (cabeçalho + mapa + legenda) para a tela
   function caixa(ids, opts = {}) {
-    const g = montar(ids), N = I();
+    const g = montar(ids, opts.fazIds), N = I();
     if (!g) return opts.vazio === false ? '' : `<div class="ma-box ma-vazio"><span>${opts.semTalhao || 'Marque os talhões para ver o mapa da área.'}</span></div>`;
     const area = g.alvos.reduce((a, t) => a + (+t.area_ha || 0), 0), semGeo = (ids || []).length - g.alvos.length;
-    return `<div class="ma-box${opts.compacto ? ' ma-compacto' : ''}"><div class="ma-h"><b>${opts.titulo || 'Mapa da área'}</b><span>${g.alvos.length} talhão(ões) · ${N.fmtHa(area)} ha</span></div>${svg(ids, opts)}<div class="ma-leg"><span><i class="ma-l-alvo"></i>${opts.legAlvo || 'Área da recomendação'}</span><span><i class="ma-l-viz"></i>Demais talhões da fazenda</span>${opts.pontos && opts.pontos.length ? '<span><i class="ma-l-pt"></i>Pontos da visita</span>' : ''}${opts.clicavel ? '<em>Toque no talhão para marcar ou desmarcar</em>' : ''}${semGeo > 0 ? `<em>${semGeo} talhão(ões) sem contorno no mapa</em>` : ''}</div></div>`;
+    return `<div class="ma-box${opts.compacto ? ' ma-compacto' : ''}"><div class="ma-h"><b>${opts.titulo || 'Mapa da área'}</b><span>${g.quadro ? 'nenhum talhão marcado' : g.alvos.length + ' talhão(ões) · ' + N.fmtHa(area) + ' ha'}</span></div>${svg(ids, opts)}<div class="ma-leg"><span><i class="ma-l-alvo"></i>${opts.legAlvo || 'Área da recomendação'}</span><span><i class="ma-l-viz"></i>Demais talhões da fazenda</span>${opts.pontos && opts.pontos.length ? '<span><i class="ma-l-pt"></i>Pontos da visita</span>' : ''}${opts.clicavel ? '<em>Toque no talhão para marcar ou desmarcar</em>' : ''}${semGeo > 0 ? `<em>${semGeo} talhão(ões) sem contorno no mapa</em>` : ''}</div></div>`;
+  }
+
+  // Várias fazendas: um mapa por fazenda, lado a lado (fazendas costumam ficar longe uma da outra)
+  function caixas(ids, opts = {}) {
+    const N = I(), fz = (opts.fazIds || []).map(k);
+    const porF = new Map(fz.map(f => [f, []]));
+    for (const id of ids || []) { const t = N.get('talhoes', id); if (!t) continue; const f = k(t.fazenda_id); if (!porF.has(f)) porF.set(f, []); porF.get(f).push(id); }
+    if (porF.size <= 1) { const f = [...porF.keys()][0]; return caixa(ids, Object.assign({}, opts, { fazIds: !(ids || []).length && f ? [f] : null, semTalhao: f && !(ids || []).length ? 'Marque os talhões desta fazenda.' : opts.semTalhao })); }
+    const alvos = (ids || []).map(id => N.get('talhoes', id)).filter(Boolean), area = alvos.reduce((a, t) => a + (+t.area_ha || 0), 0);
+    const um = [...porF.entries()].map(([f, tids]) => {
+      const fa = N.get('fazendas', f), nm = esc(fa ? fa.nome : 'Fazenda');
+      if (!tids.length) { const m = svg([], Object.assign({}, opts, { fazIds: [f], largura: 420, alto: 240 })); return `<div class="ma-fz ma-fz-vazia"><div class="ma-fz-h"><b>${nm}</b><span>nenhum talhão marcado</span></div>${m || '<div class="ma-vazio"><span>Fazenda sem contorno no mapa.</span></div>'}${m && opts.clicavel ? '<em class="ma-fz-dica">Toque nos talhões para incluir</em>' : ''}</div>`; }
+      const ar = tids.reduce((a, id) => a + (+(N.get('talhoes', id) || {}).area_ha || 0), 0), m = svg(tids, Object.assign({}, opts, { largura: 420, alto: 240 }));
+      return `<div class="ma-fz"><div class="ma-fz-h"><b>${nm}</b><span>${tids.length} talhão(ões) · ${N.fmtHa(ar)} ha</span></div>${m || '<div class="ma-vazio"><span>Talhões sem contorno no mapa.</span></div>'}</div>`;
+    }).join('');
+    return `<div class="ma-box ma-multi"><div class="ma-h"><b>${opts.titulo || 'Mapa da área'}</b><span>${porF.size} fazendas · ${alvos.length} talhão(ões) · ${N.fmtHa(area)} ha</span></div><div class="ma-grade">${um}</div><div class="ma-leg"><span><i class="ma-l-alvo"></i>${opts.legAlvo || 'Área da recomendação'}</span><span><i class="ma-l-viz"></i>Demais talhões da fazenda</span>${opts.clicavel ? '<em>Toque no talhão para marcar ou desmarcar</em>' : ''}</div></div>`;
   }
 
   // ---- PDF (jsPDF): mesmo desenho, em mm, recortado dentro do retângulo ----
@@ -122,5 +143,5 @@
     doc.text(opts.legenda || 'Área da aplicação em verde · demais talhões da fazenda em branco', x2 - 2, y2 - 2.5, { align: 'right' });
     return true;
   }
-  window.MapaArea = { svg, caixa, pdf, montar };
+  window.MapaArea = { svg, caixa, caixas, pdf, montar };
 })();
