@@ -880,6 +880,7 @@ window.Campo = (function () {
     return `<div class="cp-row"><b>Recomendação técnica</b><button class="cp-lnk" data-cp="r-abrir">Editar</button></div>
       <ul class="cp-rlist">${rc.produtos.map(x => `<li><span><b>${esc(x.produto)}</b>${x.classe ? `<small>${esc(x.classe)}</small>` : ''}</span><em>${fmtD(x.dose)} ${esc(x.unidade || '')}</em></li>`).join('')}</ul>
       <p class="cp-rinfo">${ids.length} talhão(ões) · ${I().fmtHa(ar)} ha${rc.prazo ? ' · aplicar até ' + esc(I().fmtDate(rc.prazo)) : ''}</p>
+      ${window.MapaArea ? `<div class="cp-recbox-mapa">${MapaArea.caixa(ids, { vazio: false, titulo: 'Mapa da área', largura: 360, alto: 250 })}</div>` : ''}
       ${o ? `<div class="cp-rok">${ic('ok')}<span>Ordem de aplicação gerada<small>${esc(o.titulo || '')} · ${esc(o.status || 'Planejada')}</small></span><button class="cp-lnk" data-cp="r-ver-ordem">Abrir</button></div>`
         : `<button class="cp-btn pri" data-cp="r-gerar">${ic('ordem')}Gerar ordem de aplicação</button>`}`;
   }
@@ -901,6 +902,7 @@ window.Campo = (function () {
         <button class="cp-btn" data-cp="r-add">${ic('mais')}Adicionar produto</button>
         <h3 class="cp-h3">Aplicar nos talhões</h3>
         <p class="cp-mut" id="cp-rarea"></p>
+        ${window.MapaArea ? '<div class="cp-rmapa"></div>' : ''}
         <div class="cp-rtals">${irmaos.map(tt => { const sm = ultSem(tt); return `<label><input type="checkbox" value="${esc(tt.id)}" ${ids.has(String(tt.id)) ? 'checked' : ''}><span><b>${esc(tt.nome)}</b><small>${I().fmtHa(tt.area_ha)} ha${sm === 'vermelho' || sm === 'amarelo' ? ` · <i class="cp-niv ${sm === 'vermelho' ? 'Alto' : 'Médio'}">${sm} na última visita</i>` : ''}</small></span></label>`; }).join('')}</div>
         <div class="cp-fs">
           <label class="cp-f"><span>Tipo</span><select data-r="tipo">${REC_TIPOS.map(x => `<option ${(rc.tipo || 'Pulverização') === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
@@ -911,8 +913,9 @@ window.Campo = (function () {
       </div>
       <datalist id="cp-ins">${I().S.data.insumos.map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>`, { cls: 'cp-recf' });
     el._sug = sug;
-    const area = () => { const ids2 = [...el.querySelectorAll('.cp-rtals input:checked')].map(i => i.value); $('#cp-rarea', el).textContent = ids2.length + ' talhão(ões) marcados · ' + I().fmtHa(areaTals(ids2)) + ' ha'; };
+    const area = () => { const ids2 = [...el.querySelectorAll('.cp-rtals input:checked')].map(i => i.value); $('#cp-rarea', el).textContent = ids2.length + ' talhão(ões) marcados · ' + I().fmtHa(areaTals(ids2)) + ' ha'; const mp = $('.cp-rmapa', el); if (mp) mp.innerHTML = MapaArea.caixa(ids2, { titulo: 'Mapa da área', clicavel: true, largura: 360, alto: 300 }); };
     el.addEventListener('change', e => { if (e.target.closest('.cp-rtals')) area(); });
+    el.addEventListener('click', e => { const p = e.target.closest('.cp-rmapa [data-ma-tal]'); if (!p) return; const i = [...el.querySelectorAll('.cp-rtals input')].find(x => String(x.value) === String(p.dataset.maTal)); if (i) { i.checked = !i.checked; i.dispatchEvent(new Event('change', { bubbles: true })); } });
     area();
   }
   const recLinha = (x = {}) => `<div class="cp-rp"><input class="cp-rp-n" list="cp-ins" placeholder="Produto" value="${esc(x.produto || '')}" aria-label="Produto"><input class="cp-rp-d" type="number" inputmode="decimal" step="any" placeholder="Dose" value="${x.dose ?? ''}" aria-label="Dose por hectare"><select class="cp-rp-u" aria-label="Unidade">${UNID.map(u => `<option ${(x.unidade || 'Lt/ha') === u ? 'selected' : ''}>${u}</option>`).join('')}</select><button class="cp-ib" data-cp="r-del" aria-label="Tirar produto">${ic('lixo')}</button></div>`;

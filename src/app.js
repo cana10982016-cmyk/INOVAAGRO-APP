@@ -1585,7 +1585,7 @@
     const tals = (rc.talhao_ids || [r.talhao_id]).map(id => get('talhoes', id)).filter(Boolean), area = tals.reduce((a, t) => a + num(t.area_ha), 0), o = r.ordem_id && get('ordens', r.ordem_id);
     return `<div class="rec-box"><div class="rec-h"><div><b>Recomendação técnica</b><span>${fmtInt(tals.length)} talhão(ões) · ${fmtHa(area)} ha${rc.prazo ? ' · aplicar até ' + fmtDate(rc.prazo) : ''}</span></div>${o ? `<span class="pill ok">Ordem gerada · ${esc(o.status || 'Planejada')}</span>` : '<span class="pill warn">Aguardando ordem</span>'}</div>
       <table class="rec-t"><thead><tr><th>Produto</th><th class="r">Dose/ha</th><th class="r">Total</th></tr></thead><tbody>${rc.produtos.map(p => `<tr><td>${esc(p.produto)}${p.classe ? `<small>${esc(p.classe)}</small>` : ''}</td><td class="r num">${fmtDose(p.dose)} ${esc(p.unidade || '')}</td><td class="r num">${p.dose != null && area ? fmtDose(Math.round(num(p.dose) * area * 100) / 100) + ' ' + esc(String(p.unidade || '').split('/')[0]) : '—'}</td></tr>`).join('')}</tbody></table>
-      <p class="rec-tal">${tals.map(t => esc(nomeTal(t))).join(', ')}${rc.obs ? `<br><span class="muted">${esc(rc.obs)}</span>` : ''}</p></div>`;
+      <p class="rec-tal">${tals.map(t => esc(nomeTal(t))).join(', ')}${rc.obs ? `<br><span class="muted">${esc(rc.obs)}</span>` : ''}</p>${window.MapaArea ? MapaArea.caixa(tals.map(t => t.id), { vazio: false, titulo: 'Mapa da área recomendada', alto: 260 }) : ''}</div>`;
   }
   const nomeDeEmail = em => (typeof nomeDe === 'function' ? nomeDe(em) : em) || em;
   const tabela = (h, rows) => `<div style="overflow-x:auto"><table style="font-size:12px"><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -1604,6 +1604,13 @@
     const form = $('form', bg);
     const fz = $('#fld-fazenda_id', bg), chk = $('#fld-talhao_ids', bg);
     if (fz && chk) fz.addEventListener('change', () => { chk.innerHTML = talChecks(fz.value, []); });
+    if (kind === 'ordens' && chk && window.MapaArea) {
+      const cx = chk.closest('.field'); cx.insertAdjacentHTML('afterend', '<div class="field full ordem-mapa"></div>');
+      const box = $('.ordem-mapa', bg), edit = podeEditar();
+      const desenha = () => { box.innerHTML = MapaArea.caixa([...chk.querySelectorAll('input:checked')].map(i => i.value), { titulo: 'Mapa da área de aplicação', legAlvo: 'Talhões da ordem', clicavel: edit, alto: 280, semTalhao: 'Escolha a fazenda e marque os talhões para ver o mapa da área.' }); };
+      desenha(); form.addEventListener('change', e => { if (e.target.name === 'talhao_ids' || e.target === fz) desenha(); });
+      box.addEventListener('click', e => { const p = e.target.closest('[data-ma-tal]'); if (!p || !edit) return; const i = [...chk.querySelectorAll('input[name="talhao_ids"]')].find(x => key(x.value) === key(p.dataset.maTal)); if (i) { i.checked = !i.checked; i.dispatchEvent(new Event('change', { bubbles: true })); } });
+    }
     const close = () => bg.remove();
     if (kind === 'ordens') prodEditor(bg, rec);
     if (kind === 'controles') ctrlEditor(bg, rec);
@@ -2440,7 +2447,14 @@
         const larg = c.width - 13.5, nome = doc.splitTextToSize(pi.x.produto, larg); doc.text(nome, c.x + 12, c.y + 4.6);
         if (pi.sub) { doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(...CINZA); doc.text(doc.splitTextToSize(pi.sub, larg), c.x + 12, c.y + 4.6 + nome.length * 3.2); }
       } });
-    y = Math.max(yT, doc.lastAutoTable.finalY) + 14;
+    y = Math.max(yT, doc.lastAutoTable.finalY) + 9;
+    if (window.MapaArea && MapaArea.montar(o.talhao_ids)) {
+      const livre = 262 - y - 9; let MH = Math.min(92, livre); if (livre < 52) { doc.addPage(); y = 18; MH = 110; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...TINTA); doc.text('Mapa da área de aplicação', M, y);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...CINZA); doc.text(ts.length + ' talhão(ões) · ' + n2(area) + ' ha', W - M, y, { align: 'right' });
+      if (MapaArea.pdf(doc, M, y + 2.5, W - 2 * M, MH, o.talhao_ids, { legenda: 'Talhões da ordem em verde · demais talhões da fazenda em branco' })) y += MH + 2.5;
+    }
+    y += 6;
     if (y > 262) { doc.addPage(); y = 30; }
     doc.setDrawColor(150); doc.setLineWidth(0.3); doc.line(M, y + 10, M + 80, y + 10); doc.line(W - M - 80, y + 10, W - M, y + 10);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...CINZA); doc.text(SOC.resp_tecnico ? SOC.resp_tecnico + (SOC.crea ? ' · ' + SOC.crea : '') : 'Responsável técnico', M, y + 14); if (SOC.resp_tecnico) doc.text('Responsável técnico', M, y + 18); const prefR = conf('preferencias'); if (prefR.rodape_receita) { doc.setFontSize(7.5); doc.text(doc.splitTextToSize(prefR.rodape_receita, W - 2 * M), M, y + 26); doc.setFontSize(8); } doc.text('Operador / aplicador', W - M - 80, y + 14);
@@ -2729,44 +2743,8 @@
       return { url: c.toDataURL('image/jpeg', 0.82), w: c.width, h: c.height };
     } catch (e) { return null; }
   }
-  const aneis = g => !g ? [] : g.type === 'Polygon' ? g.coordinates : g.type === 'MultiPolygon' ? g.coordinates.flat() : [];
-  function mapaPDF(doc, x, y, w, h, t, pontos) {
-    const vizinhos = (S.talPorFaz.get(key(t.fazenda_id)) || []).filter(v => v.geometry);
-    const alvo = aneis(t.geometry); if (!alvo.length) return false;
-    let a = 180, b = 90, c = -180, d = -90; for (const r of alvo) for (const [lo, la] of r) { a = Math.min(a, lo); c = Math.max(c, lo); b = Math.min(b, la); d = Math.max(d, la); }
-    for (const p of pontos) { a = Math.min(a, p.lng); c = Math.max(c, p.lng); b = Math.min(b, p.lat); d = Math.max(d, p.lat); }
-    const padX = (c - a) * 0.25 + 0.001, padY = (d - b) * 0.25 + 0.001; a -= padX; c += padX; b -= padY; d += padY;
-    const k = Math.cos((b + d) / 2 * Math.PI / 180), sx = w / ((c - a) * k), sy = h / (d - b), s = Math.min(sx, sy);
-    const ox = x + (w - (c - a) * k * s) / 2, oy = y + (h - (d - b) * s) / 2;
-    const P = ([lo, la]) => [ox + (lo - a) * k * s, oy + (d - la) * s];
-    doc.setFillColor(241, 243, 238); doc.setDrawColor(225); doc.setLineWidth(0.2); doc.roundedRect(x, y, w, h, 2, 2, 'FD');
-    // recorta cada polígono no retângulo do mapa, para nada passar por cima do texto do relatório
-    const x2 = x + w, y2 = y + h;
-    const corta = (pts, dentro, cruza) => { const out = []; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length], dp = dentro(p), dq = dentro(q); if (dp) out.push(p); if (dp !== dq) out.push(cruza(p, q)); } return out; };
-    const emX = (p, q, v) => [v, p[1] + (q[1] - p[1]) * (v - p[0]) / (q[0] - p[0])], emY = (p, q, v) => [p[0] + (q[0] - p[0]) * (v - p[1]) / (q[1] - p[1]), v];
-    const recorta = pts => {
-      pts = corta(pts, p => p[0] >= x, (p, q) => emX(p, q, x)); if (pts.length < 3) return pts;
-      pts = corta(pts, p => p[0] <= x2, (p, q) => emX(p, q, x2)); if (pts.length < 3) return pts;
-      pts = corta(pts, p => p[1] >= y, (p, q) => emY(p, q, y)); if (pts.length < 3) return pts;
-      return corta(pts, p => p[1] <= y2, (p, q) => emY(p, q, y2));
-    };
-    const poli = (r, st) => { const pts = recorta(r.map(P)); if (pts.length < 3) return; const dl = pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]); doc.lines(dl, pts[0][0], pts[0][1], [1, 1], st, true); };
-    doc.saveGraphicsState && doc.saveGraphicsState();
-    for (const v of vizinhos) { if (key(v.id) === key(t.id)) continue; doc.setFillColor(255, 255, 255); doc.setDrawColor(190, 195, 185); doc.setLineWidth(0.2); for (const r of aneis(v.geometry)) { const pts = r.map(P); if (pts.every(p => p[0] < x || p[0] > x + w || p[1] < y || p[1] > y + h)) continue; poli(r, 'FD'); } }
-    doc.setFillColor(214, 230, 196); doc.setDrawColor(79, 122, 58); doc.setLineWidth(0.6); for (const r of alvo) poli(r, 'FD');
-    // pontos muito próximos viram um marcador só, com todos os números (ex.: "1, 2, 3")
-    const grupos = [];
-    pontos.forEach((p, i) => { const [px, py] = P([p.lng, p.lat]); const n = p.n || i + 1; const g = grupos.find(g => Math.hypot(g.x - px, g.y - py) < 4); if (g) g.ns.push(n); else grupos.push({ x: px, y: py, ns: [n] }); });
-    doc.setFontSize(6); doc.setFont('helvetica', 'bold');
-    for (const g of grupos) {
-      const txt = g.ns.join(', '), tw = doc.getTextWidth(txt), rw = Math.max(4.4, tw + 2.6);
-      doc.setFillColor(250, 178, 25); doc.setDrawColor(255); doc.setLineWidth(0.4);
-      if (g.ns.length === 1) doc.circle(g.x, g.y, 2.2, 'FD'); else doc.roundedRect(g.x - rw / 2, g.y - 2.2, rw, 4.4, 2.2, 2.2, 'FD');
-      doc.setTextColor(32, 30, 30); doc.text(txt, g.x, g.y + 0.8, { align: 'center' });
-    }
-    doc.saveGraphicsState && doc.restoreGraphicsState();
-    doc.setFontSize(7); doc.setTextColor(120); doc.setFont('helvetica', 'normal'); doc.text('Talhão em verde · pontos da visita numerados · demais talhões da fazenda em branco', x + 2, y + h - 2);
-    return true;
+  function mapaPDF(doc, x, y, w, h, ids, pontos, legenda) {
+    return !!window.MapaArea && MapaArea.pdf(doc, x, y, w, h, ids, { pontos, folga: 0.25, legenda: legenda || 'Talhão em verde · pontos da visita numerados · demais talhões da fazenda em branco' });
   }
   async function visitaPDF(m) {
     try { await loadLib('jspdf'); await loadLib('autotable'); } catch (e) { toast('Não foi possível carregar o gerador de PDF. Verifique a internet.'); return; }
@@ -2804,7 +2782,9 @@
       if (rcv.obs) { const l2 = doc.splitTextToSize(rcv.obs, W - 2 * M); doc.setFontSize(9); doc.text(l2, M, y + 2); y += l2.length * 4.2 + 3; }
     }
     const pts = (m.pontos || []).map((q, i) => ({ lat: q.lat == null ? null : num(q.lat), lng: q.lng == null ? null : num(q.lng), n: i + 1 })).filter(q => q.lat != null && q.lng != null && (q.lat || q.lng)); // mantém o número do ponto igual ao das fotos
-    if (t && t.geometry) { if (y > 190) { doc.addPage(); y = 18; } tit('Mapa do talhão'); if (mapaPDF(doc, M, y, W - 2 * M, 72, t, pts)) y += 78; }
+    const idsRec = rcv ? [...new Set([...(rcv.talhao_ids || []), m.talhao_id].map(key))] : null;
+    if (idsRec) y += 4;
+    if (t && (t.geometry || idsRec)) { if (y > 190) { doc.addPage(); y = 18; } tit(idsRec && idsRec.length > 1 ? 'Mapa da área recomendada' : 'Mapa do talhão'); if (mapaPDF(doc, M, y, W - 2 * M, 76, idsRec || [t.id], pts, idsRec && idsRec.length > 1 ? 'Área recomendada em verde · pontos da visita numerados · demais talhões da fazenda em branco' : null)) y += 82; }
     const fotos = (m.pontos || []).map((q, i) => Object.assign({ n: i + 1 }, q)).filter(q => q.foto);
     if (fotos.length) {
       const imgs = await Promise.all(fotos.slice(0, 24).map(q => fotoData(q.foto)));

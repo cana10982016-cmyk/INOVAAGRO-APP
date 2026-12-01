@@ -3050,6 +3050,37 @@ button.tp-al:hover { border-color: color-mix(in srgb, currentColor 30%, var(--li
 @keyframes ef-in { from { opacity: 0; transform: scale(.9); } }
 @media (prefers-reduced-motion: reduce) { .ef-pn, .ef-pn.cel, .ef-fundo, .ef-chip { animation: none !important; } }
 
+/* Mapa da área (recomendação, ordem e celular) */
+.ma-box { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 10px 12px 10px; }
+.ma-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ma-h b { font-size: 13px; font-weight: 600; color: var(--fg); }
+.ma-h span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ma-svg { display: block; width: 100%; height: auto; border-radius: 10px; }
+.ma-fundo { fill: color-mix(in srgb, var(--brand) 5%, var(--surface-2)); }
+.ma-viz { fill: var(--surface); stroke: color-mix(in srgb, var(--fg) 18%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ma-alvo { fill: color-mix(in srgb, var(--brand) 32%, var(--surface)); stroke: var(--brand); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ma-clic .ma-viz, .ma-clic .ma-alvo { cursor: pointer; transition: fill .15s ease; }
+.ma-clic .ma-viz:hover { fill: color-mix(in srgb, var(--brand) 12%, var(--surface)); }
+.ma-clic .ma-alvo:hover { fill: color-mix(in srgb, var(--brand) 44%, var(--surface)); }
+.ma-nome { font-family: var(--font-body); font-weight: 600; text-anchor: middle; fill: color-mix(in srgb, var(--brand) 70%, var(--fg)); paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
+.ma-pt { fill: #fab219; stroke: #fff; stroke-width: 1.5; pointer-events: none; }
+.ma-esc rect { fill: var(--fg); opacity: .75; } .ma-esc text { font: 500 11px var(--font-body); fill: var(--muted); }
+.ma-norte circle { fill: var(--surface); stroke: var(--line); } .ma-norte path { fill: var(--fg); opacity: .8; } .ma-norte text { font: 700 10px var(--font-body); fill: var(--muted); text-anchor: middle; }
+.ma-leg { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--muted); }
+.ma-leg span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ma-leg i { width: 12px; height: 10px; border-radius: 3px; display: inline-block; }
+.ma-leg .ma-l-alvo { background: color-mix(in srgb, var(--brand) 32%, var(--surface)); border: 1.5px solid var(--brand); }
+.ma-leg .ma-l-viz { background: var(--surface); border: 1px solid color-mix(in srgb, var(--fg) 22%, transparent); }
+.ma-leg .ma-l-pt { width: 9px; height: 9px; border-radius: 50%; background: #fab219; }
+.ma-leg em { font-style: normal; margin-left: auto; color: var(--subtle); }
+.ma-vazio { min-height: 64px; place-items: center; color: var(--muted); font-size: 12.5px; background: var(--surface-2); border-style: dashed; }
+.rec-box .ma-box { background: var(--surface); }
+.ordem-mapa { grid-column: 1 / -1; }
+/* celular */
+.cp-rmapa { margin: 0 14px; }
+.cp-rmapa .ma-box, .cp-recbox-mapa .ma-box { padding: 8px 10px; }
+.cp-recbox-mapa { margin-top: 4px; }
+
 </style>
 <aside class="nav" id="nav" aria-label="Menu principal">
   <div class="nav-brand">
@@ -4791,7 +4822,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     const tals = (rc.talhao_ids || [r.talhao_id]).map(id => get('talhoes', id)).filter(Boolean), area = tals.reduce((a, t) => a + num(t.area_ha), 0), o = r.ordem_id && get('ordens', r.ordem_id);
     return `<div class="rec-box"><div class="rec-h"><div><b>Recomendação técnica</b><span>${fmtInt(tals.length)} talhão(ões) · ${fmtHa(area)} ha${rc.prazo ? ' · aplicar até ' + fmtDate(rc.prazo) : ''}</span></div>${o ? `<span class="pill ok">Ordem gerada · ${esc(o.status || 'Planejada')}</span>` : '<span class="pill warn">Aguardando ordem</span>'}</div>
       <table class="rec-t"><thead><tr><th>Produto</th><th class="r">Dose/ha</th><th class="r">Total</th></tr></thead><tbody>${rc.produtos.map(p => `<tr><td>${esc(p.produto)}${p.classe ? `<small>${esc(p.classe)}</small>` : ''}</td><td class="r num">${fmtDose(p.dose)} ${esc(p.unidade || '')}</td><td class="r num">${p.dose != null && area ? fmtDose(Math.round(num(p.dose) * area * 100) / 100) + ' ' + esc(String(p.unidade || '').split('/')[0]) : '—'}</td></tr>`).join('')}</tbody></table>
-      <p class="rec-tal">${tals.map(t => esc(nomeTal(t))).join(', ')}${rc.obs ? `<br><span class="muted">${esc(rc.obs)}</span>` : ''}</p></div>`;
+      <p class="rec-tal">${tals.map(t => esc(nomeTal(t))).join(', ')}${rc.obs ? `<br><span class="muted">${esc(rc.obs)}</span>` : ''}</p>${window.MapaArea ? MapaArea.caixa(tals.map(t => t.id), { vazio: false, titulo: 'Mapa da área recomendada', alto: 260 }) : ''}</div>`;
   }
   const nomeDeEmail = em => (typeof nomeDe === 'function' ? nomeDe(em) : em) || em;
   const tabela = (h, rows) => `<div style="overflow-x:auto"><table style="font-size:12px"><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -4810,6 +4841,13 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     const form = $('form', bg);
     const fz = $('#fld-fazenda_id', bg), chk = $('#fld-talhao_ids', bg);
     if (fz && chk) fz.addEventListener('change', () => { chk.innerHTML = talChecks(fz.value, []); });
+    if (kind === 'ordens' && chk && window.MapaArea) {
+      const cx = chk.closest('.field'); cx.insertAdjacentHTML('afterend', '<div class="field full ordem-mapa"></div>');
+      const box = $('.ordem-mapa', bg), edit = podeEditar();
+      const desenha = () => { box.innerHTML = MapaArea.caixa([...chk.querySelectorAll('input:checked')].map(i => i.value), { titulo: 'Mapa da área de aplicação', legAlvo: 'Talhões da ordem', clicavel: edit, alto: 280, semTalhao: 'Escolha a fazenda e marque os talhões para ver o mapa da área.' }); };
+      desenha(); form.addEventListener('change', e => { if (e.target.name === 'talhao_ids' || e.target === fz) desenha(); });
+      box.addEventListener('click', e => { const p = e.target.closest('[data-ma-tal]'); if (!p || !edit) return; const i = [...chk.querySelectorAll('input[name="talhao_ids"]')].find(x => key(x.value) === key(p.dataset.maTal)); if (i) { i.checked = !i.checked; i.dispatchEvent(new Event('change', { bubbles: true })); } });
+    }
     const close = () => bg.remove();
     if (kind === 'ordens') prodEditor(bg, rec);
     if (kind === 'controles') ctrlEditor(bg, rec);
@@ -5646,7 +5684,14 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
         const larg = c.width - 13.5, nome = doc.splitTextToSize(pi.x.produto, larg); doc.text(nome, c.x + 12, c.y + 4.6);
         if (pi.sub) { doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(...CINZA); doc.text(doc.splitTextToSize(pi.sub, larg), c.x + 12, c.y + 4.6 + nome.length * 3.2); }
       } });
-    y = Math.max(yT, doc.lastAutoTable.finalY) + 14;
+    y = Math.max(yT, doc.lastAutoTable.finalY) + 9;
+    if (window.MapaArea && MapaArea.montar(o.talhao_ids)) {
+      const livre = 262 - y - 9; let MH = Math.min(92, livre); if (livre < 52) { doc.addPage(); y = 18; MH = 110; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...TINTA); doc.text('Mapa da área de aplicação', M, y);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...CINZA); doc.text(ts.length + ' talhão(ões) · ' + n2(area) + ' ha', W - M, y, { align: 'right' });
+      if (MapaArea.pdf(doc, M, y + 2.5, W - 2 * M, MH, o.talhao_ids, { legenda: 'Talhões da ordem em verde · demais talhões da fazenda em branco' })) y += MH + 2.5;
+    }
+    y += 6;
     if (y > 262) { doc.addPage(); y = 30; }
     doc.setDrawColor(150); doc.setLineWidth(0.3); doc.line(M, y + 10, M + 80, y + 10); doc.line(W - M - 80, y + 10, W - M, y + 10);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...CINZA); doc.text(SOC.resp_tecnico ? SOC.resp_tecnico + (SOC.crea ? ' · ' + SOC.crea : '') : 'Responsável técnico', M, y + 14); if (SOC.resp_tecnico) doc.text('Responsável técnico', M, y + 18); const prefR = conf('preferencias'); if (prefR.rodape_receita) { doc.setFontSize(7.5); doc.text(doc.splitTextToSize(prefR.rodape_receita, W - 2 * M), M, y + 26); doc.setFontSize(8); } doc.text('Operador / aplicador', W - M - 80, y + 14);
@@ -5935,44 +5980,8 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
       return { url: c.toDataURL('image/jpeg', 0.82), w: c.width, h: c.height };
     } catch (e) { return null; }
   }
-  const aneis = g => !g ? [] : g.type === 'Polygon' ? g.coordinates : g.type === 'MultiPolygon' ? g.coordinates.flat() : [];
-  function mapaPDF(doc, x, y, w, h, t, pontos) {
-    const vizinhos = (S.talPorFaz.get(key(t.fazenda_id)) || []).filter(v => v.geometry);
-    const alvo = aneis(t.geometry); if (!alvo.length) return false;
-    let a = 180, b = 90, c = -180, d = -90; for (const r of alvo) for (const [lo, la] of r) { a = Math.min(a, lo); c = Math.max(c, lo); b = Math.min(b, la); d = Math.max(d, la); }
-    for (const p of pontos) { a = Math.min(a, p.lng); c = Math.max(c, p.lng); b = Math.min(b, p.lat); d = Math.max(d, p.lat); }
-    const padX = (c - a) * 0.25 + 0.001, padY = (d - b) * 0.25 + 0.001; a -= padX; c += padX; b -= padY; d += padY;
-    const k = Math.cos((b + d) / 2 * Math.PI / 180), sx = w / ((c - a) * k), sy = h / (d - b), s = Math.min(sx, sy);
-    const ox = x + (w - (c - a) * k * s) / 2, oy = y + (h - (d - b) * s) / 2;
-    const P = ([lo, la]) => [ox + (lo - a) * k * s, oy + (d - la) * s];
-    doc.setFillColor(241, 243, 238); doc.setDrawColor(225); doc.setLineWidth(0.2); doc.roundedRect(x, y, w, h, 2, 2, 'FD');
-    // recorta cada polígono no retângulo do mapa, para nada passar por cima do texto do relatório
-    const x2 = x + w, y2 = y + h;
-    const corta = (pts, dentro, cruza) => { const out = []; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length], dp = dentro(p), dq = dentro(q); if (dp) out.push(p); if (dp !== dq) out.push(cruza(p, q)); } return out; };
-    const emX = (p, q, v) => [v, p[1] + (q[1] - p[1]) * (v - p[0]) / (q[0] - p[0])], emY = (p, q, v) => [p[0] + (q[0] - p[0]) * (v - p[1]) / (q[1] - p[1]), v];
-    const recorta = pts => {
-      pts = corta(pts, p => p[0] >= x, (p, q) => emX(p, q, x)); if (pts.length < 3) return pts;
-      pts = corta(pts, p => p[0] <= x2, (p, q) => emX(p, q, x2)); if (pts.length < 3) return pts;
-      pts = corta(pts, p => p[1] >= y, (p, q) => emY(p, q, y)); if (pts.length < 3) return pts;
-      return corta(pts, p => p[1] <= y2, (p, q) => emY(p, q, y2));
-    };
-    const poli = (r, st) => { const pts = recorta(r.map(P)); if (pts.length < 3) return; const dl = pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]); doc.lines(dl, pts[0][0], pts[0][1], [1, 1], st, true); };
-    doc.saveGraphicsState && doc.saveGraphicsState();
-    for (const v of vizinhos) { if (key(v.id) === key(t.id)) continue; doc.setFillColor(255, 255, 255); doc.setDrawColor(190, 195, 185); doc.setLineWidth(0.2); for (const r of aneis(v.geometry)) { const pts = r.map(P); if (pts.every(p => p[0] < x || p[0] > x + w || p[1] < y || p[1] > y + h)) continue; poli(r, 'FD'); } }
-    doc.setFillColor(214, 230, 196); doc.setDrawColor(79, 122, 58); doc.setLineWidth(0.6); for (const r of alvo) poli(r, 'FD');
-    // pontos muito próximos viram um marcador só, com todos os números (ex.: "1, 2, 3")
-    const grupos = [];
-    pontos.forEach((p, i) => { const [px, py] = P([p.lng, p.lat]); const n = p.n || i + 1; const g = grupos.find(g => Math.hypot(g.x - px, g.y - py) < 4); if (g) g.ns.push(n); else grupos.push({ x: px, y: py, ns: [n] }); });
-    doc.setFontSize(6); doc.setFont('helvetica', 'bold');
-    for (const g of grupos) {
-      const txt = g.ns.join(', '), tw = doc.getTextWidth(txt), rw = Math.max(4.4, tw + 2.6);
-      doc.setFillColor(250, 178, 25); doc.setDrawColor(255); doc.setLineWidth(0.4);
-      if (g.ns.length === 1) doc.circle(g.x, g.y, 2.2, 'FD'); else doc.roundedRect(g.x - rw / 2, g.y - 2.2, rw, 4.4, 2.2, 2.2, 'FD');
-      doc.setTextColor(32, 30, 30); doc.text(txt, g.x, g.y + 0.8, { align: 'center' });
-    }
-    doc.saveGraphicsState && doc.restoreGraphicsState();
-    doc.setFontSize(7); doc.setTextColor(120); doc.setFont('helvetica', 'normal'); doc.text('Talhão em verde · pontos da visita numerados · demais talhões da fazenda em branco', x + 2, y + h - 2);
-    return true;
+  function mapaPDF(doc, x, y, w, h, ids, pontos, legenda) {
+    return !!window.MapaArea && MapaArea.pdf(doc, x, y, w, h, ids, { pontos, folga: 0.25, legenda: legenda || 'Talhão em verde · pontos da visita numerados · demais talhões da fazenda em branco' });
   }
   async function visitaPDF(m) {
     try { await loadLib('jspdf'); await loadLib('autotable'); } catch (e) { toast('Não foi possível carregar o gerador de PDF. Verifique a internet.'); return; }
@@ -6010,7 +6019,9 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
       if (rcv.obs) { const l2 = doc.splitTextToSize(rcv.obs, W - 2 * M); doc.setFontSize(9); doc.text(l2, M, y + 2); y += l2.length * 4.2 + 3; }
     }
     const pts = (m.pontos || []).map((q, i) => ({ lat: q.lat == null ? null : num(q.lat), lng: q.lng == null ? null : num(q.lng), n: i + 1 })).filter(q => q.lat != null && q.lng != null && (q.lat || q.lng)); // mantém o número do ponto igual ao das fotos
-    if (t && t.geometry) { if (y > 190) { doc.addPage(); y = 18; } tit('Mapa do talhão'); if (mapaPDF(doc, M, y, W - 2 * M, 72, t, pts)) y += 78; }
+    const idsRec = rcv ? [...new Set([...(rcv.talhao_ids || []), m.talhao_id].map(key))] : null;
+    if (idsRec) y += 4;
+    if (t && (t.geometry || idsRec)) { if (y > 190) { doc.addPage(); y = 18; } tit(idsRec && idsRec.length > 1 ? 'Mapa da área recomendada' : 'Mapa do talhão'); if (mapaPDF(doc, M, y, W - 2 * M, 76, idsRec || [t.id], pts, idsRec && idsRec.length > 1 ? 'Área recomendada em verde · pontos da visita numerados · demais talhões da fazenda em branco' : null)) y += 82; }
     const fotos = (m.pontos || []).map((q, i) => Object.assign({ n: i + 1 }, q)).filter(q => q.foto);
     if (fotos.length) {
       const imgs = await Promise.all(fotos.slice(0, 24).map(q => fotoData(q.foto)));
@@ -7554,6 +7565,7 @@ window.Campo = (function () {
     return `<div class="cp-row"><b>Recomendação técnica</b><button class="cp-lnk" data-cp="r-abrir">Editar</button></div>
       <ul class="cp-rlist">${rc.produtos.map(x => `<li><span><b>${esc(x.produto)}</b>${x.classe ? `<small>${esc(x.classe)}</small>` : ''}</span><em>${fmtD(x.dose)} ${esc(x.unidade || '')}</em></li>`).join('')}</ul>
       <p class="cp-rinfo">${ids.length} talhão(ões) · ${I().fmtHa(ar)} ha${rc.prazo ? ' · aplicar até ' + esc(I().fmtDate(rc.prazo)) : ''}</p>
+      ${window.MapaArea ? `<div class="cp-recbox-mapa">${MapaArea.caixa(ids, { vazio: false, titulo: 'Mapa da área', largura: 360, alto: 250 })}</div>` : ''}
       ${o ? `<div class="cp-rok">${ic('ok')}<span>Ordem de aplicação gerada<small>${esc(o.titulo || '')} · ${esc(o.status || 'Planejada')}</small></span><button class="cp-lnk" data-cp="r-ver-ordem">Abrir</button></div>`
         : `<button class="cp-btn pri" data-cp="r-gerar">${ic('ordem')}Gerar ordem de aplicação</button>`}`;
   }
@@ -7575,6 +7587,7 @@ window.Campo = (function () {
         <button class="cp-btn" data-cp="r-add">${ic('mais')}Adicionar produto</button>
         <h3 class="cp-h3">Aplicar nos talhões</h3>
         <p class="cp-mut" id="cp-rarea"></p>
+        ${window.MapaArea ? '<div class="cp-rmapa"></div>' : ''}
         <div class="cp-rtals">${irmaos.map(tt => { const sm = ultSem(tt); return `<label><input type="checkbox" value="${esc(tt.id)}" ${ids.has(String(tt.id)) ? 'checked' : ''}><span><b>${esc(tt.nome)}</b><small>${I().fmtHa(tt.area_ha)} ha${sm === 'vermelho' || sm === 'amarelo' ? ` · <i class="cp-niv ${sm === 'vermelho' ? 'Alto' : 'Médio'}">${sm} na última visita</i>` : ''}</small></span></label>`; }).join('')}</div>
         <div class="cp-fs">
           <label class="cp-f"><span>Tipo</span><select data-r="tipo">${REC_TIPOS.map(x => `<option ${(rc.tipo || 'Pulverização') === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
@@ -7585,8 +7598,9 @@ window.Campo = (function () {
       </div>
       <datalist id="cp-ins">${I().S.data.insumos.map(x => `<option value="${esc(x.nome)}">`).join('')}</datalist>`, { cls: 'cp-recf' });
     el._sug = sug;
-    const area = () => { const ids2 = [...el.querySelectorAll('.cp-rtals input:checked')].map(i => i.value); $('#cp-rarea', el).textContent = ids2.length + ' talhão(ões) marcados · ' + I().fmtHa(areaTals(ids2)) + ' ha'; };
+    const area = () => { const ids2 = [...el.querySelectorAll('.cp-rtals input:checked')].map(i => i.value); $('#cp-rarea', el).textContent = ids2.length + ' talhão(ões) marcados · ' + I().fmtHa(areaTals(ids2)) + ' ha'; const mp = $('.cp-rmapa', el); if (mp) mp.innerHTML = MapaArea.caixa(ids2, { titulo: 'Mapa da área', clicavel: true, largura: 360, alto: 300 }); };
     el.addEventListener('change', e => { if (e.target.closest('.cp-rtals')) area(); });
+    el.addEventListener('click', e => { const p = e.target.closest('.cp-rmapa [data-ma-tal]'); if (!p) return; const i = [...el.querySelectorAll('.cp-rtals input')].find(x => String(x.value) === String(p.dataset.maTal)); if (i) { i.checked = !i.checked; i.dispatchEvent(new Event('change', { bubbles: true })); } });
     area();
   }
   const recLinha = (x = {}) => `<div class="cp-rp"><input class="cp-rp-n" list="cp-ins" placeholder="Produto" value="${esc(x.produto || '')}" aria-label="Produto"><input class="cp-rp-d" type="number" inputmode="decimal" step="any" placeholder="Dose" value="${x.dose ?? ''}" aria-label="Dose por hectare"><select class="cp-rp-u" aria-label="Unidade">${UNID.map(u => `<option ${(x.unidade || 'Lt/ha') === u ? 'selected' : ''}>${u}</option>`).join('')}</select><button class="cp-ib" data-cp="r-del" aria-label="Tirar produto">${ic('lixo')}</button></div>`;
@@ -10075,6 +10089,133 @@ window.EscFaz = (function () {
   }
   window.addEventListener('hashchange', () => fechar(false));
   return { montar, fechar, rotulo };
+})();
+
+// ---------- Mapa da área: desenho dos talhões escolhidos (tela e PDF), sem depender de internet ----------
+(function () {
+  const I = () => window.INOVA;
+  const k = v => String(v ?? '');
+  const aneis = g => !g ? [] : g.type === 'Polygon' ? g.coordinates : g.type === 'MultiPolygon' ? g.coordinates.flat() : [];
+  const poligonos = g => !g ? [] : g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+
+  // Talhões escolhidos + os demais talhões da(s) mesma(s) fazenda(s), para dar contexto
+  function montar(ids) {
+    const N = I(); if (!N) return null;
+    const alvos = (ids || []).map(id => N.get('talhoes', id)).filter(t => t && t.geometry && aneis(t.geometry).length);
+    if (!alvos.length) return null;
+    const set = new Set(alvos.map(t => k(t.id))), fazs = new Set(alvos.map(t => k(t.fazenda_id)));
+    const viz = []; for (const f of fazs) for (const t of N.S.talPorFaz.get(f) || []) if (!set.has(k(t.id)) && t.geometry) viz.push(t);
+    return { alvos, viz, set };
+  }
+  // Enquadramento: os talhões escolhidos com uma folga em volta, na proporção da caixa
+  function quadro(alvos, w, h, extra, folga) {
+    let a = 180, b = 90, c = -180, d = -90;
+    const add = (lo, la) => { a = Math.min(a, lo); c = Math.max(c, lo); b = Math.min(b, la); d = Math.max(d, la); };
+    for (const t of alvos) for (const r of aneis(t.geometry)) for (const [lo, la] of r) add(lo, la);
+    for (const p of extra || []) add(p.lng, p.lat);
+    const kx = Math.cos((b + d) / 2 * Math.PI / 180);
+    let cw = (c - a) * kx, ch = d - b; const f = folga ?? 0.18;
+    cw = cw * (1 + 2 * f) + 0.0008; ch = ch * (1 + 2 * f) + 0.0008;
+    if (cw / ch > w / h) ch = cw * h / w; else cw = ch * w / h;
+    const cx = (a + c) / 2, cy = (b + d) / 2, s = w / cw;
+    const P = ([lo, la]) => [w / 2 + (lo - cx) * kx * s, h / 2 - (la - cy) * s];
+    const mPorUnid = 111320 / s; // metros por unidade do desenho (mm no PDF, px na tela)
+    return { P, s, mPorUnid };
+  }
+  // Ponto bom para o nome: o lugar mais "de dentro" do maior polígono do talhão
+  function pontoNome(t, P) {
+    let melhor = null, mArea = -1;
+    for (const pg of poligonos(t.geometry)) { const r = pg[0].map(P); let ar = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) ar += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); ar = Math.abs(ar / 2); if (ar > mArea) { mArea = ar; melhor = pg.map(x => x.map(P)); } }
+    if (!melhor) return null;
+    const ext = melhor[0]; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [x, y] of ext) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const dentro = (x, y) => { let n = false; for (const r of melhor) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) n = !n; } return n; };
+    const distBorda = (x, y) => { let m = Infinity; for (const r of melhor) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [ax, ay] = r[j], [bx, by] = r[i], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, u = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)) : 0; m = Math.min(m, Math.hypot(x - ax - u * dx, y - ay - u * dy)); } return m; };
+    let best = [(x0 + x1) / 2, (y0 + y1) / 2], bd = dentro(...best) ? distBorda(...best) : -1; const G = 14;
+    for (let i = 1; i < G; i++) for (let j = 1; j < G; j++) { const x = x0 + (x1 - x0) * i / G, y = y0 + (y1 - y0) * j / G; if (!dentro(x, y)) continue; const dd = distBorda(x, y); if (dd > bd) { bd = dd; best = [x, y]; } }
+    return { x: best[0], y: best[1], folga: bd, larg: x1 - x0 };
+  }
+  // Régua de escala com número "redondo"
+  function escala(mPorUnid, maxUnid) {
+    const alvo = mPorUnid * maxUnid, p = Math.pow(10, Math.floor(Math.log10(alvo)));
+    const m = [5, 2, 1].map(f => f * p).find(v => v <= alvo) || p;
+    return { unid: m / mPorUnid, txt: m >= 1000 ? (m / 1000).toLocaleString('pt-BR') + ' km' : m + ' m' };
+  }
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const curto = t => String(t.nome || '').replace(/^talh[aã]o\s*/i, '') || '—';
+
+  // ---- Tela: SVG que segue o tema (claro/escuro). Talhões clicáveis quando opts.clicavel ----
+  function svg(ids, opts = {}) {
+    const g = montar(ids); if (!g) return '';
+    const W = opts.largura || 640, H = opts.alto || 300, Q = quadro(g.alvos, W, H, opts.pontos);
+    const path = t => aneis(t.geometry).map(r => 'M' + r.map(P => Q.P(P).map(v => v.toFixed(1)).join(',')).join('L') + 'Z').join('');
+    const viz = g.viz.map(t => `<path class="ma-viz" d="${path(t)}"${opts.clicavel ? ` data-ma-tal="${esc(t.id)}"><title>${esc(t.nome)} · toque para incluir</title></path>` : '/>'}`).join('');
+    const alv = g.alvos.map(t => `<path class="ma-alvo" d="${path(t)}"${opts.clicavel ? ` data-ma-tal="${esc(t.id)}"><title>${esc(t.nome)} · toque para tirar</title></path>` : '/>'}`).join('');
+    const nomes = g.alvos.map(t => { const p = pontoNome(t, Q.P); if (!p) return ''; const nm = curto(t), fs = Math.max(10, Math.min(13, p.folga * 0.9)); return `<text class="ma-nome" x="${p.x.toFixed(1)}" y="${(p.y + fs * 0.35).toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(nm)}</text>`; }).join('');
+    const pts = (opts.pontos || []).map(p => { const [x, y] = Q.P([p.lng, p.lat]); return `<circle class="ma-pt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/>`; }).join('');
+    const e = escala(Q.mPorUnid, 110);
+    const extra = `<g class="ma-esc" transform="translate(14 ${H - 16})"><rect x="0" y="-3" width="${e.unid.toFixed(1)}" height="5" rx="1"/><text x="${(e.unid + 6).toFixed(1)}" y="3">${e.txt}</text></g>
+      <g class="ma-norte" transform="translate(${W - 24} 26)"><circle r="14"/><path d="M0,-9 L5,5 L0,2 L-5,5Z"/><text y="-17">N</text></g>`;
+    const id = 'ma' + Math.random().toString(36).slice(2, 7);
+    return `<svg class="ma-svg${opts.clicavel ? ' ma-clic' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa da área: ${esc(g.alvos.map(t => t.nome).join(', '))}" preserveAspectRatio="xMidYMid meet"><defs><clipPath id="${id}"><rect width="${W}" height="${H}" rx="10"/></clipPath></defs><g clip-path="url(#${id})"><rect class="ma-fundo" width="${W}" height="${H}"/>${viz}${alv}${nomes}${pts}</g>${extra}</svg>`;
+  }
+  // Caixa completa (cabeçalho + mapa + legenda) para a tela
+  function caixa(ids, opts = {}) {
+    const g = montar(ids), N = I();
+    if (!g) return opts.vazio === false ? '' : `<div class="ma-box ma-vazio"><span>${opts.semTalhao || 'Marque os talhões para ver o mapa da área.'}</span></div>`;
+    const area = g.alvos.reduce((a, t) => a + (+t.area_ha || 0), 0), semGeo = (ids || []).length - g.alvos.length;
+    return `<div class="ma-box${opts.compacto ? ' ma-compacto' : ''}"><div class="ma-h"><b>${opts.titulo || 'Mapa da área'}</b><span>${g.alvos.length} talhão(ões) · ${N.fmtHa(area)} ha</span></div>${svg(ids, opts)}<div class="ma-leg"><span><i class="ma-l-alvo"></i>${opts.legAlvo || 'Área da recomendação'}</span><span><i class="ma-l-viz"></i>Demais talhões da fazenda</span>${opts.pontos && opts.pontos.length ? '<span><i class="ma-l-pt"></i>Pontos da visita</span>' : ''}${opts.clicavel ? '<em>Toque no talhão para marcar ou desmarcar</em>' : ''}${semGeo > 0 ? `<em>${semGeo} talhão(ões) sem contorno no mapa</em>` : ''}</div></div>`;
+  }
+
+  // ---- PDF (jsPDF): mesmo desenho, em mm, recortado dentro do retângulo ----
+  function pdf(doc, x, y, w, h, ids, opts = {}) {
+    const g = montar(ids); if (!g) return false;
+    const Q = quadro(g.alvos, w, h, opts.pontos, opts.folga), P = p => { const [a, b] = Q.P(p); return [x + a, y + b]; };
+    const x2 = x + w, y2 = y + h;
+    const corta = (pts, dentro, cruza) => { const out = []; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length], dp = dentro(p), dq = dentro(q); if (dp) out.push(p); if (dp !== dq) out.push(cruza(p, q)); } return out; };
+    const emX = (p, q, v) => [v, p[1] + (q[1] - p[1]) * (v - p[0]) / (q[0] - p[0])], emY = (p, q, v) => [p[0] + (q[0] - p[0]) * (v - p[1]) / (q[1] - p[1]), v];
+    const recorta = pts => {
+      pts = corta(pts, p => p[0] >= x, (p, q) => emX(p, q, x)); if (pts.length < 3) return pts;
+      pts = corta(pts, p => p[0] <= x2, (p, q) => emX(p, q, x2)); if (pts.length < 3) return pts;
+      pts = corta(pts, p => p[1] >= y, (p, q) => emY(p, q, y)); if (pts.length < 3) return pts;
+      return corta(pts, p => p[1] <= y2, (p, q) => emY(p, q, y2));
+    };
+    const poli = (r, st) => { const pts = recorta(r.map(P)); if (pts.length < 3) return; const dl = pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]); doc.lines(dl, pts[0][0], pts[0][1], [1, 1], st, true); };
+    doc.setFillColor(244, 246, 240); doc.setDrawColor(222, 226, 216); doc.setLineWidth(0.2); doc.roundedRect(x, y, w, h, 2, 2, 'FD');
+    for (const v of g.viz) { doc.setFillColor(255, 255, 255); doc.setDrawColor(196, 201, 190); doc.setLineWidth(0.2); for (const r of aneis(v.geometry)) poli(r, 'FD'); }
+    doc.setFillColor(205, 225, 184); doc.setDrawColor(79, 122, 58); doc.setLineWidth(0.6); for (const t of g.alvos) for (const r of aneis(t.geometry)) poli(r, 'FD');
+    // nomes dos talhões escolhidos, em etiqueta branca
+    doc.setFont('helvetica', 'bold');
+    for (const t of g.alvos) {
+      const p = pontoNome(t, P); if (!p || p.x < x + 3 || p.x > x2 - 3 || p.y < y + 3 || p.y > y2 - 3) continue;
+      const nm = curto(t), fs = Math.max(6, Math.min(8, p.folga * 2.4)); doc.setFontSize(fs);
+      const tw = doc.getTextWidth(nm) + 2.4, th = fs * 0.42 + 1.4;
+      doc.setFillColor(255, 255, 255); doc.setDrawColor(79, 122, 58); doc.setLineWidth(0.25); doc.roundedRect(p.x - tw / 2, p.y - th / 2, tw, th, 0.9, 0.9, 'FD');
+      doc.setTextColor(47, 78, 33); doc.text(nm, p.x, p.y + fs * 0.13, { align: 'center' });
+    }
+    // pontos da visita (numerados; pontos muito próximos viram um marcador só)
+    const grupos = [];
+    (opts.pontos || []).forEach((p, i) => { const [px, py] = P([p.lng, p.lat]); if (px < x || px > x2 || py < y || py > y2) return; const n = p.n || i + 1; const g2 = grupos.find(q => Math.hypot(q.x - px, q.y - py) < 4); if (g2) g2.ns.push(n); else grupos.push({ x: px, y: py, ns: [n] }); });
+    doc.setFontSize(6); doc.setFont('helvetica', 'bold');
+    for (const q of grupos) {
+      const txt = q.ns.join(', '), rw = Math.max(4.4, doc.getTextWidth(txt) + 2.6);
+      doc.setFillColor(250, 178, 25); doc.setDrawColor(255); doc.setLineWidth(0.4);
+      if (q.ns.length === 1) doc.circle(q.x, q.y, 2.2, 'FD'); else doc.roundedRect(q.x - rw / 2, q.y - 2.2, rw, 4.4, 2.2, 2.2, 'FD');
+      doc.setTextColor(32, 30, 30); doc.text(txt, q.x, q.y + 0.8, { align: 'center' });
+    }
+    // norte e escala
+    const nx = x2 - 8, ny = y + 9; doc.setFillColor(255, 255, 255); doc.setDrawColor(210); doc.setLineWidth(0.2); doc.circle(nx, ny, 4.2, 'FD');
+    doc.setFillColor(60, 60, 60); doc.triangle(nx, ny - 3, nx + 1.8, ny + 2, nx - 1.8, ny + 2, 'F');
+    doc.setFontSize(6); doc.setTextColor(60); doc.text('N', nx, ny - 4.9, { align: 'center' });
+    const e = escala(Q.mPorUnid, Math.min(30, w / 4)), ex = x + 4, ey = y2 - 7;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setFillColor(255, 255, 255); doc.setDrawColor(225); doc.roundedRect(ex - 1.5, ey - 3.2, e.unid + doc.getTextWidth(e.txt) + 5, 6, 1, 1, 'FD');
+    doc.setFillColor(60, 60, 60); doc.rect(ex, ey - 0.8, e.unid, 1.4, 'F');
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.text(e.txt, ex + e.unid + 1.8, ey + 0.6);
+    // legenda
+    doc.setFontSize(7); doc.setTextColor(120);
+    doc.text(opts.legenda || 'Área da aplicação em verde · demais talhões da fazenda em branco', x2 - 2, y2 - 2.5, { align: 'right' });
+    return true;
+  }
+  window.MapaArea = { svg, caixa, pdf, montar };
 })();
 
 /* INOVAAGRO — Relatório mensal por cliente (PDF): visitas, pragas da cana, chuva, aplicações e custos.

@@ -1,0 +1,30 @@
+/* Mapa da área (recomendação, ordem e celular) */
+.ma-box { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 10px 12px 10px; }
+.ma-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ma-h b { font-size: 13px; font-weight: 600; color: var(--fg); }
+.ma-h span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ma-svg { display: block; width: 100%; height: auto; border-radius: 10px; }
+.ma-fundo { fill: color-mix(in srgb, var(--brand) 5%, var(--surface-2)); }
+.ma-viz { fill: var(--surface); stroke: color-mix(in srgb, var(--fg) 18%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ma-alvo { fill: color-mix(in srgb, var(--brand) 32%, var(--surface)); stroke: var(--brand); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ma-clic .ma-viz, .ma-clic .ma-alvo { cursor: pointer; transition: fill .15s ease; }
+.ma-clic .ma-viz:hover { fill: color-mix(in srgb, var(--brand) 12%, var(--surface)); }
+.ma-clic .ma-alvo:hover { fill: color-mix(in srgb, var(--brand) 44%, var(--surface)); }
+.ma-nome { font-family: var(--font-body); font-weight: 600; text-anchor: middle; fill: color-mix(in srgb, var(--brand) 70%, var(--fg)); paint-order: stroke; stroke: var(--surface); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
+.ma-pt { fill: #fab219; stroke: #fff; stroke-width: 1.5; pointer-events: none; }
+.ma-esc rect { fill: var(--fg); opacity: .75; } .ma-esc text { font: 500 11px var(--font-body); fill: var(--muted); }
+.ma-norte circle { fill: var(--surface); stroke: var(--line); } .ma-norte path { fill: var(--fg); opacity: .8; } .ma-norte text { font: 700 10px var(--font-body); fill: var(--muted); text-anchor: middle; }
+.ma-leg { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--muted); }
+.ma-leg span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ma-leg i { width: 12px; height: 10px; border-radius: 3px; display: inline-block; }
+.ma-leg .ma-l-alvo { background: color-mix(in srgb, var(--brand) 32%, var(--surface)); border: 1.5px solid var(--brand); }
+.ma-leg .ma-l-viz { background: var(--surface); border: 1px solid color-mix(in srgb, var(--fg) 22%, transparent); }
+.ma-leg .ma-l-pt { width: 9px; height: 9px; border-radius: 50%; background: #fab219; }
+.ma-leg em { font-style: normal; margin-left: auto; color: var(--subtle); }
+.ma-vazio { min-height: 64px; place-items: center; color: var(--muted); font-size: 12.5px; background: var(--surface-2); border-style: dashed; }
+.rec-box .ma-box { background: var(--surface); }
+.ordem-mapa { grid-column: 1 / -1; }
+/* celular */
+.cp-rmapa { margin: 0 14px; }
+.cp-rmapa .ma-box, .cp-recbox-mapa .ma-box { padding: 8px 10px; }
+.cp-recbox-mapa { margin-top: 4px; }
