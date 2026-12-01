@@ -86,8 +86,8 @@
       { k: 'titulo', l: 'Título', req: 1, full: 1, ph: 'Ex.: Pulverização herbicida' },
       { k: 'tipo', l: 'Tipo', t: 'select', get opts() { return tiposOrdem(); }, req: 1 },
       { k: 'status', l: 'Situação', t: 'select', opts: STATUS, req: 1 },
-      { k: 'fazenda_id', l: 'Fazenda', t: 'fazenda', req: 1, full: 1 },
-      { k: 'talhao_ids', l: 'Talhões', t: 'talhoes', full: 1 },
+      { k: 'fazenda_ids', l: 'Fazendas', t: 'fazendas', req: 1, full: 1 },
+      { k: 'talhao_ids', l: 'Talhões', t: 'talhoes', full: 1, porFaz: 1 },
       { k: 'talhoes_detalhe', l: 'Execução por talhão', t: 'exec', full: 1 },
       { k: 'data_prevista', l: 'Data prevista', t: 'date' },
       { k: 'data_conclusao', l: 'Data de conclusão', t: 'date' },
@@ -280,7 +280,8 @@
     S.talPorFaz = by(S.data.talhoes, 'fazenda_id');
     S.safPorTal = by(S.data.safras, 'talhao_id');
     S.monPorTal = by(S.data.monitoramentos, 'talhao_id');
-    S.ordPorFaz = by(S.data.ordens, 'fazenda_id');
+    S.ordPorFaz = new Map();
+    for (const o of S.data.ordens) for (const f of fazIdsOrdem(o)) { if (!S.ordPorFaz.has(f)) S.ordPorFaz.set(f, []); S.ordPorFaz.get(f).push(o); }
     S.ordPorTal = new Map();
     for (const o of S.data.ordens) for (const id of (o.talhao_ids || [])) { const k = key(id); if (!S.ordPorTal.has(k)) S.ordPorTal.set(k, []); S.ordPorTal.get(k).push(o); }
     for (const t of S.data.talhoes) { const f = get('fazendas', t.fazenda_id); t._prod = f ? f.produtor_id : t.produtor_id; }
@@ -1057,8 +1058,8 @@
     const q = $('.q', root).value.trim().toLowerCase(), soAtr = $('.sa', root).checked;
     const rows = S.data.ordens.filter(o => {
       if (grp && grupoOrdem(o) !== grp) return false;
-      const f = get('fazendas', o.fazenda_id);
-      if (s.value && key(f?.produtor_id) !== s.value) return false;
+      const fs = fazIdsOrdem(o).map(id => get('fazendas', id)).filter(Boolean), f = { nome: fs.map(x => x.nome).join(' ') };
+      if (s.value && !fs.some(x => key(x.produtor_id) === s.value)) return false;
       if (soAtr && !atrasada(o)) return false;
       if (fs.value && !(o.talhao_ids || []).some(t => (S.safPorTal.get(key(t)) || []).some(x => x.safra === fs.value))) return false;
       return !q || [o.titulo, o.tipo, o.responsavel, o.insumos, f?.nome, (o.produtos || []).map(p => p.produto).join(' ')].join(' ').toLowerCase().includes(q);
@@ -1072,8 +1073,8 @@
       let it = rows.filter(o => (o.status || 'Planejada') === st);
       if (st === 'Concluída' || st === 'Cancelada') it = it.reverse();
       return `<div class="col"><h3>${esc(st === 'Planejada' ? 'Emitida / planejada' : st)} <span class="muted num">${it.length}</span></h3>${it.slice(0, 200).map(o => {
-        const f = get('fazendas', o.fazenda_id); const ts = (o.talhao_ids || []).map(id => get('talhoes', id)).filter(Boolean);
-        return `<div class="card ${atrasada(o) ? 'late' : ''}" data-edit="ordens:${esc(o.id)}"><b>${esc(o.titulo)}</b><small>${esc(o.tipo || '')} · ${atrasada(o) ? '<b style="color:var(--bad)">atrasada</b> · ' : ''}${fmtDate(o.data_prevista)}</small><small>${esc(f?.nome || '—')}${ts.length ? ' · ' + ts.length + (ts.length === 1 ? ' talhão' : ' talhões') + ' · ' + fmtHa(areaO(o)) + ' ha' : ''}</small>${tagsHtml(o.etiquetas)}${window.Tempo ? window.Tempo.tagOrdem(o) : ''}</div>`;
+        const nf = fazIdsOrdem(o).length; const ts = (o.talhao_ids || []).map(id => get('talhoes', id)).filter(Boolean);
+        return `<div class="card ${atrasada(o) ? 'late' : ''}" data-edit="ordens:${esc(o.id)}"><b>${esc(o.titulo)}</b><small>${esc(o.tipo || '')} · ${atrasada(o) ? '<b style="color:var(--bad)">atrasada</b> · ' : ''}${fmtDate(o.data_prevista)}</small><small>${nf > 1 ? `<span class="pill info ord-nfaz">${nf} fazendas</span> ` : ''}${esc(fazNomesOrdem(o, 2))}${ts.length ? ' · ' + ts.length + (ts.length === 1 ? ' talhão' : ' talhões') + ' · ' + fmtHa(areaO(o)) + ' ha' : ''}</small>${tagsHtml(o.etiquetas)}${window.Tempo ? window.Tempo.tagOrdem(o) : ''}</div>`;
       }).join('') || '<p class="empty">Nenhuma.</p>'}</div>`;
     }).join('');
   }
@@ -1081,6 +1082,19 @@
   // ---------- Módulos (cadastros do SIMA) ----------
   const nomeRef = (k, id) => { const r = get(k, id); return r ? (r.nome || r.codigo || r.titulo || key(r.id)) : '—'; };
   const fazNome = id => esc(get('fazendas', id)?.nome || '—');
+  // Ordem com várias fazendas: "fazenda_ids" guarda todas; "fazenda_id" fica com a principal (compatibilidade)
+  function fazIdsOrdem(o) {
+    const out = [], add = id => { if (id == null || id === '') return; const k2 = key(id); if (!out.includes(k2)) out.push(k2); };
+    (Array.isArray(o.fazenda_ids) ? o.fazenda_ids : []).forEach(add); add(o.fazenda_id);
+    for (const id of o.talhao_ids || []) { const t = get('talhoes', id); if (t) add(t.fazenda_id); }
+    return out;
+  }
+  const ordNaFaz = (o, fset) => fazIdsOrdem(o).some(id => fset.has(id));
+  function fazNomesOrdem(o, max) {
+    const ns = fazIdsOrdem(o).map(id => get('fazendas', id)?.nome).filter(Boolean);
+    if (!ns.length) return '—'; if (!max || ns.length <= max) return ns.join(', ');
+    return ns.slice(0, max).join(', ') + ' e mais ' + (ns.length - max);
+  }
   const talNome = id => { const t = get('talhoes', id); return t ? esc(nomeTal(t)) + ' <span class="muted">· ' + fazNome(t.fazenda_id) + '</span>' : '—'; };
   const MOD = {
     insumos: { t: 'Insumos', s: 'Catálogo de produtos usados nas ordens: herbicidas, inseticidas, fertilizantes, variedades.', sort: 'nome',
@@ -1271,13 +1285,13 @@
         const c = culturaAtual(t, R.safra), m = ultimoMon(t), sit = SIT[situacao(t)], cnd = condicao(t);
         return { talhao: nomeTal(t), area: num(t.area_ha) || null, cultura: c?.cultura || '', variedade: c?.variedade || '', safra: c?.safra || '', plantio: c?.data_plantio || '', condicao: cnd || '', ult_mon: m?.data || '', situacao: sit.l };
       });
-      const ords = (S.ordPorFaz.get(key(f.id)) || []).filter(o => noPeriodo(o.data_prevista)).sort((a, b) => (a.data_prevista || '').localeCompare(b.data_prevista || '')).map(o => ({
+      const ords = (S.ordPorFaz.get(key(f.id)) || []).filter(o => noPeriodo(o.data_prevista)).sort((a, b) => (a.data_prevista || '').localeCompare(b.data_prevista || '')).map(o => { const multi = fazIdsOrdem(o).length > 1, tsF = (o.talhao_ids || []).map(id => get('talhoes', id)).filter(t => t && (!multi || key(t.fazenda_id) === key(f.id))); return {
         titulo: o.titulo || '', tipo: o.tipo || '', situacao: atrasada(o) ? 'Atrasada' : (o.status || 'Planejada'), prevista: o.data_prevista || '', conclusao: o.data_conclusao || '',
-        area: num(o.area_ha) || areaTal((o.talhao_ids || []).map(id => get('talhoes', id)).filter(Boolean)) || null,
-        talhoes: (o.talhao_ids || []).map(id => get('talhoes', id)).filter(Boolean).map(t => t.nome).join(', '),
+        area: (multi ? areaTal(tsF) : num(o.area_ha) || areaTal(tsF)) || null,
+        talhoes: tsF.map(t => t.nome).join(', '),
         produtos: (o.produtos && o.produtos.length ? o.produtos.map(x => `${x.produto} ${x.dose != null ? String(x.dose).replace('.', ',') : ''} ${x.unidade || ''}`.replace(/\s+/g, ' ').trim()) : String(o.insumos || '').split(/\r?\n/).filter(Boolean)).join('; '),
         responsavel: o.responsavel || '', obs: o.obs || '', _o: o,
-      }));
+      }; });
       const mons = S.data.monitoramentos.filter(m => tset.has(key(m.talhao_id)) && noPeriodo(m.data)).sort((a, b) => (b.data || '').localeCompare(a.data || '')).map(m => ({
         data: m.data || '', talhao: nomeTal(get('talhoes', m.talhao_id)), tipo: m.tipo || '', alvo: m.alvo || '', nivel: m.nivel || '', estadio: m.estadio || '', condicao: m.estado_talhao || '', responsavel: m.responsavel || '', obs: m.obs || '',
       }));
@@ -1529,6 +1543,23 @@
     for (const id of set) { const t = get('talhoes', id); if (t && key(t.fazenda_id) !== key(fazId)) ts.push(Object.assign({}, t, { nome: nomeTal(t) + ' (' + (get('fazendas', t.fazenda_id)?.nome || '') + ')' })); }
     return ts.length ? ts.map(t => `<label><input type="checkbox" name="talhao_ids" value="${esc(t.id)}" ${set.has(key(t.id)) ? 'checked' : ''}>${esc(nomeTal(t))}</label>`).join('') : '<span class="muted">Escolha a fazenda primeiro.</span>';
   }
+  // Talhões agrupados por fazenda (ordem com uma ou várias fazendas)
+  function talChecksFazs(fids, sel) {
+    if (!fids.length) return '<span class="muted tg-vazio">Escolha uma ou mais fazendas para ver os talhões.</span>';
+    const set = new Set((sel || []).map(key));
+    return fids.map(fid => {
+      const f = get('fazendas', fid), ts = (S.talPorFaz.get(key(fid)) || []).slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }));
+      return `<div class="ofz-g" data-tg="${esc(key(fid))}"><div class="tg-h"><span class="tg-n"><b>${esc(f?.nome || 'Fazenda')}</b><small data-tg-cont></small></span>${ts.length ? '<button type="button" class="tg-todos" data-tg-todos></button>' : ''}</div><div class="checks tg-checks">${ts.length ? ts.map(t => `<label><input type="checkbox" name="talhao_ids" value="${esc(t.id)}" ${set.has(key(t.id)) ? 'checked' : ''}>${esc(nomeTal(t))}</label>`).join('') : '<span class="muted">Fazenda sem talhões cadastrados.</span>'}</div></div>`;
+    }).join('');
+  }
+  function tgContar(box) {
+    for (const g of box.querySelectorAll('.ofz-g')) {
+      const all = [...g.querySelectorAll('input[name="talhao_ids"]')], on = all.filter(i => i.checked), ha = on.reduce((a, i) => a + num(get('talhoes', i.value)?.area_ha), 0);
+      const c = $('[data-tg-cont]', g); if (c) c.textContent = all.length ? `${on.length} de ${all.length} talhões${on.length ? ' · ' + fmtHa(ha) + ' ha' : ''}` : '';
+      const b = $('[data-tg-todos]', g); if (b) b.textContent = on.length === all.length ? 'Desmarcar todos' : 'Marcar todos';
+      g.classList.toggle('ofz-g-on', on.length > 0);
+    }
+  }
   function fieldHtml(f, v) {
     const id = 'fld-' + f.k, req = f.req ? ' required' : '', ph = f.ph ? ` placeholder="${esc(f.ph)}"` : '';
     let input;
@@ -1546,7 +1577,8 @@
       case 'exec': return '<div class="field full exec-ed" data-exec></div>';
       case 'silo': return siloHtml(v);
       case 'calc': return '<div class="field full ctrl-ed" data-ctrl></div>';
-      case 'talhoes': return `<div class="field full" style="display:grid;gap:4px"><span style="font-size:13px;font-weight:500;color:var(--muted)">${f.l}</span><div class="checks" id="${id}">${v}</div></div>`;
+      case 'fazendas': return `<div class="field full ofz"><span class="ofz-l">${f.l}${f.req ? ' <b>*</b>' : ''} <small>uma ou mais</small></span><div class="ofz-campo"></div><div class="ofz-chips"></div><input type="hidden" id="${id}" name="${f.k}" value="${esc((v || []).join(','))}"></div>`;
+      case 'talhoes': return `<div class="field full" style="display:grid;gap:4px"><span style="font-size:13px;font-weight:500;color:var(--muted)">${f.l}</span><div class="${f.porFaz ? 'tgs' : 'checks'}" id="${id}">${v}</div></div>`;
       default: input = `<input type="text" id="${id}" name="${f.k}" value="${esc(v)}"${ph}${req}>`;
     }
     return `<label class="field ${f.full ? 'full' : ''}"><span>${f.l}${f.req ? ' <b>*</b>' : ''}</span>${input}</label>`;
@@ -1587,6 +1619,13 @@
       <table class="rec-t"><thead><tr><th>Produto</th><th class="r">Dose/ha</th><th class="r">Total</th></tr></thead><tbody>${rc.produtos.map(p => `<tr><td>${esc(p.produto)}${p.classe ? `<small>${esc(p.classe)}</small>` : ''}</td><td class="r num">${fmtDose(p.dose)} ${esc(p.unidade || '')}</td><td class="r num">${p.dose != null && area ? fmtDose(Math.round(num(p.dose) * area * 100) / 100) + ' ' + esc(String(p.unidade || '').split('/')[0]) : '—'}</td></tr>`).join('')}</tbody></table>
       <p class="rec-tal">${tals.map(t => esc(nomeTal(t))).join(', ')}${rc.obs ? `<br><span class="muted">${esc(rc.obs)}</span>` : ''}</p>${window.MapaArea ? MapaArea.caixa(tals.map(t => t.id), { vazio: false, titulo: 'Mapa da área recomendada', alto: 260 }) : ''}</div>`;
   }
+  // Fazendas e talhões como estão na tela (antes de salvar)
+  function ordemDaTela(form) {
+    const fz = form.elements.fazenda_ids, out = {}; if (!fz || fz.type !== 'hidden') return out;
+    out.fazenda_ids = fz.value.split(',').filter(Boolean); if (out.fazenda_ids.length) out.fazenda_id = out.fazenda_ids[0];
+    out.talhao_ids = [...form.querySelectorAll('input[name="talhao_ids"]:checked')].map(i => get('talhoes', i.value)?.id ?? i.value);
+    return out;
+  }
   const nomeDeEmail = em => (typeof nomeDe === 'function' ? nomeDe(em) : em) || em;
   const tabela = (h, rows) => `<div style="overflow-x:auto"><table style="font-size:12px"><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   function openForm(kind, rec, defaults, ov) {
@@ -1597,17 +1636,37 @@
     const bg = document.createElement('div');
     bg.className = 'modal-bg';
     bg.innerHTML = `<div class="modal ${(kind === 'monitoramentos' && rec.pontos) || kind === 'controles' || kind === 'ordens' || kind === 'silobolsas' ? 'wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="mtitle"><header><h2 id="mtitle">${kind === 'controles' && rec.tipo === COT ? (isNew ? 'Nova liberação de Cotesia' : 'Liberação de Cotesia') : `${isNew ? (NOVA[kind] ? 'Nova ' : 'Novo ') : podeEditar() ? 'Editar ' : ''}${esc(NOME[kind])}`}</h2><button class="x" data-close aria-label="Fechar">×</button></header>
-      <form novalidate>${fields.map(f => fieldHtml(f, f.t === 'talhoes' ? talChecks(rec.fazenda_id, rec.talhao_ids) : rec[f.k])).join('')}</form>
+      <form novalidate>${fields.map(f => fieldHtml(f, f.t === 'talhoes' ? (f.porFaz ? talChecksFazs(fazIdsOrdem(rec), rec.talhao_ids) : talChecks(rec.fazenda_id, rec.talhao_ids)) : f.t === 'fazendas' ? fazIdsOrdem(rec) : rec[f.k])).join('')}</form>
       ${detalhes(kind, rec)}
       <footer>${isNew ? '' : '<button class="btn danger" data-del>Excluir</button>'}${kind === 'ordens' && !isNew ? `<button class="btn" data-receita>${icon('pdf')} Receita PDF</button>` : ''}${kind === 'ordens' ? `<button class="btn" data-wa-ordem>${icon('whats')} WhatsApp</button>` : ''}${kind === 'monitoramentos' && !isNew ? `<button class="btn" data-visita-pdf>${icon('pdf')} Relatório PDF</button><button class="btn" data-wa-visita>${icon('whats')} WhatsApp</button>${podeEditar() || rec.ordem_id ? `<button class="btn" data-mon-ordem>${icon('sugestao')} ${rec.ordem_id && get('ordens', rec.ordem_id) ? 'Ver ordem gerada' : rec.recomendacao && (rec.recomendacao.produtos || []).length ? 'Gerar ordem da recomendação' : 'Criar ordem'}</button>` : ''}` : ''}<div class="right"><button class="btn" data-close>${podeEditar() ? 'Cancelar' : 'Fechar'}</button><button class="btn primary" data-save>Salvar</button></div></footer></div>`;
     document.body.appendChild(bg);
     const form = $('form', bg);
-    const fz = $('#fld-fazenda_id', bg), chk = $('#fld-talhao_ids', bg);
-    if (fz && chk) fz.addEventListener('change', () => { chk.innerHTML = talChecks(fz.value, []); });
+    const fz = $('#fld-fazenda_id', bg) || $('#fld-fazenda_ids', bg), chk = $('#fld-talhao_ids', bg);
+    if (fz && chk && fz.type !== 'hidden') fz.addEventListener('change', () => { chk.innerHTML = talChecks(fz.value, []); });
+    // Várias fazendas: escolher as fazendas e, de cada uma, os talhões
+    if (fz && chk && fz.type === 'hidden') {
+      const campo = $('.ofz-campo', bg), chips = $('.ofz-chips', bg), edit = podeEditar();
+      const montarFaz = () => {
+        const ids = fz.value.split(',').filter(Boolean);
+        if (!edit) { campo.innerHTML = `<div class="ofz-ro">${ids.map(id => `<span class="ef-chip">${esc(get('fazendas', id)?.nome || 'Fazenda')}</span>`).join('') || '—'}</div>`; return; }
+        window.EscFaz.montar(campo, { fazs: S.data.fazendas, sel: ids, chips, modo: 'escolher', mudar: novo => {
+          const marcados = [...chk.querySelectorAll('input[name="talhao_ids"]:checked')].map(i => i.value);
+          fz.value = novo.join(','); chk.innerHTML = talChecksFazs(novo, marcados); tgContar(chk); montarFaz();
+          fz.dispatchEvent(new Event('change', { bubbles: true }));
+        } });
+      };
+      montarFaz(); tgContar(chk);
+      chk.addEventListener('change', () => tgContar(chk));
+      chk.addEventListener('click', e => {
+        const b = e.target.closest('[data-tg-todos]'); if (!b || !edit) return;
+        const g = b.closest('.ofz-g'), all = [...g.querySelectorAll('input[name="talhao_ids"]')], marcar = !all.every(i => i.checked);
+        all.forEach(i => { i.checked = marcar; }); all[0] && all[0].dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    }
     if (kind === 'ordens' && chk && window.MapaArea) {
       const cx = chk.closest('.field'); cx.insertAdjacentHTML('afterend', '<div class="field full ordem-mapa"></div>');
       const box = $('.ordem-mapa', bg), edit = podeEditar();
-      const desenha = () => { box.innerHTML = MapaArea.caixa([...chk.querySelectorAll('input:checked')].map(i => i.value), { titulo: 'Mapa da área de aplicação', legAlvo: 'Talhões da ordem', clicavel: edit, alto: 280, semTalhao: 'Escolha a fazenda e marque os talhões para ver o mapa da área.' }); };
+      const desenha = () => { box.innerHTML = MapaArea.caixas([...chk.querySelectorAll('input:checked')].map(i => i.value), { titulo: 'Mapa da área de aplicação', legAlvo: 'Talhões da ordem', clicavel: edit, alto: 280, fazIds: fz && fz.type === 'hidden' ? fz.value.split(',').filter(Boolean) : null, semTalhao: 'Escolha as fazendas e marque os talhões para ver o mapa da área.' }); };
       desenha(); form.addEventListener('change', e => { if (e.target.name === 'talhao_ids' || e.target === fz) desenha(); });
       box.addEventListener('click', e => { const p = e.target.closest('[data-ma-tal]'); if (!p || !edit) return; const i = [...chk.querySelectorAll('input[name="talhao_ids"]')].find(x => key(x.value) === key(p.dataset.maTal)); if (i) { i.checked = !i.checked; i.dispatchEvent(new Event('change', { bubbles: true })); } });
     }
@@ -1618,13 +1677,13 @@
     if (kind === 'silobolsas') siloEditor(bg);
     bg.addEventListener('click', async e => {
       if (e.target === bg || e.target.closest('[data-close]')) return close();
-      if (e.target.closest('[data-wa-ordem]')) { const o = Object.assign({}, rec, { titulo: form.elements.titulo?.value || rec.titulo, data_prevista: form.elements.data_prevista?.value || rec.data_prevista }); if (podeEditar()) o.produtos = lerProdutos(bg, rec.produtos); abrirWhats(textoOrdem(o), prodDaFaz(form.elements.fazenda_id?.value || rec.fazenda_id)?.telefone); return; }
+      if (e.target.closest('[data-wa-ordem]')) { const o = Object.assign({}, rec, { titulo: form.elements.titulo?.value || rec.titulo, data_prevista: form.elements.data_prevista?.value || rec.data_prevista }, ordemDaTela(form)); if (podeEditar()) o.produtos = lerProdutos(bg, rec.produtos); abrirWhats(textoOrdem(o), prodDaFaz(fazIdsOrdem(o)[0])?.telefone); return; }
       if (e.target.closest('[data-wa-visita]')) { const t = get('talhoes', rec.talhao_id); abrirWhats(textoVisita(rec), t && prodDaFaz(t.fazenda_id)?.telefone); return; }
       if (e.target.closest('[data-visita-pdf]')) { visitaPDF(rec); return; }
       if (e.target.closest('[data-mon-ordem]')) { ordemDaVisita(rec); return; }
       if (e.target.closest('[data-abrir-visita]')) { const mv = get('monitoramentos', e.target.closest('[data-abrir-visita]').dataset.abrirVisita); if (mv) { close(); openForm('monitoramentos', mv); } return; }
       if (e.target.closest('[data-sug-abrir]')) { abrirSugestao(bg); return; }
-      if (e.target.closest('[data-receita]')) { const o = Object.assign({}, rec); if (podeEditar()) o.produtos = lerProdutos(bg, rec.produtos); receitaPDF(o); return; }
+      if (e.target.closest('[data-receita]')) { const o = Object.assign({}, rec, ordemDaTela(form)); if (podeEditar()) o.produtos = lerProdutos(bg, rec.produtos); receitaPDF(o); return; }
       if (e.target.closest('[data-del]') && kind === 'pluviometros') { if (await excluirPluv(rec)) close(); return; }
       if (e.target.closest('[data-del]')) {
         const b = e.target.closest('[data-del]');
@@ -1643,6 +1702,7 @@
           if (f.t === 'calc') { const c = bg._lerCalc && bg._lerCalc(); out.calc = c ? c.calc : null; out.classificacao = c && c.r ? c.r.classe || null : null; continue; }
           if (f.t === 'produtos') { out[f.k] = lerProdutos(bg, rec.produtos); continue; }
           if (f.t === 'tags') { out[f.k] = [...form.querySelectorAll(`input[name="${f.k}"]:checked`)].map(i => i.value); continue; }
+          if (f.t === 'fazendas') { const ids = form.elements[f.k].value.split(',').filter(Boolean).map(id => get('fazendas', id)?.id ?? id); if (f.req && !ids.length) { missing = missing || f; continue; } out[f.k] = ids; out.fazenda_id = ids.find(id => key(id) === key(rec.fazenda_id)) ?? ids[0] ?? null; continue; }
           if (f.t === 'talhoes') { out[f.k] = [...form.querySelectorAll('input[name="talhao_ids"]:checked')].map(i => { const t = get('talhoes', i.value); return t ? t.id : i.value; }); continue; }
           let v = form.elements[f.k].value.trim();
           if (f.req && !v) { missing = missing || f; continue; }
@@ -1651,7 +1711,7 @@
           else v = v || null;
           out[f.k] = v;
         }
-        if (missing) { toast('Preencha: ' + missing.l); form.elements[missing.k].focus(); return; }
+        if (missing) { toast(missing.t === 'fazendas' ? 'Escolha pelo menos uma fazenda.' : 'Preencha: ' + missing.l); const el = missing.t === 'fazendas' ? $('.ef-campo', bg) : form.elements[missing.k]; el && el.focus(); return; }
         if (kind === 'controles' && out.tipo === COT && window.CANA) { const vh = window.CANA.vespasHa(out); out.valor = vh; out.unidade = vh == null ? null : 'vespas/ha'; }
         if (isNew && rec.origem_visita) out.origem_visita = rec.origem_visita;
         try { await Store.save(kind, out); toast(isNew ? 'Cadastrado.' : 'Alterações salvas.'); close(); if (isNew && out.origem_visita) { const mv = get('monitoramentos', out.origem_visita); if (mv && !mv.ordem_id) await Store.save('monitoramentos', Object.assign({}, mv, { ordem_id: out.id })); } } catch (e) { }
@@ -1825,7 +1885,7 @@
     setTimeout(desenharPnMapa, 0);
 
     // resumo e gráficos
-    const ords = S.data.ordens.filter(o => fset.has(key(o.fazenda_id)));
+    const ords = S.data.ordens.filter(o => ordNaFaz(o, fset));
     const pend = ords.filter(pendente), atr = pend.filter(atrasada);
     const mons = S.data.monitoramentos.filter(m => tset.has(key(m.talhao_id)));
     const mon30 = mons.filter(m => diasDesde(m.data) <= 30);
@@ -1851,8 +1911,7 @@
       <section class="card-box"><h3>Situação dos talhões <small>clique para ver no mapa</small></h3>${barras(sItems, { colorFill: 1 })}</section>
       <section class="card-box"><h3>Área por variedade <small>safra ${esc(safra || '—')}</small></h3>${barras(vItems)}</section>
       <section class="card-box"><h3>Ordens pendentes <small><a href="#ordens">ver todas</a></small></h3><div class="list">${pendList.map(o => {
-        const f = get('fazendas', o.fazenda_id);
-        return `<div class="row" data-edit="ordens:${esc(o.id)}"><b>${esc(o.titulo)}</b>${atrasada(o) ? '<span class="pill bad">Atrasada</span>' : `<span class="pill ${STATUS_CLS[o.status] || ''}">${esc(o.status || 'Planejada')}</span>`}<small>${esc(f?.nome || '—')} · prevista ${fmtDate(o.data_prevista)}</small></div>`;
+        return `<div class="row" data-edit="ordens:${esc(o.id)}"><b>${esc(o.titulo)}</b>${atrasada(o) ? '<span class="pill bad">Atrasada</span>' : `<span class="pill ${STATUS_CLS[o.status] || ''}">${esc(o.status || 'Planejada')}</span>`}<small>${esc(fazNomesOrdem(o, 2))} · prevista ${fmtDate(o.data_prevista)}</small></div>`;
       }).join('') || '<p class="empty">Nenhuma ordem pendente.</p>'}</div></section>
       <section class="card-box"><h3>${prod ? 'Área por fazenda' : 'Área por produtor'}</h3>${barras(aItems)}</section>
       <section class="card-box"><h3>Condição dos talhões <small>última visita, em hectares</small></h3>${barras(cItems, { colorFill: 1 })}</section>`;
@@ -2007,7 +2066,7 @@
       for (const c of m.comentarios || []) if (c.autor !== eu() && diasDesde(c.data) <= 60) out.push({ id: 'cmt-' + m.id + '-' + c.data, tipo: 'feed', data: c.data, cor: '#2a78d6', t: `${nomeDe(c.autor)} comentou a visita em ${lugar}`, d: c.texto, go: 'monitoramentos:' + m.id });
     }
     for (const o of S.data.ordens) {
-      const f = get('fazendas', o.fazenda_id)?.nome || '';
+      const f = fazNomesOrdem(o, 2);
       if (atrasada(o)) out.push({ id: 'atr-' + o.id, tipo: 'atividades', data: o.data_prevista, cor: '#d03b3b', t: `Ordem atrasada: ${o.titulo}`, d: `${f} · prevista para ${fmtDate(o.data_prevista)}`, go: 'ordens:' + o.id });
       else if (o.status === 'Concluída' && diasDesde(o.data_conclusao) <= 15) out.push({ id: 'exe-' + o.id, tipo: 'atividades', data: o.data_conclusao, cor: '#2a78d6', t: `Ordem executada: ${o.titulo}`, d: f, go: 'ordens:' + o.id });
       else if (pendente(o) && o.data_emissao && diasDesde(o.data_emissao) <= 15) out.push({ id: 'emi-' + o.id, tipo: 'atividades', data: o.data_emissao, cor: '#7a4fd0', t: `Nova ordem emitida: ${o.titulo}`, d: f, go: 'ordens:' + o.id });
@@ -2239,7 +2298,7 @@
       html = `<div class="tiles">${[['Área visitada em 30 dias', area ? Math.round(a30 / area * 100) + '%' : '—', fmtHa0(a30) + ' de ' + fmtHa0(area) + ' ha'], ['Visitas', fmtInt(mons.length), fmtInt(mons.filter(m => diasDesde(m.data) <= 30).length) + ' nos últimos 30 dias'], ['Talhões nunca visitados', fmtInt(nunca.length), fmtHa0(areaTal(nunca)) + ' ha', nunca.length]].map(([l, v, s, al]) => `<div class="tile ${al ? 'alert' : ''}"><span class="lbl">${l}</span><span class="val">${v}</span><span class="sub">${s}</span></div>`).join('')}</div>
         <div class="grid2">${box('Área por dias desde a última visita', 'hectares', barras(fx, { colorFill: 1 }))}${box('Visitas por mês', '12 meses até ' + mesLbl(meses[11]), colunas(pm, 'visitas'))}${box('Adversidades mais registradas', '', barras(advI))}${box('Visitas por responsável', '', barras([...resp.entries()].sort((a, b) => b[1] - a[1]).map(([n, v]) => ({ n, v, lbl: fmtInt(v) }))))}</div>`;
     } else if (AN.aba === 'aplicacoes') {
-      const ords = S.data.ordens.filter(o => fset.has(key(o.fazenda_id)) && (!AN.safra || (o.talhao_ids || []).some(t => (S.safPorTal.get(key(t)) || []).some(s => s.safra === AN.safra))));
+      const ords = S.data.ordens.filter(o => ordNaFaz(o, fset) && (!AN.safra || (o.talhao_ids || []).some(t => (S.safPorTal.get(key(t)) || []).some(s => s.safra === AN.safra))));
       const areaO = o => num(o.area_ha) || areaTal((o.talhao_ids || []).map(t => get('talhoes', t)).filter(Boolean));
       const tp = new Map(); for (const o of ords) { const k = o.tipo || 'Outro'; const x = tp.get(k) || { n: 0, a: 0 }; x.n++; x.a += areaO(o); tp.set(k, x); }
       const st = STATUS.map(s => { const os = ords.filter(o => (o.status || 'Planejada') === s); return { n: s, v: os.length, c: { Planejada: '#7a4fd0', 'Em andamento': '#eda100', Concluída: '#2a78d6', Cancelada: OUTROS }[s], lbl: fmtInt(os.length) + ' · ' + fmtHa0(os.reduce((a, o) => a + areaO(o), 0)) + ' ha' }; });
@@ -2271,7 +2330,7 @@
       return [...by.entries()].map(([u, ms]) => { const pt = new Map(); for (const m of ms) { const k = key(m.talhao_id); if (!pt.has(k)) pt.set(k, []); pt.get(k).push(m.data); } const gaps = []; for (const ds of pt.values()) { ds.sort(); for (let i = 1; i < ds.length; i++) gaps.push(diasDesde(ds[i - 1]) - diasDesde(ds[i])); }
         return { Usuário: u, Visitas: ms.length, 'Talhões visitados': pt.size, 'Frequência mínima (dias)': gaps.length ? Math.min(...gaps) : null, 'Frequência máxima (dias)': gaps.length ? Math.max(...gaps) : null, 'Frequência média (dias)': gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : null, 'Última visita': fmtDate(ms.map(m => m.data).sort().pop()) }; }).sort((a, b) => b.Visitas - a.Visitas); } },
     ordens_abertas: { t: 'Ordens abertas e dias desde a emissão', d: 'Ordens emitidas que ainda não foram confirmadas.', run(F) {
-      return F.ords.filter(pendente).map(o => { const d = o.data_emissao || o.data_prevista; return { Ordem: o.titulo, Tipo: o.tipo, Situação: o.status || 'Planejada', Fazenda: get('fazendas', o.fazenda_id)?.nome, Talhões: (o.talhao_ids || []).length, 'Área sem confirmação (ha)': num(o.area_ha) || areaTal((o.talhao_ids || []).map(t => get('talhoes', t)).filter(Boolean)), 'Emitida em': fmtDate(d), 'Dias desde a emissão': diasDesde(d), 'Data prevista': fmtDate(o.data_prevista), Atrasada: atrasada(o) ? 'Sim' : 'Não', Responsável: o.responsavel || '' }; }).sort((a, b) => b['Dias desde a emissão'] - a['Dias desde a emissão']); } },
+      return F.ords.filter(pendente).map(o => { const d = o.data_emissao || o.data_prevista; return { Ordem: o.titulo, Tipo: o.tipo, Situação: o.status || 'Planejada', Fazenda: fazNomesOrdem(o), Talhões: (o.talhao_ids || []).length, 'Área sem confirmação (ha)': num(o.area_ha) || areaTal((o.talhao_ids || []).map(t => get('talhoes', t)).filter(Boolean)), 'Emitida em': fmtDate(d), 'Dias desde a emissão': diasDesde(d), 'Data prevista': fmtDate(o.data_prevista), Atrasada: atrasada(o) ? 'Sim' : 'Não', Responsável: o.responsavel || '' }; }).sort((a, b) => b['Dias desde a emissão'] - a['Dias desde a emissão']); } },
     safra: { t: 'Relatório de safra', d: 'Datas planejadas e reais, produtividade objetivo e final, dias desde o plantio e chuva acumulada.', run(F) {
       return S.data.safras.filter(s => F.tset.has(key(s.talhao_id)) && (!F.safra || s.safra === F.safra)).map(s => { const t = get('talhoes', s.talhao_id), f = get('fazendas', t?.fazenda_id); const pv = S.data.pluviometros.filter(p => key(p.fazenda_id) === key(f?.id)).map(p => key(p.id));
         const chuva = s.data_plantio ? S.data.chuvas.filter(c => pv.includes(key(c.pluviometro_id)) && c.data >= s.data_plantio && (!s.data_colheita || c.data <= s.data_colheita)).reduce((a, c) => a + num(c.mm), 0) : null;
@@ -2280,10 +2339,10 @@
       const out = [];
       for (const o of F.ords) { const ts = (o.talhao_ids || []).map(t => get('talhoes', t)).filter(Boolean);
         for (const t of ts) for (const p of o.produtos || []) { const ap = (o.aplicacoes || []).find(a => key(a.talhao_id) === key(t.id) && a.produto === p.produto);
-          out.push({ Ordem: o.titulo, Tipo: o.tipo, Situação: o.status, Fazenda: get('fazendas', o.fazenda_id)?.nome, Talhão: nomeTal(t), 'Área do talhão (ha)': num(t.area_ha), Insumo: p.produto, Classe: p.classe || '', 'Dose recomendada': p.dose ?? null, 'Dose executada': ap ? ap.dose ?? null : p.dose_exec ?? null, Unidade: p.unidade || '', 'Área aplicada (ha)': ap ? ap.area ?? null : null, 'Emitida em': fmtDate(o.data_emissao || o.data_prevista), 'Executada em': fmtDate(ap?.data || o.data_conclusao), Responsável: o.responsavel || '' }); } }
+          out.push({ Ordem: o.titulo, Tipo: o.tipo, Situação: o.status, Fazenda: get('fazendas', t.fazenda_id)?.nome, Talhão: nomeTal(t), 'Área do talhão (ha)': num(t.area_ha), Insumo: p.produto, Classe: p.classe || '', 'Dose recomendada': p.dose ?? null, 'Dose executada': ap ? ap.dose ?? null : p.dose_exec ?? null, Unidade: p.unidade || '', 'Área aplicada (ha)': ap ? ap.area ?? null : null, 'Emitida em': fmtDate(o.data_emissao || o.data_prevista), 'Executada em': fmtDate(ap?.data || o.data_conclusao), Responsável: o.responsavel || '' }); } }
       return out; } },
     ordens_talhao: { t: 'Ordens por talhão (sem insumos)', d: 'Quais operações foram feitas em cada talhão.', run(F) {
-      const out = []; for (const o of F.ords) for (const t of (o.talhao_ids || []).map(t => get('talhoes', t)).filter(Boolean)) out.push({ Ordem: o.titulo, Tipo: o.tipo, Situação: o.status, Fazenda: get('fazendas', o.fazenda_id)?.nome, Talhão: nomeTal(t), 'Área (ha)': num(t.area_ha), Prevista: fmtDate(o.data_prevista), Concluída: fmtDate(o.data_conclusao), Responsável: o.responsavel || '', Empreiteiro: nomeRef('aplicadores', o.aplicador_id) === '—' ? '' : nomeRef('aplicadores', o.aplicador_id), Máquina: nomeRef('maquinas', o.maquina_id) === '—' ? '' : nomeRef('maquinas', o.maquina_id) });
+      const out = []; for (const o of F.ords) for (const t of (o.talhao_ids || []).map(t => get('talhoes', t)).filter(Boolean)) out.push({ Ordem: o.titulo, Tipo: o.tipo, Situação: o.status, Fazenda: get('fazendas', t.fazenda_id)?.nome, Talhão: nomeTal(t), 'Área (ha)': num(t.area_ha), Prevista: fmtDate(o.data_prevista), Concluída: fmtDate(o.data_conclusao), Responsável: o.responsavel || '', Empreiteiro: nomeRef('aplicadores', o.aplicador_id) === '—' ? '' : nomeRef('aplicadores', o.aplicador_id), Máquina: nomeRef('maquinas', o.maquina_id) === '—' ? '' : nomeRef('maquinas', o.maquina_id) });
       return out; } },
     area_empreiteiro: { t: 'Área trabalhada por empreiteiro', d: 'Área recomendada e executada por empreiteiro e máquina, para pagamentos.', run(F) {
       const m = new Map(); for (const o of F.ords) { const k = [nomeRef('aplicadores', o.aplicador_id), nomeRef('maquinas', o.maquina_id)].join('|'); const x = m.get(k) || { rec: 0, exe: 0, n: 0 }; const a = num(o.area_ha) || areaTal((o.talhao_ids || []).map(t => get('talhoes', t)).filter(Boolean)); x.n++; x.rec += a; if (o.status === 'Concluída') x.exe += (o.talhoes_detalhe ? o.talhoes_detalhe.reduce((s, d) => s + num(d.area_aplicada ?? d.area_planejada), 0) : a); m.set(k, x); }
@@ -2313,7 +2372,7 @@
     const fazs = RS.prod ? (S.fazPorProd.get(RS.prod) || []) : S.data.fazendas, fset = new Set(fazs.map(f => key(f.id)));
     const tals = S.data.talhoes.filter(t => fset.has(key(t.fazenda_id)));
     const periodo = d => (!RS.de || (d || '') >= RS.de) && (!RS.ate || (d || '').slice(0, 10) <= RS.ate);
-    const ords = S.data.ordens.filter(o => fset.has(key(o.fazenda_id)) && periodo(o.data_prevista || o.data_conclusao));
+    const ords = S.data.ordens.filter(o => ordNaFaz(o, fset) && periodo(o.data_prevista || o.data_conclusao));
     return { fazs, tals, tset: new Set(tals.map(t => key(t.id))), ords, periodo, safra: RS.safra };
   }
   function viewRelSis() {
@@ -2394,7 +2453,9 @@
     try { await loadLib('jspdf'); await loadLib('autotable'); } catch (e) { toast('Não foi possível carregar o gerador de PDF. Verifique a internet.'); return; }
     const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
     const VERDE = [94, 129, 69], TINTA = [60, 60, 60], CINZA = [120, 120, 115], W = 210, M = 12, COL = (W - 2 * M - 8) / 2, X2 = M + COL + 8;
-    const f = get('fazendas', o.fazenda_id), p = f && get('produtores', f.produtor_id), ts = (o.talhao_ids || []).map(t => get('talhoes', t)).filter(Boolean);
+    const fids = fazIdsOrdem(o), ordF = new Map(fids.map((id, i) => [id, i]));
+    const prodsF = [...new Set(fids.map(id => key(get('fazendas', id)?.produtor_id)))].map(id => get('produtores', id)).filter(Boolean), p = { nome: prodsF.map(x => x.nome).join(', ') };
+    const ts = (o.talhao_ids || []).map(t => get('talhoes', t)).filter(Boolean).sort((a, b) => (ordF.get(key(a.fazenda_id)) ?? 99) - (ordF.get(key(b.fazenda_id)) ?? 99));
     const det = new Map((o.talhoes_detalhe || []).map(x => [key(x.talhao_id), x]));
     const areaT = t => num(det.get(key(t.id))?.area_planejada) || num(t.area_ha);
     const area = num(o.area_ha) || ts.reduce((a, t) => a + areaT(t), 0);
@@ -2417,15 +2478,26 @@
     const cond = [['Taxa:', (o.vazao_l_ha ?? 0) + ' L/ha', 'Umidade:', '> ' + (o.umidade_pct ?? 0) + ' %'], ['Temperatura:', (o.temperatura_c ?? 0) + ' °C', 'Carência:', (o.carencia_dias ?? 0) + ' dias'], ['Direção do vento:', o.direcao_vento || '', 'Vel. do vento:', (o.vento_kmh ?? 0) + ' km/h']];
     doc.autoTable({ startY: 40, margin: { left: X2 }, tableWidth: COL, head: [[{ content: 'Condições recomendadas', colSpan: 4 }]], body: cond, theme: 'plain', headStyles: headSt, styles: { fontSize: 8.5, cellPadding: 1.8, textColor: TINTA }, columnStyles: { 0: { fontStyle: 'bold', halign: 'right', cellWidth: 29 }, 1: { cellWidth: 15 }, 2: { fontStyle: 'bold', halign: 'right', cellWidth: 23 } } });
     let y = Math.max(yG, doc.lastAutoTable.finalY) + 8;
-    // Talhões
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...TINTA); doc.text('Talhões', M, y);
-    doc.setFontSize(8); doc.text('Produtor:', M + 15, y); doc.setFont('helvetica', 'normal'); doc.text(doc.splitTextToSize(p?.nome || '—', COL - 30)[0], M + 29, y);
-    const tbody = ts.map(t => { const c = culturaAtual(t); return [f?.nome || '', [nomeTal(t), c ? (c.cultura || '') : '', c ? 'Safra ' + (c.safra || '') : ''].filter(Boolean).join('\n'), n2(areaT(t))]; });
-    doc.autoTable({ startY: y + 2.5, margin: { left: M }, tableWidth: COL, head: [['Fazenda', 'Talhão', 'Superfície (ha)']], body: tbody.length ? tbody : [['—', 'Nenhum talhão', '']], foot: [['', 'Total:', n2(area)]], theme: 'striped', headStyles: { fillColor: VERDE, textColor: 255, fontSize: 8.5 }, footStyles: { fillColor: [245, 245, 240], textColor: TINTA, fontStyle: 'bold', halign: 'right' }, alternateRowStyles: { fillColor: [247, 248, 244] }, styles: { fontSize: 8, textColor: TINTA, cellPadding: 2 }, columnStyles: { 2: { halign: 'center', fontStyle: 'bold', cellWidth: 26 } } });
-    const yT = doc.lastAutoTable.finalY;
-    // Insumos (na ordem de carga do tanque)
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text('Insumos', X2, y);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...CINZA); doc.text('na ordem de carga do tanque', X2 + 16, y);
+    // Talhões e insumos: lado a lado; com várias fazendas ou muitos talhões, um embaixo do outro
+    const tabTal = (x0, y0, wid, larga) => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...TINTA); doc.text('Talhões', x0, y0);
+    doc.setFontSize(8); doc.text(prodsF.length > 1 ? 'Produtores:' : 'Produtor:', x0 + 15, y0); doc.setFont('helvetica', 'normal'); doc.text(doc.splitTextToSize(p?.nome || '—', wid - (prodsF.length > 1 ? 33 : 30))[0], x0 + (prodsF.length > 1 ? 32 : 29), y0);
+    const tbody = ts.map(t => { const c = culturaAtual(t); return [get('fazendas', t.fazenda_id)?.nome || '', [nomeTal(t), c ? (c.cultura || '') : '', c ? 'Safra ' + (c.safra || '') : ''].filter(Boolean).join('\n'), n2(areaT(t))]; });
+    if (larga) { tabTalLarga(x0, y0, wid); return; }
+    doc.autoTable({ startY: y0 + 2.5, margin: { left: x0 }, tableWidth: wid, head: [['Fazenda', 'Talhão', 'Superfície (ha)']], body: tbody.length ? tbody : [['—', 'Nenhum talhão', '']], foot: [['', 'Total:', n2(area)]], theme: 'striped', headStyles: { fillColor: VERDE, textColor: 255, fontSize: 8.5 }, footStyles: { fillColor: [245, 245, 240], textColor: TINTA, fontStyle: 'bold', halign: 'right' }, alternateRowStyles: { fillColor: [247, 248, 244] }, styles: { fontSize: 8, textColor: TINTA, cellPadding: 2 }, columnStyles: { 2: { halign: 'center', fontStyle: 'bold', cellWidth: 26 } } });
+    };
+    const tabTalLarga = (x0, y0, wid) => {
+      const multi = fids.length > 1, body = [];
+      for (const fid of fids) {
+        const tf = ts.filter(t => key(t.fazenda_id) === fid); if (!tf.length) continue;
+        tf.forEach(t => { const c = culturaAtual(t); body.push([get('fazendas', fid)?.nome || '', nomeTal(t), c ? [c.cultura, c.safra && 'safra ' + c.safra].filter(Boolean).join(' · ') : '', n2(areaT(t))]); });
+        if (multi) body.push([{ content: 'Subtotal ' + (get('fazendas', fid)?.nome || '') + ' · ' + tf.length + ' talhão(ões)', colSpan: 3, styles: { fontStyle: 'bold', halign: 'right', fillColor: [236, 242, 230] } }, { content: n2(tf.reduce((a, t) => a + areaT(t), 0)), styles: { fontStyle: 'bold', fillColor: [236, 242, 230] } }]);
+      }
+      doc.autoTable({ startY: y0 + 2.5, margin: { left: x0 }, tableWidth: wid, head: [['Fazenda', 'Talhão', 'Cultura · safra', 'Superfície (ha)']], body: body.length ? body : [['—', 'Nenhum talhão', '', '']], foot: [[{ content: (multi ? fids.length + ' fazendas · ' : '') + ts.length + ' talhão(ões) · Total:', colSpan: 3 }, n2(area)]], theme: 'striped', headStyles: { fillColor: VERDE, textColor: 255, fontSize: 8.5 }, footStyles: { fillColor: [245, 245, 240], textColor: TINTA, fontStyle: 'bold', halign: 'right' }, alternateRowStyles: { fillColor: [247, 248, 244] }, styles: { fontSize: 8, textColor: TINTA, cellPadding: 1.6 }, columnStyles: { 0: { cellWidth: 52 }, 1: { cellWidth: 40 }, 3: { halign: 'center', fontStyle: 'bold', cellWidth: 28 } } });
+    };
+    const tabIns = (x0, y0, wid) => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text('Insumos', x0, y0);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...CINZA); doc.text('na ordem de carga do tanque', x0 + 16, y0);
     const prods = o.produtos || [], temExec = prods.some(x => x.dose_exec != null);
     const pinfo = prods.map(x => { const ins = S.data.insumos.find(i => i.nome === x.produto) || {}; return { x, cl: x.classe || ins.classe || '', sub: [ins.principio_ativo, ins.formulacao].filter(Boolean).join(' - ') }; });
     const un = x => String(x.unidade || '').replace(/\s*\/\s*/, ' / ');
@@ -2436,7 +2508,7 @@
       return row;
     });
     const head = ['Insumo', 'Dose', 'Unidade', 'Qtd. total']; if (temExec) head.push('Executada');
-    doc.autoTable({ startY: y + 2.5, margin: { left: X2 }, tableWidth: COL, head: [head], body: body.length ? body : [['Nenhum insumo informado', '', '', '']], theme: 'striped', headStyles: { fillColor: VERDE, textColor: 255, fontSize: 8.5 }, alternateRowStyles: { fillColor: [247, 248, 244] }, styles: { fontSize: 7, textColor: TINTA, cellPadding: { top: 2, bottom: 2, left: 1.5, right: 1.5 }, valign: 'middle' },
+    doc.autoTable({ startY: y0 + 2.5, margin: { left: x0 }, tableWidth: wid, head: [head], body: body.length ? body : [['Nenhum insumo informado', '', '', '']], theme: 'striped', headStyles: { fillColor: VERDE, textColor: 255, fontSize: 8.5 }, alternateRowStyles: { fillColor: [247, 248, 244] }, styles: { fontSize: 7, textColor: TINTA, cellPadding: { top: 2, bottom: 2, left: 1.5, right: 1.5 }, valign: 'middle' },
       columnStyles: { 0: { cellPadding: { top: 2, bottom: 2, left: 12, right: 1.5 } }, 1: { halign: 'center', fontStyle: 'bold', cellWidth: 11 }, 2: { halign: 'center', fontStyle: 'bold', cellWidth: 15 }, 3: { halign: 'center', fontStyle: 'bold', cellWidth: 17 }, 4: { halign: 'center', cellWidth: 14 } },
       willDrawCell: d => { if (d.section === 'body' && d.column.index === 0 && pinfo[d.row.index]) d.cell.text = []; },
       didDrawCell: d => {
@@ -2447,8 +2519,26 @@
         const larg = c.width - 13.5, nome = doc.splitTextToSize(pi.x.produto, larg); doc.text(nome, c.x + 12, c.y + 4.6);
         if (pi.sub) { doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(...CINZA); doc.text(doc.splitTextToSize(pi.sub, larg), c.x + 12, c.y + 4.6 + nome.length * 3.2); }
       } });
-    y = Math.max(yT, doc.lastAutoTable.finalY) + 9;
-    if (window.MapaArea && MapaArea.montar(o.talhao_ids)) {
+    };
+    if (fids.length > 1 || ts.length > 8) { tabIns(M, y, W - 2 * M); y = doc.lastAutoTable.finalY + 9; if (y > 250) { doc.addPage(); y = 18; } tabTal(M, y, W - 2 * M, true); y = doc.lastAutoTable.finalY + 9; }
+    else { tabTal(M, y, COL, false); const yT = doc.lastAutoTable.finalY; tabIns(X2, y, COL); y = Math.max(yT, doc.lastAutoTable.finalY) + 9; }
+    const grpF = fids.map(fid => ({ f: get('fazendas', fid), ts: ts.filter(t => key(t.fazenda_id) === fid) })).filter(g => g.ts.length && window.MapaArea && MapaArea.montar(g.ts.map(t => t.id)));
+    if (grpF.length > 1) {
+      // Um mapa por fazenda, dois por linha
+      const GW = (W - 2 * M - 6) / 2, GH = 70;
+      if (262 - y < GH + 16) { doc.addPage(); y = 18; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...TINTA); doc.text('Mapa da área de aplicação', M, y);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...CINZA); doc.text(grpF.length + ' fazendas · ' + ts.length + ' talhão(ões) · ' + n2(area) + ' ha', W - M, y, { align: 'right' });
+      y += 4;
+      grpF.forEach((g, i) => {
+        const col = i % 2; if (col === 0 && i > 0) y += GH + 9; if (col === 0 && y + GH + 6 > 280) { doc.addPage(); y = 18; }
+        const gx = M + col * (GW + 6);
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(...TINTA); doc.text(doc.splitTextToSize(g.f?.nome || 'Fazenda', GW - 30)[0], gx, y + 3);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(...CINZA); doc.text(g.ts.length + ' talhão(ões) · ' + n2(g.ts.reduce((a, t) => a + areaT(t), 0)) + ' ha', gx + GW, y + 3, { align: 'right' });
+        MapaArea.pdf(doc, gx, y + 5, GW, GH, g.ts.map(t => t.id), { legenda: 'Verde: talhões da ordem' });
+      });
+      y += GH + 7;
+    } else if (window.MapaArea && MapaArea.montar(o.talhao_ids)) {
       const livre = 262 - y - 9; let MH = Math.min(92, livre); if (livre < 52) { doc.addPage(); y = 18; MH = 110; }
       doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...TINTA); doc.text('Mapa da área de aplicação', M, y);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...CINZA); doc.text(ts.length + ' talhão(ões) · ' + n2(area) + ' ha', W - M, y, { align: 'right' });
@@ -2475,9 +2565,10 @@
   const n3 = v => v == null || v === '' ? '' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
   const assinatura = () => { const s = conf('sociedade'); return '— ' + [s.resp_tecnico, s.nome || 'InovaAgro'].filter(Boolean).join(' · '); };
   function textoOrdem(o) {
-    const f = get('fazendas', o.fazenda_id), ts = (o.talhao_ids || []).map(t => get('talhoes', t)).filter(Boolean);
-    const L = [`*${o.tipo === 'Pulverização' || !o.tipo ? 'Ordem de aplicação' : 'Ordem de ' + o.tipo}: ${o.titulo || ''}*`, `Fazenda: ${f?.nome || '—'}`];
-    if (ts.length) L.push('Talhões: ' + ts.map(nomeTal).join(', '));
+    const fids = fazIdsOrdem(o), ts = (o.talhao_ids || []).map(t => get('talhoes', t)).filter(Boolean);
+    const L = [`*${o.tipo === 'Pulverização' || !o.tipo ? 'Ordem de aplicação' : 'Ordem de ' + o.tipo}: ${o.titulo || ''}*`];
+    if (fids.length > 1) { L.push(`Fazendas (${fids.length}):`); for (const fid of fids) { const tf = ts.filter(t => key(t.fazenda_id) === fid); L.push(`• ${get('fazendas', fid)?.nome || '—'}${tf.length ? ': ' + tf.map(nomeTal).join(', ') + ` (${fmtHa(areaTal(tf))} ha)` : ''}`); } }
+    else { L.push(`Fazenda: ${get('fazendas', fids[0])?.nome || '—'}`); if (ts.length) L.push('Talhões: ' + ts.map(nomeTal).join(', ')); }
     if (num(o.area_ha)) L.push('Área: ' + fmtHa(o.area_ha) + ' ha');
     if (o.data_prevista) L.push('Data prevista: ' + fmtDate(o.data_prevista));
     const ps = o.produtos || [];
@@ -2531,7 +2622,7 @@
   }
   function ordensCusto(prod, safra, so) {
     const fset = prod ? new Set((S.fazPorProd.get(prod) || []).map(f => key(f.id))) : null;
-    return S.data.ordens.filter(o => o.status !== 'Cancelada' && (!so || o.status === 'Concluída') && (!fset || fset.has(key(o.fazenda_id))) && (!safra || safraPorData(dataCusto(o)) === safra));
+    return S.data.ordens.filter(o => o.status !== 'Cancelada' && (!so || o.status === 'Concluída') && (!fset || ordNaFaz(o, fset)) && (!safra || safraPorData(dataCusto(o)) === safra));
   }
   function viewCustos() {
     const root = $('#v-custos');
@@ -2578,7 +2669,7 @@
         const max = Math.max(...tals.map(x => x.area ? x.tot / x.area : 0), 1);
         html += `<div class="table-wrap"><table><thead><tr><th>Talhão</th><th class="r">Área (ha)</th><th class="r">Ordens</th><th class="r">Insumos</th><th class="r">Operações</th><th class="r">Total</th><th>Custo por hectare</th></tr></thead><tbody>${tals.slice(0, 500).map(x => { const ha = x.area ? x.tot / x.area : 0; return `<tr><td>${esc(nomeTal(x.t))}<br><small class="muted">${esc(get('fazendas', x.t?.fazenda_id)?.nome || '')}</small></td><td class="r">${fmtHa(x.area)}</td><td class="r">${fmtInt(x.n)}</td><td class="r">${fmtR(x.ins)}</td><td class="r">${fmtR(x.op)}</td><td class="r"><b>${fmtR(x.tot)}</b></td><td><span class="cu-ha"><span class="num">${x.area ? fmtR(ha) : '—'}</span><i><b style="width:${(ha / max * 100).toFixed(1)}%"></b></i></span></td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">Nenhuma ordem neste filtro.</td></tr>'}</tbody></table></div>`;
       } else {
-        html += `<div class="table-wrap"><table><thead><tr><th>Ordem</th><th>Data</th><th>Situação</th><th class="r">Área (ha)</th><th class="r">Insumos</th><th class="r">Operação</th><th class="r">Total</th><th class="r">R$/ha</th></tr></thead><tbody>${linhasOrd.sort((a, b) => dataCusto(b.o).localeCompare(dataCusto(a.o))).map(x => `<tr class="click" data-cu-ord="${esc(x.o.id)}"><td>${esc(x.o.titulo || '')}<br><small class="muted">${esc(x.o.tipo || '')} · ${esc(get('fazendas', x.o.fazenda_id)?.nome || '')}</small></td><td>${fmtDate(dataCusto(x.o))}</td><td><span class="pill ${STATUS_CLS[x.o.status] || ''}">${esc(x.o.status || 'Planejada')}</span></td><td class="r">${fmtHa(x.area)}</td><td class="r">${fmtR(x.ins)}</td><td class="r">${fmtR(x.op)}</td><td class="r"><b>${fmtR(x.ins + x.op)}</b></td><td class="r">${x.area ? fmtR((x.ins + x.op) / x.area) : '—'}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">Nenhuma ordem neste filtro.</td></tr>'}</tbody></table></div>`;
+        html += `<div class="table-wrap"><table><thead><tr><th>Ordem</th><th>Data</th><th>Situação</th><th class="r">Área (ha)</th><th class="r">Insumos</th><th class="r">Operação</th><th class="r">Total</th><th class="r">R$/ha</th></tr></thead><tbody>${linhasOrd.sort((a, b) => dataCusto(b.o).localeCompare(dataCusto(a.o))).map(x => `<tr class="click" data-cu-ord="${esc(x.o.id)}"><td>${esc(x.o.titulo || '')}<br><small class="muted">${esc(x.o.tipo || '')} · ${esc(fazNomesOrdem(x.o, 2))}</small></td><td>${fmtDate(dataCusto(x.o))}</td><td><span class="pill ${STATUS_CLS[x.o.status] || ''}">${esc(x.o.status || 'Planejada')}</span></td><td class="r">${fmtHa(x.area)}</td><td class="r">${fmtR(x.ins)}</td><td class="r">${fmtR(x.op)}</td><td class="r"><b>${fmtR(x.ins + x.op)}</b></td><td class="r">${x.area ? fmtR((x.ins + x.op) / x.area) : '—'}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">Nenhuma ordem neste filtro.</td></tr>'}</tbody></table></div>`;
       }
     }
     $('#cu-body').innerHTML = html;
@@ -2616,7 +2707,7 @@
       await loadLib('xlsx'); const X = window.XLSX, wb = X.utils.book_new();
       const r2 = v => Math.round(v * 100) / 100;
       X.utils.book_append_sheet(wb, X.utils.json_to_sheet((CU.tals || []).map(x => ({ Fazenda: get('fazendas', x.t?.fazenda_id)?.nome || '', 'Talhão': nomeTal(x.t), 'Área (ha)': r2(x.area), Ordens: x.n, 'Insumos (R$)': r2(x.ins), 'Operações (R$)': r2(x.op), 'Total (R$)': r2(x.tot), 'R$/ha': x.area ? r2(x.tot / x.area) : null }))), 'Por talhão');
-      X.utils.book_append_sheet(wb, X.utils.json_to_sheet((CU.ords || []).map(x => ({ Ordem: x.o.titulo, Tipo: x.o.tipo, Fazenda: get('fazendas', x.o.fazenda_id)?.nome || '', Data: fmtDate(dataCusto(x.o)), 'Situação': x.o.status, 'Área (ha)': r2(x.area), 'Insumos (R$)': r2(x.ins), 'Operação (R$)': r2(x.op), 'Total (R$)': r2(x.ins + x.op) }))), 'Por ordem');
+      X.utils.book_append_sheet(wb, X.utils.json_to_sheet((CU.ords || []).map(x => ({ Ordem: x.o.titulo, Tipo: x.o.tipo, Fazenda: fazNomesOrdem(x.o), Data: fmtDate(dataCusto(x.o)), 'Situação': x.o.status, 'Área (ha)': r2(x.area), 'Insumos (R$)': r2(x.ins), 'Operação (R$)': r2(x.op), 'Total (R$)': r2(x.ins + x.op) }))), 'Por ordem');
       X.writeFile(wb, 'inovaagro-custos-' + (CU.safra || 'todas').replace('/', '-') + '-' + today() + '.xlsx'); toast('Planilha gerada.');
     } catch (e) { toast('Não foi possível gerar a planilha. Verifique a internet.'); }
   }
@@ -2863,7 +2954,7 @@
         <div class="table-wrap"><table class="prod-t exec-t"><thead><tr><th>Talhão</th><th class="r">Planejada (ha)</th><th class="r">Aplicada (ha)</th><th>Data</th><th class="r">Feito</th></tr></thead><tbody>${linhas}</tbody>
         <tfoot><tr><td><b>Total</b></td><td class="r"><b>${fmtHa(tp)}</b></td><td class="r"><b>${fmtHa(ta)}</b></td><td></td><td class="r"><b>${tp ? Math.round(ta / tp * 100) : 0}%</b></td></tr></tfoot></table></div>`;
     };
-    bg.addEventListener('change', e => { if (e.target.name === 'talhao_ids' || e.target.id === 'fld-fazenda_id') { lerTela(); setTimeout(render); } else if (e.target.closest('[data-exec]')) { lerTela(); render(); } });
+    bg.addEventListener('change', e => { if (e.target.name === 'talhao_ids' || e.target.id === 'fld-fazenda_id' || e.target.id === 'fld-fazenda_ids') { lerTela(); setTimeout(render); } else if (e.target.closest('[data-exec]')) { lerTela(); render(); } });
     box.addEventListener('click', e => {
       if (!e.target.closest('[data-ex-tudo]')) return; lerTela();
       for (const id of marcados()) { const x = atual.get(key(id)) || { talhao_id: id }; const t = get('talhoes', id); x.area_planejada = x.area_planejada ?? num(t?.area_ha); x.area_aplicada = x.area_planejada; x.data = x.data || today(); atual.set(key(id), x); }
@@ -3295,5 +3386,5 @@
   // Nome do pluviômetro de uma chuva, mesmo depois de excluído
   const nomePluv = c => { const r = get('pluviometros', c.pluviometro_id); return r ? (r.nome || key(r.id)) : c.pluviometro_nome ? c.pluviometro_nome + ' (excluído)' : '—'; };
   // Ponte para o modo campo (src/campo.js)
-  window.INOVA = { satTalhao: id => { const t = get('talhoes', id); if (!t) return; SAT.faz = key(t.fazenda_id); SAT.tal = key(t.id); if (location.hash === '#satelite') viewSatelite(); else location.hash = 'satelite'; }, updateBadges, climaFaz: id => { CL.faz = key(id); const v = $('#v-clima'); if (v && v.dataset.ready && !v.hidden) viewClima(); }, selectTalhao, selectFazenda, selectProdutor, previsao, atrasada, notificacoes, nomeDe, loadLib, imgDataUrl, custosOrdem, dataCusto, safraPorData, sugerirProdutos, insPorNome, conf, exportar, semaforo, fmtR, fmtHa0, diasDesde, num, safrasLista, ordemDaVisita, ehAdmin: () => S.papel === 'admin' || Store.mode !== 'supabase', COT, excluirPluv, nomePluv, S, VIEWS, KINDS, FIELDS, NOME, ORD_TIPOS, Store, SB, Sync, Off, get, key, rebuild, refresh, route, openForm, toast, esc, fmtHa, fmtInt, fmtDate, today, newId, nomeTal, culturaAtual, sincronizar, podeEditar, PAPEIS, icon, centroFaz, sair: () => sair() };
+  window.INOVA = { satTalhao: id => { const t = get('talhoes', id); if (!t) return; SAT.faz = key(t.fazenda_id); SAT.tal = key(t.id); if (location.hash === '#satelite') viewSatelite(); else location.hash = 'satelite'; }, updateBadges, climaFaz: id => { CL.faz = key(id); const v = $('#v-clima'); if (v && v.dataset.ready && !v.hidden) viewClima(); }, selectTalhao, selectFazenda, selectProdutor, previsao, atrasada, notificacoes, nomeDe, loadLib, imgDataUrl, custosOrdem, dataCusto, safraPorData, sugerirProdutos, insPorNome, conf, exportar, semaforo, fmtR, fmtHa0, diasDesde, num, safrasLista, ordemDaVisita, ehAdmin: () => S.papel === 'admin' || Store.mode !== 'supabase', COT, excluirPluv, nomePluv, S, VIEWS, KINDS, FIELDS, NOME, ORD_TIPOS, Store, SB, Sync, Off, get, key, rebuild, refresh, route, openForm, toast, esc, fazIdsOrdem, fazNomesOrdem, ordNaFaz, fmtHa, fmtInt, fmtDate, today, newId, nomeTal, culturaAtual, sincronizar, podeEditar, PAPEIS, icon, centroFaz, sair: () => sair() };
 })();

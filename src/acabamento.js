@@ -126,7 +126,7 @@ window.Acab = (function () {
     alertas.sort((a, b) => (a.s === b.s ? 0 : a.s === 'vermelho' ? -1 : 1) || a.d - b.d);
     // ordens
     const pend = o => o.status !== 'Concluída' && o.status !== 'Cancelada';
-    const escOrd = o => !fazCampo || String(o.fazenda_id) === String(fazCampo.id);
+    const escOrd = o => !fazCampo || (I().fazIdsOrdem ? I().fazIdsOrdem(o) : [String(o.fazenda_id)]).includes(String(fazCampo.id));
     const ordHoje = S.data.ordens.filter(o => pend(o) && o.data_prevista === hoje && escOrd(o));
     const ordAtr = S.data.ordens.filter(o => I().atrasada(o) && escOrd(o));
     // chuva registrada hoje e ontem
@@ -250,7 +250,7 @@ window.Acab = (function () {
           <div class="acab-chv"><span><small>Chuva hoje</small><b class="num">${D.chHoje.length ? mm(D.maxH) : '—'}</b></span><span><small>Ontem</small><b class="num">${D.chOntem.length ? mm(D.maxO) : '—'}</b></span><button class="cp-btn" data-cp="chuva">Registrar</button></div>
           <div class="acab-prevbox" data-acab-prev><p class="acab-mut">Carregando previsão…</p></div>
         </section>
-        ${D.ordHoje.length || D.ordAtr.length ? `<section class="acab-cc"><h2>${svg(IC.ordem)}Ordens de trabalho</h2><ul class="acab-clist">${[...D.ordAtr.slice(0, 3).map(o => [o, 1]), ...D.ordHoje.slice(0, 3).map(o => [o, 0])].map(([o, atr]) => `<li><button data-acab-ord="${esc(o.id)}"><i class="acab-sem" style="background:${atr ? 'var(--bad)' : 'var(--info)'}"></i><span><b>${esc(o.titulo || o.tipo || 'Ordem')}</b><small>${esc(nomeFaz(o.fazenda_id))}</small></span><em>${atr ? 'atrasada' : 'hoje'}</em>${svg(IC.seta, 'acab-chev')}</button></li>`).join('')}</ul></section>` : ''}
+        ${D.ordHoje.length || D.ordAtr.length ? `<section class="acab-cc"><h2>${svg(IC.ordem)}Ordens de trabalho</h2><ul class="acab-clist">${[...D.ordAtr.slice(0, 3).map(o => [o, 1]), ...D.ordHoje.slice(0, 3).map(o => [o, 0])].map(([o, atr]) => `<li><button data-acab-ord="${esc(o.id)}"><i class="acab-sem" style="background:${atr ? 'var(--bad)' : 'var(--info)'}"></i><span><b>${esc(o.titulo || o.tipo || 'Ordem')}</b><small>${esc(I().fazNomesOrdem ? I().fazNomesOrdem(o, 2) : nomeFaz(o.fazenda_id))}</small></span><em>${atr ? 'atrasada' : 'hoje'}</em>${svg(IC.seta, 'acab-chev')}</button></li>`).join('')}</ul></section>` : ''}
         ${adm && D.contas ? `<section class="acab-cc"><h2>${svg(IC.contas)}Contas<small>só você vê</small></h2>${contasHtml(D.contas)}</section>` : ''}
       </div>`;
     const f = fazPrevisao(D), box = $('[data-acab-prev]', el);
@@ -270,7 +270,7 @@ window.Acab = (function () {
     for (const f of S.data.fazendas) { const ts = S.talPorFaz.get(String(f.id)) || []; out.push({ k: 'faz', id: f.id, t: f.nome, s: ((I().get('produtores', f.produtor_id) || {}).nome || '') + ' · ' + ts.length + ' talhões' }); }
     for (const t of S.data.talhoes) { const c = I().culturaAtual(t); out.push({ k: 'tal', id: t.id, t: t.nome, s: nomeFaz(t.fazenda_id) + ' · ' + I().fmtHa(t.area_ha) + ' ha' + (c && c.variedade ? ' · ' + c.variedade : ''), x: c && c.variedade }); }
     for (const m of S.data.monitoramentos) { const t = I().get('talhoes', m.talhao_id); out.push({ k: 'vis', id: m.id, t: 'Visita ' + I().fmtDate(m.data) + (t ? ' · ' + t.nome : ''), s: (t ? nomeFaz(t.fazenda_id) : '') + (m.alvo ? ' · ' + m.alvo : m.tipo ? ' · ' + m.tipo : ''), x: [m.obs, m.alvo, m.estadio].filter(Boolean).join(' '), d: m.data }); }
-    for (const o of S.data.ordens) out.push({ k: 'ord', id: o.id, t: o.titulo || o.tipo || 'Ordem', s: nomeFaz(o.fazenda_id) + (o.status ? ' · ' + o.status : '') + (o.data_prevista ? ' · ' + I().fmtDate(o.data_prevista) : ''), d: o.data_prevista });
+    for (const o of S.data.ordens) out.push({ k: 'ord', id: o.id, t: o.titulo || o.tipo || 'Ordem', s: (I().fazNomesOrdem ? I().fazNomesOrdem(o, 2) : nomeFaz(o.fazenda_id)) + (o.status ? ' · ' + o.status : '') + (o.data_prevista ? ' · ' + I().fmtDate(o.data_prevista) : ''), d: o.data_prevista });
     for (const r of out) { r.n = norm(r.t); r.a = norm(r.t + ' ' + r.s + ' ' + (r.x || '')); }
     idxVer = ver; return idx = out;
   }
