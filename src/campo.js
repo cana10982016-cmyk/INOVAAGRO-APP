@@ -649,19 +649,20 @@ window.Campo = (function () {
 
   // ---------- Liberação de Cotesia ----------
   function cotesiaNova(t) {
-    I().openForm('controles', null, { tipo: I().COT, data: I().today(), talhao_id: t.id, area_ha: t.area_ha != null ? +(+t.area_ha).toFixed(2) : undefined, responsavel: email(), criado_por: email(), criado_em: new Date().toISOString() });
+    const fz = t ? t.fazenda_id : pref.faz || null;
+    I().openForm('controles', null, { tipo: I().COT, embalagem: 'Tubete', data: I().today(), talhao_id: t ? t.id : null, fazenda_id: fz, area_ha: t && t.area_ha != null ? +(+t.area_ha).toFixed(2) : undefined, responsavel: email(), criado_por: email(), criado_em: new Date().toISOString() });
   }
   function cotesiaLista() {
     fecharSheet(); fecharMenu();
     const C = CN(), f0 = v => v == null ? '—' : I().fmtInt(Math.round(v));
-    const rels = I().S.data.controles.filter(c => c.tipo === I().COT && (!pref.faz || String((tal(c.talhao_id) || {}).fazenda_id) === String(pref.faz)))
+    const rels = I().S.data.controles.filter(c => c.tipo === I().COT && (!pref.faz || String((tal(c.talhao_id) || {}).fazenda_id || c.fazenda_id) === String(pref.faz)))
       .sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
     tela(`<header class="cp-bar"><button class="cp-ib" data-cp="voltar" aria-label="Voltar">${ic('voltar')}</button><h1>Cotesia</h1><span></span></header>
       <div class="cp-ctx">${pref.faz ? `<b>${esc(fazAtual()?.nome || '')}</b> · ` : ''}Broca ≥ 1,5 cm (lagartas/ha) no levantamento antes e depois de cada liberação.</div>
       <div class="cp-lst">${rels.map(r => {
-        const t = tal(r.talhao_id), e = C ? C.eficiencia(r, I().S.data.monitoramentos) : {}, vh = C ? C.vespasHa(r) : null;
+        const e = C ? C.eficiencia(r, I().S.data.monitoramentos) : {}, vh = C ? C.vespasHa(r) : null;
         const cl = e.red == null ? '' : e.red > 0 ? 'c0' : e.red < 0 ? 'c2' : 'c1';
-        return `<button class="cp-cot" data-cp="abrir-reg" data-k="controles" data-id="${esc(r.id)}"><span><b>${esc(t ? t.nome : 'Talhão')}</b><small>${esc(I().fmtDate(r.data))} · ${I().fmtHa(r.area_ha)} ha · ${r.copos == null ? '—' : I().fmtInt(r.copos)} copos${vh ? ' · ' + f0(vh) + ' vespas/ha' : ''}</small>
+        return `<button class="cp-cot" data-cp="abrir-reg" data-k="controles" data-id="${esc(r.id)}"><span><b>${esc([I().cotTal(r), I().cotFaz(r)].filter(Boolean).join(' · ') || 'Liberação')}</b><small>${esc(I().fmtDate(r.data))} · ${I().fmtHa(r.area_ha)} ha · ${r.copos == null ? '— tubetes' : I().fmtInt(r.copos) + ' ' + I().qtdCot(r)}${vh ? ' · ' + f0(vh) + ' vespas/ha' : ''}</small>
           <small>Antes: <b>${e.antes ? f0(e.antes.valor) : '—'}</b> · Depois: <b>${e.depois ? f0(e.depois.valor) : '—'}</b></small></span>
           ${e.red == null ? '<em class="cp-cl">Sem levantamento</em>' : `<em class="cp-cl ${cl}">${e.red > 0 ? 'Caiu' : e.red < 0 ? 'Subiu' : 'Igual'} ${I().fmtInt(Math.abs(Math.round(e.red)))}%</em>`}</button>`;
       }).join('') || '<p class="cp-mut cp-pad">Nenhuma liberação registrada. Use Atividade, "Liberação de Cotesia".</p>'}</div>
@@ -1455,7 +1456,7 @@ window.Campo = (function () {
       case 'pv-chuva': chuva(I().get('pluviometros', b.dataset.id)); break;
       case 'pv-editar': I().openForm('pluviometros', I().get('pluviometros', b.dataset.id)); break;
       case 'pv-excluir': I().excluirPluv(I().get('pluviometros', b.dataset.id)); break;
-      case 'cot-nova': comTalhao(cotesiaNova, 'Talhão da liberação'); break;
+      case 'cot-nova': cotesiaNova(selTal ? tal(selTal) : null); break;
       case 'am-item': amostraItem(b.dataset.id); break;
       case 'am-livre': amostraLivre(); break;
       case 'niveis': if (CN()) niveisTela(); break;

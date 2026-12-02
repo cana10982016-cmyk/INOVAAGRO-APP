@@ -3585,14 +3585,26 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
   const COT_FIELDS = [
     { k: 'tipo', l: 'Tipo', t: 'select', opts: [COT], req: 1 },
     { k: 'data', l: 'Data da liberação', t: 'date', req: 1 },
-    { k: 'talhao_id', l: 'Talhão', t: 'talhao', req: 1, full: 1 },
+    { k: 'fazenda_nome', l: 'Fazenda', t: 'fazlivre', req: 1, ph: 'Escolha da lista ou escreva' },
+    { k: 'talhao_nome', l: 'Talhão', t: 'tallivre', ph: 'Escolha ou escreva (opcional)' },
     { k: 'area_ha', l: 'Área liberada (ha)', t: 'number', req: 1 },
-    { k: 'copos', l: 'Copos liberados', t: 'number', req: 1 },
-    { k: 'vespas_copo', l: 'Vespas por copo', t: 'number', ph: 'Ex.: 1500' },
+    { k: 'embalagem', l: 'Liberado em', t: 'select', opts: ['Tubete', 'Copo'], req: 1 },
+    { k: 'copos', l: 'Quantidade liberada (tubetes ou copos)', t: 'number', req: 1 },
+    { k: 'vespas_copo', l: 'Vespas por tubete ou copo', t: 'number', ph: 'Ex.: 1500' },
     { k: 'lote', l: 'Lote / fornecedor' },
     { k: 'responsavel', l: 'Responsável' },
     { k: 'obs', l: 'Observações', t: 'textarea', full: 1 },
   ];
+
+  // Registros antigos (sem "Liberado em") eram em copos
+  const embCot = r => r.embalagem || 'Copo';
+  const semAc = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const fazPorNome = n => { const x = semAc(n); return x ? S.data.fazendas.find(f => semAc(f.nome) === x) || null : null; };
+  const talDaFazPorNome = (fz, n) => { const x = semAc(n); return fz && x ? (S.talPorFaz.get(key(fz.id)) || []).find(t => semAc(t.nome) === x || semAc(nomeTal(t)) === x) || null : null; };
+  // Fazenda e talhão da liberação: do cadastro ou escritos à mão
+  const cotTal = r => { const t = get('talhoes', r.talhao_id); return t ? t.nome : r.talhao_nome || ''; };
+  const cotFaz = r => { const t = get('talhoes', r.talhao_id), f = get('fazendas', t ? t.fazenda_id : r.fazenda_id); return f ? f.nome : r.fazenda_nome || ''; };
+  const qtdCot = r => embCot(r) === 'Tubete' ? (num(r.copos) === 1 ? 'tubete' : 'tubetes') : (num(r.copos) === 1 ? 'copo' : 'copos');
 
   // ---------- Estado ----------
   const S = {
@@ -4507,29 +4519,29 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
       root.innerHTML = `<div class="page"><div class="page-head"><div><h2>Liberação de Cotesia</h2><p>Solturas de Cotesia flavipes por talhão, comparadas com a população de broca (lagartas ≥ 1,5 cm por ha) no levantamento antes e depois.</p></div><button class="btn primary" data-new-cot>+ Nova liberação</button></div>
         <div class="kpis cot-kpis" id="cot-kpis"></div>
         <div class="toolbar"><select id="cot-faz" aria-label="Fazenda"></select><span class="count" id="cot-c"></span></div>
-        <div class="table-wrap"><table><thead><tr><th>Data</th><th>Talhão</th><th>Fazenda</th><th class="r">Área (ha)</th><th class="r">Copos</th><th class="r">Vespas/ha</th><th class="r">Broca antes</th><th class="r">Broca depois</th><th class="r">Variação</th></tr></thead><tbody id="cot-tb"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Data</th><th>Talhão</th><th>Fazenda</th><th class="r">Área (ha)</th><th class="r">Tubetes / copos</th><th class="r">Vespas/ha</th><th class="r">Broca antes</th><th class="r">Broca depois</th><th class="r">Variação</th></tr></thead><tbody id="cot-tb"></tbody></table></div>
         <p class="muted" style="font-size:12.5px">Antes: levantamento mais recente até 45 dias antes da liberação. Depois: primeiro levantamento entre 15 e 90 dias depois. Valores em lagartas ≥ 1,5 cm por ha (média das amostras da visita).</p></div>`;
       $('#cot-faz', root).addEventListener('change', () => VIEWS.cotesia());
       $('#cot-tb', root).addEventListener('click', e => { const tr = e.target.closest('tr[data-row]'); if (tr) openForm('controles', get('controles', tr.dataset.row)); });
-      root.addEventListener('click', e => { if (e.target.closest('[data-new-cot]')) openForm('controles', null, { tipo: COT, data: today() }); });
+      root.addEventListener('click', e => { if (e.target.closest('[data-new-cot]')) openForm('controles', null, { tipo: COT, embalagem: 'Tubete', data: today() }); });
     }
     const sel = $('#cot-faz', root), fv = sel.value;
     const rels = S.data.controles.filter(c => c.tipo === COT);
-    const fzs = [...new Set(rels.map(r => key((get('talhoes', r.talhao_id) || {}).fazenda_id)))].map(id => get('fazendas', id)).filter(Boolean).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-    sel.innerHTML = '<option value="">Todas as fazendas</option>' + fzs.map(f => `<option value="${esc(f.id)}" ${key(f.id) === fv ? 'selected' : ''}>${esc(f.nome)}</option>`).join('');
-    const lst = rels.filter(r => !fv || key((get('talhoes', r.talhao_id) || {}).fazenda_id) === fv).sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+    const fzs = [...new Set(rels.map(cotFaz).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    sel.innerHTML = '<option value="">Todas as fazendas</option>' + fzs.map(f => `<option value="${esc(f)}" ${f === fv ? 'selected' : ''}>${esc(f)}</option>`).join('');
+    const lst = rels.filter(r => !fv || cotFaz(r) === fv).sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
     const C = window.CANA, f0 = v => v == null ? '—' : fmtInt(Math.round(v));
-    let area = 0, copos = 0; const reds = [];
+    let area = 0, copos = 0, tubetes = 0; const reds = [];
     $('#cot-tb', root).innerHTML = lst.map(r => {
-      const t = get('talhoes', r.talhao_id), e = C ? C.eficiencia(r, S.data.monitoramentos) : {};
-      area += num(r.area_ha); copos += num(r.copos); if (e.red != null) reds.push(e.red);
+      const e = C ? C.eficiencia(r, S.data.monitoramentos) : {};
+      area += num(r.area_ha); if (embCot(r) === 'Tubete') tubetes += num(r.copos); else copos += num(r.copos); if (e.red != null) reds.push(e.red);
       const vh = C ? C.vespasHa(r) : null;
       const varTxt = e.red == null ? '<span class="muted">sem dados</span>' : `<span class="pill ${e.red > 0 ? 'ok' : e.red < 0 ? 'bad' : ''}">${e.red > 0 ? '−' : e.red < 0 ? '+' : ''}${fmtInt(Math.abs(Math.round(e.red)))}%</span>`;
-      return `<tr data-row="${esc(r.id)}"><td>${fmtDate(r.data)}</td><td>${esc(t ? t.nome : '—')}</td><td>${t ? fazNome(t.fazenda_id) : ''}</td><td class="r">${fmtHa(r.area_ha)}</td><td class="r">${r.copos == null ? '—' : fmtInt(r.copos)}</td><td class="r">${f0(vh)}</td><td class="r">${e.antes ? f0(e.antes.valor) + `<br><small class="muted">${fmtDate(e.antes.data)}</small>` : '—'}</td><td class="r">${e.depois ? f0(e.depois.valor) + `<br><small class="muted">${fmtDate(e.depois.data)}</small>` : '—'}</td><td class="r">${varTxt}</td></tr>`;
+      return `<tr data-row="${esc(r.id)}"><td>${fmtDate(r.data)}</td><td>${esc(cotTal(r) || '—')}</td><td>${esc(cotFaz(r) || '—')}</td><td class="r">${fmtHa(r.area_ha)}</td><td class="r">${r.copos == null ? '—' : fmtInt(r.copos) + ' ' + qtdCot(r)}</td><td class="r">${f0(vh)}</td><td class="r">${e.antes ? f0(e.antes.valor) + `<br><small class="muted">${fmtDate(e.antes.data)}</small>` : '—'}</td><td class="r">${e.depois ? f0(e.depois.valor) + `<br><small class="muted">${fmtDate(e.depois.data)}</small>` : '—'}</td><td class="r">${varTxt}</td></tr>`;
     }).join('') || '<tr><td colspan="9" class="muted">Nenhuma liberação registrada. Use "+ Nova liberação" aqui ou "Liberação de Cotesia" no app do celular.</td></tr>';
     $('#cot-c', root).textContent = fmtInt(lst.length) + (lst.length === 1 ? ' liberação' : ' liberações');
     const med = reds.length ? reds.reduce((a, b) => a + b, 0) / reds.length : null;
-    $('#cot-kpis', root).innerHTML = [[fmtInt(lst.length), 'Liberações'], [fmtHa(area), 'Hectares liberados'], [fmtInt(copos), 'Copos'], [med == null ? '—' : (med > 0 ? '−' : '+') + fmtInt(Math.abs(Math.round(med))) + '%', 'Variação média da broca']].map(([n, l]) => `<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('');
+    $('#cot-kpis', root).innerHTML = [[fmtInt(lst.length), 'Liberações'], [fmtHa(area), 'Hectares liberados'], [fmtInt(tubetes), 'Tubetes'], ...(copos ? [[fmtInt(copos), 'Copos']] : []), [med == null ? '—' : (med > 0 ? '−' : '+') + fmtInt(Math.abs(Math.round(med))) + '%', 'Variação média da broca']].map(([n, l]) => `<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('');
   }
 
   function avisoBanco() {
@@ -4942,6 +4954,8 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
       case 'produtor': input = `<select id="${id}" name="${f.k}"${req}><option value="">Selecione…</option>${S.data.produtores.map(p => `<option value="${esc(p.id)}" ${key(p.id) === key(v) ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>`; break;
       case 'fazenda': input = `<select id="${id}" name="${f.k}"${req}>${fazOptions(v)}</select>`; break;
       case 'talhao': input = `<select id="${id}" name="${f.k}"${req}>${talOptions(v)}</select>`; break;
+      case 'fazlivre': input = `<input type="text" list="dl-${id}" id="${id}" name="${f.k}" value="${esc(v)}" autocomplete="off"${ph}${req}><datalist id="dl-${id}">${S.data.fazendas.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(x => `<option value="${esc(x.nome)}"></option>`).join('')}</datalist>`; break;
+      case 'tallivre': input = `<input type="text" list="dl-${id}" id="${id}" name="${f.k}" value="${esc(v)}" autocomplete="off"${ph}${req}><datalist id="dl-${id}"></datalist>`; break;
       case 'ref': input = `<select id="${id}" name="${f.k}"${req}><option value="">Selecione…</option>${(S.data[f.kind] || []).slice().sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR')).map(r => `<option value="${esc(r.id)}" ${key(r.id) === key(v) ? 'selected' : ''}>${esc(r.nome || r.codigo || r.id)}</option>`).join('')}</select>`; break;
       case 'tags': { const sel = new Set(v || []); const tg = S.data.etiquetas.slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR')); return `<div class="field full" style="display:grid;gap:4px"><span style="font-size:13px;font-weight:500;color:var(--muted)">${f.l}</span><div class="tagpick">${tg.map(t => `<label class="tag" style="--tag:${TAG_COR[t.cor] || OUTROS}"><input type="checkbox" name="${f.k}" value="${esc(t.nome)}" ${sel.has(t.nome) ? 'checked' : ''}> ${esc(t.nome)}</label>`).join('') || '<span class="muted" style="font-size:13px">Nenhuma etiqueta cadastrada. Crie em Administração → Etiquetas.</span>'}</div></div>`; }
       case 'produtos': return produtosHtml(v);
@@ -5003,6 +5017,11 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     const isNew = !rec;
     if (isNew && !podeEditar()) { toast('Seu acesso é só de consulta.'); return; }
     rec = Object.assign({}, defaults || {}, rec || {});
+    if (kind === 'controles' && rec.tipo === COT) {
+      if (!isNew && !rec.embalagem) rec.embalagem = 'Copo';
+      if (rec.fazenda_nome == null) rec.fazenda_nome = cotFaz(rec) || null;
+      if (rec.talhao_nome == null) rec.talhao_nome = cotTal(rec) || null;
+    }
     const fields = (ov && ov.fields) || (kind === 'controles' && rec.tipo === COT ? COT_FIELDS : FIELDS[kind]);
     const bg = document.createElement('div');
     bg.className = 'modal-bg';
@@ -5012,6 +5031,13 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
       <footer>${isNew ? '' : '<button class="btn danger" data-del>Excluir</button>'}${kind === 'talhoes' && !isNew ? `${podeEditar() ? `<button class="btn" data-contorno>${rec.geometry ? 'Editar contorno no mapa' : 'Desenhar contorno no mapa'}</button>` : ''}${rec.geometry ? '<button class="btn" data-kml-baixar>Baixar KML</button>' : ''}` : ''}${kind === 'ordens' && !isNew ? `<button class="btn" data-receita>${icon('pdf')} Receita PDF</button>` : ''}${kind === 'ordens' ? `<button class="btn" data-wa-ordem>${icon('whats')} WhatsApp</button>` : ''}${kind === 'monitoramentos' && !isNew ? `<button class="btn" data-visita-pdf>${icon('pdf')} Relatório PDF</button><button class="btn" data-wa-visita>${icon('whats')} WhatsApp</button>${podeEditar() || rec.ordem_id ? `<button class="btn" data-mon-ordem>${icon('sugestao')} ${rec.ordem_id && get('ordens', rec.ordem_id) ? 'Ver ordem gerada' : rec.recomendacao && (rec.recomendacao.produtos || []).length ? 'Gerar ordem da recomendação' : 'Criar ordem'}</button>` : ''}` : ''}<div class="right"><button class="btn" data-close>${podeEditar() ? 'Cancelar' : 'Fechar'}</button><button class="btn primary" data-save>Salvar</button></div></footer></div>`;
     document.body.appendChild(bg);
     const form = $('form', bg);
+    const fzl = $('#fld-fazenda_nome', bg), tll = $('#fld-talhao_nome', bg);
+    if (fzl && tll) {
+      // Talhões da fazenda escolhida aparecem como opção; fazenda ou talhão fora do cadastro pode ser escrito
+      const listaTal = () => { const fz = fazPorNome(fzl.value); $('#dl-fld-talhao_nome', bg).innerHTML = fz ? (S.talPorFaz.get(key(fz.id)) || []).slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true })).map(t => `<option value="${esc(t.nome)}">${t.area_ha != null ? fmtHa(t.area_ha) + ' ha' : ''}</option>`).join('') : ''; };
+      listaTal(); fzl.addEventListener('input', listaTal); fzl.addEventListener('change', listaTal);
+      tll.addEventListener('change', () => { const t = talDaFazPorNome(fazPorNome(fzl.value), tll.value), a = form.elements.area_ha; if (t && t.area_ha != null && a && !a.value) a.value = +(+t.area_ha).toFixed(2); });
+    }
     const fz = $('#fld-fazenda_id', bg) || $('#fld-fazenda_ids', bg), chk = $('#fld-talhao_ids', bg);
     if (fz && chk && fz.type !== 'hidden') fz.addEventListener('change', () => { chk.innerHTML = talChecks(fz.value, []); });
     // Várias fazendas: escolher as fazendas e, de cada uma, os talhões
@@ -5086,6 +5112,13 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
           out[f.k] = v;
         }
         if (missing) { toast(missing.t === 'fazendas' ? 'Escolha pelo menos uma fazenda.' : 'Preencha: ' + missing.l); const el = missing.t === 'fazendas' ? $('.ef-campo', bg) : form.elements[missing.k]; el && el.focus(); return; }
+        if (kind === 'controles' && out.tipo === COT) {
+          const fzc = fazPorNome(out.fazenda_nome), tlc = talDaFazPorNome(fzc, out.talhao_nome);
+          if (fzc) out.fazenda_nome = fzc.nome;
+          out.fazenda_id = fzc ? fzc.id : null;
+          if (tlc) out.talhao_nome = tlc.nome;
+          out.talhao_id = tlc ? tlc.id : null;
+        }
         if (kind === 'controles' && out.tipo === COT && window.CANA) { const vh = window.CANA.vespasHa(out); out.valor = vh; out.unidade = vh == null ? null : 'vespas/ha'; }
         if (isNew && rec.origem_visita) out.origem_visita = rec.origem_visita;
         try { await Store.save(kind, out); toast(isNew ? 'Cadastrado.' : 'Alterações salvas.'); close(); if (isNew && out.origem_visita) { const mv = get('monitoramentos', out.origem_visita); if (mv && !mv.ordem_id) await Store.save('monitoramentos', Object.assign({}, mv, { ordem_id: out.id })); } } catch (e) { }
@@ -6810,7 +6843,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
   // Nome do pluviômetro de uma chuva, mesmo depois de excluído
   const nomePluv = c => { const r = get('pluviometros', c.pluviometro_id); return r ? (r.nome || key(r.id)) : c.pluviometro_nome ? c.pluviometro_nome + ' (excluído)' : '—'; };
   // Ponte para o modo campo (src/campo.js)
-  window.INOVA = { lerContornos, importarContornos, somarGeo, satTalhao: id => { const t = get('talhoes', id); if (!t) return; SAT.faz = key(t.fazenda_id); SAT.tal = key(t.id); if (location.hash === '#satelite') viewSatelite(); else location.hash = 'satelite'; }, updateBadges, climaFaz: id => { CL.faz = key(id); const v = $('#v-clima'); if (v && v.dataset.ready && !v.hidden) viewClima(); }, selectTalhao, selectFazenda, selectProdutor, previsao, atrasada, notificacoes, nomeDe, loadLib, imgDataUrl, custosOrdem, dataCusto, safraPorData, sugerirProdutos, insPorNome, conf, exportar, semaforo, fmtR, fmtHa0, diasDesde, num, safrasLista, ordemDaVisita, ehAdmin: () => S.papel === 'admin' || Store.mode !== 'supabase', COT, excluirPluv, nomePluv, S, VIEWS, KINDS, FIELDS, NOME, ORD_TIPOS, Store, SB, Sync, Off, get, key, rebuild, refresh, route, openForm, toast, esc, fazIdsOrdem, fazNomesOrdem, ordNaFaz, fmtHa, fmtInt, fmtDate, today, newId, nomeTal, culturaAtual, sincronizar, podeEditar, PAPEIS, icon, centroFaz, sair: () => sair() };
+  window.INOVA = { lerContornos, importarContornos, somarGeo, satTalhao: id => { const t = get('talhoes', id); if (!t) return; SAT.faz = key(t.fazenda_id); SAT.tal = key(t.id); if (location.hash === '#satelite') viewSatelite(); else location.hash = 'satelite'; }, updateBadges, climaFaz: id => { CL.faz = key(id); const v = $('#v-clima'); if (v && v.dataset.ready && !v.hidden) viewClima(); }, selectTalhao, selectFazenda, selectProdutor, previsao, atrasada, notificacoes, nomeDe, loadLib, imgDataUrl, custosOrdem, dataCusto, safraPorData, sugerirProdutos, insPorNome, conf, exportar, semaforo, fmtR, fmtHa0, diasDesde, num, safrasLista, ordemDaVisita, ehAdmin: () => S.papel === 'admin' || Store.mode !== 'supabase', COT, qtdCot, cotTal, cotFaz, excluirPluv, nomePluv, S, VIEWS, KINDS, FIELDS, NOME, ORD_TIPOS, Store, SB, Sync, Off, get, key, rebuild, refresh, route, openForm, toast, esc, fazIdsOrdem, fazNomesOrdem, ordNaFaz, fmtHa, fmtInt, fmtDate, today, newId, nomeTal, culturaAtual, sincronizar, podeEditar, PAPEIS, icon, centroFaz, sair: () => sair() };
 })();
 
 /* INOVAAGRO — Levantamento de pragas, doenças e plantas daninhas da cana-de-açúcar.
@@ -7612,19 +7645,20 @@ window.Campo = (function () {
 
   // ---------- Liberação de Cotesia ----------
   function cotesiaNova(t) {
-    I().openForm('controles', null, { tipo: I().COT, data: I().today(), talhao_id: t.id, area_ha: t.area_ha != null ? +(+t.area_ha).toFixed(2) : undefined, responsavel: email(), criado_por: email(), criado_em: new Date().toISOString() });
+    const fz = t ? t.fazenda_id : pref.faz || null;
+    I().openForm('controles', null, { tipo: I().COT, embalagem: 'Tubete', data: I().today(), talhao_id: t ? t.id : null, fazenda_id: fz, area_ha: t && t.area_ha != null ? +(+t.area_ha).toFixed(2) : undefined, responsavel: email(), criado_por: email(), criado_em: new Date().toISOString() });
   }
   function cotesiaLista() {
     fecharSheet(); fecharMenu();
     const C = CN(), f0 = v => v == null ? '—' : I().fmtInt(Math.round(v));
-    const rels = I().S.data.controles.filter(c => c.tipo === I().COT && (!pref.faz || String((tal(c.talhao_id) || {}).fazenda_id) === String(pref.faz)))
+    const rels = I().S.data.controles.filter(c => c.tipo === I().COT && (!pref.faz || String((tal(c.talhao_id) || {}).fazenda_id || c.fazenda_id) === String(pref.faz)))
       .sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
     tela(`<header class="cp-bar"><button class="cp-ib" data-cp="voltar" aria-label="Voltar">${ic('voltar')}</button><h1>Cotesia</h1><span></span></header>
       <div class="cp-ctx">${pref.faz ? `<b>${esc(fazAtual()?.nome || '')}</b> · ` : ''}Broca ≥ 1,5 cm (lagartas/ha) no levantamento antes e depois de cada liberação.</div>
       <div class="cp-lst">${rels.map(r => {
-        const t = tal(r.talhao_id), e = C ? C.eficiencia(r, I().S.data.monitoramentos) : {}, vh = C ? C.vespasHa(r) : null;
+        const e = C ? C.eficiencia(r, I().S.data.monitoramentos) : {}, vh = C ? C.vespasHa(r) : null;
         const cl = e.red == null ? '' : e.red > 0 ? 'c0' : e.red < 0 ? 'c2' : 'c1';
-        return `<button class="cp-cot" data-cp="abrir-reg" data-k="controles" data-id="${esc(r.id)}"><span><b>${esc(t ? t.nome : 'Talhão')}</b><small>${esc(I().fmtDate(r.data))} · ${I().fmtHa(r.area_ha)} ha · ${r.copos == null ? '—' : I().fmtInt(r.copos)} copos${vh ? ' · ' + f0(vh) + ' vespas/ha' : ''}</small>
+        return `<button class="cp-cot" data-cp="abrir-reg" data-k="controles" data-id="${esc(r.id)}"><span><b>${esc([I().cotTal(r), I().cotFaz(r)].filter(Boolean).join(' · ') || 'Liberação')}</b><small>${esc(I().fmtDate(r.data))} · ${I().fmtHa(r.area_ha)} ha · ${r.copos == null ? '— tubetes' : I().fmtInt(r.copos) + ' ' + I().qtdCot(r)}${vh ? ' · ' + f0(vh) + ' vespas/ha' : ''}</small>
           <small>Antes: <b>${e.antes ? f0(e.antes.valor) : '—'}</b> · Depois: <b>${e.depois ? f0(e.depois.valor) : '—'}</b></small></span>
           ${e.red == null ? '<em class="cp-cl">Sem levantamento</em>' : `<em class="cp-cl ${cl}">${e.red > 0 ? 'Caiu' : e.red < 0 ? 'Subiu' : 'Igual'} ${I().fmtInt(Math.abs(Math.round(e.red)))}%</em>`}</button>`;
       }).join('') || '<p class="cp-mut cp-pad">Nenhuma liberação registrada. Use Atividade, "Liberação de Cotesia".</p>'}</div>
@@ -8418,7 +8452,7 @@ window.Campo = (function () {
       case 'pv-chuva': chuva(I().get('pluviometros', b.dataset.id)); break;
       case 'pv-editar': I().openForm('pluviometros', I().get('pluviometros', b.dataset.id)); break;
       case 'pv-excluir': I().excluirPluv(I().get('pluviometros', b.dataset.id)); break;
-      case 'cot-nova': comTalhao(cotesiaNova, 'Talhão da liberação'); break;
+      case 'cot-nova': cotesiaNova(selTal ? tal(selTal) : null); break;
       case 'am-item': amostraItem(b.dataset.id); break;
       case 'am-livre': amostraLivre(); break;
       case 'niveis': if (CN()) niveisTela(); break;
