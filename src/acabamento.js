@@ -137,7 +137,7 @@ window.Acab = (function () {
     // contas (só administrador)
     let contas = null;
     if (I().ehAdmin()) {
-      const cs = (S.data.contas || []).filter(c => c.kind !== 'contrato' && !c.pago_em && c.vencimento);
+      const cs = (S.data.contas || []).filter(c => c.kind !== 'contrato' && c.kind !== 'proposta' && !c.pago_em && c.vencimento);
       const venc = cs.filter(c => c.vencimento < hoje), hj = cs.filter(c => c.vencimento === hoje), sem = cs.filter(c => c.vencimento > hoje && c.vencimento <= addDias(hoje, 7));
       const soma = (l, t) => l.filter(c => !t || c.tipo === t).reduce((a, c) => a + (Number(c.valor) || 0), 0);
       contas = { venc, hj, sem, recV: soma(venc, 'Receber'), pagV: soma(venc, 'Pagar'), recH: soma([...hj, ...sem], 'Receber'), pagH: soma([...hj, ...sem], 'Pagar') };

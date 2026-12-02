@@ -504,6 +504,7 @@ window.Campo = (function () {
         <button data-cp="rota">${ic('rota')}Rota de visitas do dia</button>
         <button data-cp="cot-lista">${ic('cotesia')}Liberações de Cotesia</button>
         ${window.Financeiro ? `<button data-cp="financeiro">${ic('nota')}Despesas e veículos</button>` : ''}
+        ${window.Propostas && I().ehAdmin() ? `<button data-cp="propostas">${ic('nota')}Orçamentos e propostas</button>` : ''}
         <button data-cp="mo-tela">${ic('mapaoff')}Mapas offline das fazendas</button>
         <button data-cp="produtividade">${ic('cana')}Produtividade (TCH e ATR)</button>
         <button data-cp="pluv-lista">${ic('pluv')}Pluviômetros</button>
@@ -1451,6 +1452,7 @@ window.Campo = (function () {
       case 'cot-lista': cotesiaLista(); break;
       case 'agenda': fecharMenu(); if (window.Agenda) window.Agenda.celular(); break;
       case 'financeiro': fecharMenu(); if (window.Financeiro) window.Financeiro.celular(); break;
+      case 'propostas': fecharMenu(); if (window.Propostas) window.Propostas.celular(); break;
       case 'pluv-lista': pluvLista(); break;
       case 'pv-novo': pluvNovo(); break;
       case 'pv-chuva': chuva(I().get('pluviometros', b.dataset.id)); break;

@@ -3210,6 +3210,159 @@ body.ct-editando .leaflet-container { user-select: none; -webkit-user-select: no
 }
 .kml-dup { white-space: normal; }
 
+/* INOVAAGRO — Orçamentos e propostas (src/propostas.js) */
+.pp .pp-tiles { margin-bottom: 18px; }
+.pp-warn { color: var(--warn); }
+.pp-bar { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
+.pp-bar .chip .num { opacity: .6; margin-left: 2px; font-weight: 500; }
+.pp-busca { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 0 10px; min-width: 260px; }
+.pp-busca svg { width: 16px; height: 16px; color: var(--subtle); flex: none; }
+.pp-busca input { border: 0; background: transparent; padding: 8px 0; width: 100%; outline: none; color: var(--fg); font: inherit; font-size: 13px; }
+.pp-tab td small, .pp-tab td .muted { display: block; font-size: 12px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+.pp-tab td.pp-num { font-weight: 600; white-space: nowrap; }
+.pp-tab td.pp-cli b { font-weight: 600; }
+.pp-tab td.pp-serv { max-width: 280px; }
+.pp-tab td.pp-serv small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 270px; }
+.pp-tab td.pp-cli small { max-width: 250px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp { min-width: 0; }
+.pp > * { min-width: 0; }
+.pp-tab { overflow-x: auto; }
+.pp-tab td.pp-val { white-space: nowrap; color: var(--muted); }
+.pp-tab td.pp-acts { white-space: nowrap; text-align: right; }
+.pp-tab .icon-btn { width: 32px; height: 32px; color: var(--muted); }
+.pp-tab .icon-btn:hover { color: var(--accent); }
+.pp-tab .icon-btn svg, .pp-busca svg { width: 17px; height: 17px; }
+.pp-vazio { border: 1px dashed var(--line); border-radius: var(--radius); padding: 40px 20px; display: grid; justify-items: center; gap: 12px; text-align: center; background: var(--surface); }
+.pp-vazio > svg { width: 40px; height: 40px; color: var(--accent); opacity: .8; }
+.pp-vazio p { max-width: 460px; color: var(--muted); margin: 0; line-height: 1.55; }
+.pp-vazio p b { color: var(--fg); }
+.pp-nada { padding: 24px 4px; }
+.btn svg { width: 16px; height: 16px; }
+.btn.ok { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); color: color-mix(in srgb, var(--ok) 80%, var(--fg)); }
+.btn.ok:hover { background: color-mix(in srgb, var(--ok) 10%, var(--surface)); }
+
+/* Editor */
+.modal.pp-modal { width: min(1100px, 100%); }
+.pp-modal header { position: sticky; top: 0; z-index: 3; background: var(--surface); }
+.pp-lock { margin: 0 18px 8px; padding: 9px 12px; border-radius: 8px; background: color-mix(in srgb, var(--ok) 10%, var(--surface)); font-size: 13px; }
+.pp-ed { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 22px; padding: 6px 18px 6px; align-items: start; }
+.pp-form { display: grid; gap: 22px; min-width: 0; }
+.pp-form section { display: grid; gap: 12px; }
+.pp-form h3 { display: flex; align-items: center; gap: 9px; font-size: 14px; margin: 0; font-weight: 650; }
+.pp-form h3 i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.pp-g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.pp-g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pp-g > *, .pp-form section > * { min-width: 0; }
+.pp-g input, .pp-g select, .pp-g textarea { width: 100%; }
+.pp-g .full, .pp-form .full { grid-column: 1 / -1; }
+.pp-form textarea { min-height: 64px; resize: vertical; }
+.pp-ajuda { font-size: 12.5px; color: var(--muted); margin: -4px 0 0; }
+.pp-faz { display: flex; flex-wrap: wrap; gap: 6px; max-height: 176px; overflow-y: auto; padding: 2px; align-content: flex-start; }
+.pp-faz .pp-fz { display: inline-flex !important; flex: none; width: auto; margin: 0; white-space: nowrap; line-height: 1.2; font-weight: 500; color: var(--fg); }
+.pp-fz > span, .pp-fz > small { display: inline !important; margin: 0 !important; white-space: nowrap; }
+.pp-fz input[type=checkbox] { width: 15px !important; height: 15px; flex: none; }
+.pp-fz { align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px; background: var(--surface); }
+.pp-fz input { margin: 0; accent-color: var(--accent); }
+.pp-fz small { color: var(--muted); font-size: 11.5px; }
+.pp-fz.on { border-color: var(--accent); background: var(--accent-soft); }
+.pp-modelos { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pp-modelos > span { font-size: 12px; color: var(--muted); margin-right: 2px; }
+.pp-modelos .chip { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; color: var(--fg); }
+.pp-modelos .chip svg { width: 12px; height: 12px; color: var(--accent); }
+.pp-modelos .chip:hover { border-color: var(--accent); }
+.pp-itens { display: grid; gap: 8px; }
+.pp-it { display: grid; grid-template-columns: 84px 110px 140px 124px minmax(0, 1fr) 32px; gap: 8px; align-items: end; padding: 10px 10px 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.pp-it.pp-novo { animation: pp-pisca 1.2s ease-out; }
+@keyframes pp-pisca { from { background: var(--accent-soft); } to { background: var(--surface); } }
+.pp-it label { display: grid; gap: 4px; min-width: 0; }
+.pp-it label > span { font-size: 11px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-it label > span.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.pp-it input, .pp-it select { width: 100%; min-width: 0; }
+.pp-it-d { grid-column: 1 / 6; grid-row: 1; }
+.pp-it-x { grid-column: 6; grid-row: 1; }
+.pp-it-d input { font-weight: 500; }
+.pp-it-q input, .pp-it-v input { text-align: right; font-variant-numeric: tabular-nums; }
+.pp-it-t { display: grid; gap: 1px; text-align: right; padding-bottom: 2px; }
+.pp-it-t > span { font-size: 11px; color: var(--muted); font-weight: 600; }
+.pp-it-t b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.pp-it-t small { font-size: 11px; color: var(--muted); }
+.pp-it-x { width: 32px; height: 32px; color: var(--subtle); align-self: center; }
+.pp-it-x:hover { color: var(--bad); }
+.pp-it-x svg { width: 15px; height: 15px; }
+.pp-itens + .btn { justify-self: start; }
+
+/* Resumo ao lado */
+.pp-res { position: sticky; top: 64px; border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--surface-2); display: grid; gap: 12px; }
+.pp-res-h { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; }
+.pp-res dl { margin: 0; display: grid; gap: 8px; }
+.pp-res dl > div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.pp-res dt { color: var(--muted); }
+.pp-res dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pp-res .pp-desc dd { color: var(--ok); }
+.pp-total { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 2px; }
+.pp-total > span { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; color: var(--accent); }
+.pp-total b { font-size: 26px; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.pp-total small { font-size: 12px; color: var(--muted); }
+.pp-val-l { margin: 0; font-size: 12px; color: var(--muted); }
+.pp-modal footer { position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; z-index: 3; }
+.pp-f-l { display: flex; gap: 8px; }
+.pp-modal footer .right { flex-wrap: wrap; justify-content: flex-end; }
+
+/* Aceite */
+.pp-ac { width: min(560px, 100%); }
+.pp-ac-r { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 10px; background: color-mix(in srgb, var(--ok) 9%, var(--surface)); }
+.pp-ac-r p { margin: 0; font-size: 13.5px; line-height: 1.5; }
+.pp-ac-i { width: 34px; height: 34px; border-radius: 50%; background: var(--ok); color: #fff; display: grid; place-items: center; flex: none; }
+.pp-ac-i svg { width: 18px; height: 18px; }
+
+/* Telas menores */
+@media (max-width: 980px) {
+  .pp-ed { grid-template-columns: 1fr; }
+  .pp-res { position: static; order: -1; }
+}
+@media (max-width: 760px) {
+  .pp-busca { min-width: 0; flex: 1; }
+  .pp .pp-tiles { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pp .pp-tiles .tile { padding: 10px 12px; }
+  .pp .pp-tiles .val { font-size: 22px; }
+  .pp .pp-tiles .sub { font-size: 11.5px; line-height: 1.35; }
+  .pp-tab td.pp-cli { min-width: 0; overflow: hidden; }
+  .pp-tab td.pp-cli b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pp-tab td.pp-cli small { max-width: none; }
+  .pp-modelos .chip { text-align: left; white-space: normal; }
+  .pp-bar .chips { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
+  .pp-bar .chip { white-space: nowrap; }
+  .pp-g, .pp-g3 { grid-template-columns: 1fr 1fr; }
+  .pp-it { grid-template-columns: 1fr 1fr 32px; }
+  .pp-it-d { grid-column: 1 / 3; }
+  .pp-it-x { grid-column: 3; }
+  .pp-it-q { grid-column: 1; } .pp-it-u { grid-column: 2; } .pp-it-v { grid-column: 1; } .pp-it-c { grid-column: 2; }
+  .pp-it-t { grid-column: 1 / 3; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  .pp-it-t b { margin-left: auto; }
+  .pp-bg { padding: 0; }
+  .pp-modal { max-height: 100%; height: 100%; border-radius: 0; }
+  .pp-modal header { border-radius: 0; }
+  .pp-modal footer .right { width: 100%; }
+  .pp-modal footer .right .btn { flex: 1 1 auto; justify-content: center; }
+  .pp-ed { padding: 6px 14px; }
+  /* Lista vira cartões */
+  .pp-tab table, .pp-tab tbody { display: block; }
+  .pp-tab thead { display: none; }
+  .pp-tab tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .pp-tab td { display: block; padding: 0 !important; border: 0 !important; text-align: left !important; height: auto !important; }
+  .pp-tab td.pp-num { grid-column: 1; grid-row: 1; font-size: 12px; color: var(--muted); }
+  .pp-tab td.pp-num small { display: inline; margin-left: 6px; }
+  .pp-tab td.pp-cli { grid-column: 1; grid-row: 2; font-size: 15px; }
+  .pp-tab td.pp-serv { grid-column: 1 / -1; grid-row: 3; font-size: 13px; color: var(--muted); max-width: none; }
+  .pp-tab td.pp-serv small { display: none; }
+  .pp-tab td:nth-child(4) { display: none; }
+  .pp-tab td:nth-child(5) { grid-column: 2; grid-row: 2; text-align: right !important; font-size: 15px; }
+  .pp-tab td.pp-val { display: none; }
+  .pp-tab td:nth-child(7) { grid-column: 2; grid-row: 1; text-align: right !important; }
+  .pp-tab td:nth-child(7) small { display: none; }
+  .pp-tab td.pp-acts { grid-column: 1 / -1; grid-row: 4; display: flex; gap: 4px; justify-content: flex-start; margin-top: 4px; }
+}
+
 </style>
 <aside class="nav" id="nav" aria-label="Menu principal">
   <div class="nav-brand">
@@ -3953,6 +4106,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     whats: '<path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8a4.5 4.5 0 0 1-2.3-2.3l.8-1-1-2z"/>',
     sugestao: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
     agenda: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17.5h2"/>',
+    propostas: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/>',
     financeiro: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/><circle cx="16.5" cy="15" r="1.2"/>',
     produtividade: '<path d="M5 21c1-6 2-11 7-17"/><path d="M12 4c2 4 2 8 0 11M8 10c2 .5 3.5 2 4 4M16 8c-2 .5-3.5 2-4 4"/><path d="M3 21h18"/>',
     linhatempo: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="6" cy="19" r="2"/><path d="M6 7v3M6 14v3M11 5h9M11 12h9M11 19h6"/>',
@@ -3973,13 +4127,13 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     'Imagens satelitais', ['satelite', 'Vigor dos talhões e NDVI'],
     'Harvest', ['harvest', 'Previsão de colheita'],
     'Silo bag', ['silobolsas', 'Silobolsas'], ['depositos', 'Depósitos'],
-    'Financeiro', ['financeiro', 'Despesas e veículos'],
+    'Financeiro', ['financeiro', 'Despesas e veículos'], ['propostas', 'Orçamentos e propostas'],
   ];
   const TITULO = Object.fromEntries(NAV.filter(Array.isArray));
   const GRUPO = {}; { let g = ''; for (const n of NAV) if (Array.isArray(n)) GRUPO[n[0]] = g; else g = n; }
   const NAV_CT = ['produtores', 'fazendas', 'talhoes'];
   const mostraEquipe = () => S.papel === 'admin' || S.equipePendente;
-  const soAdmin = { equipe: 1, importar: 1, backup: 1 };
+  const soAdmin = { equipe: 1, importar: 1, backup: 1, propostas: 1 };
   function renderNav() {
     $('#nav-links').innerHTML = NAV.map(n => {
       if (!Array.isArray(n)) return `<div class="grp">${n}</div>`;
@@ -5482,6 +5636,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     for (const c of S.data.chuvas) { const ev = [c.granizo === 'Sim' && 'granizo', c.geada === 'Sim' && 'geada', c.vento_forte === 'Sim' && 'dano por vento'].filter(Boolean); if (ev.length && diasDesde(c.data) <= 15) out.push({ id: 'cev-' + c.id, tipo: 'atividades', data: c.data, cor: '#d03b3b', t: 'Alerta de clima: ' + ev.join(', '), d: nomePluv(c), go: 'chuvas:' + c.id }); }
     for (const c of S.data.chuvas) if (diasDesde(c.data) <= 7) out.push({ id: 'chu-' + c.id, tipo: 'atividades', data: c.data, cor: '#2a78d6', t: `Chuva registrada: ${String(c.mm).replace('.', ',')} mm`, d: nomePluv(c), go: 'chuvas:' + c.id });
     if (window.Financeiro) try { out.push(...window.Financeiro.avisos()); } catch (e) { console.warn(e); } // despesas, orçamento e contas
+    if (window.Propostas) try { out.push(...window.Propostas.avisos()); } catch (e) { console.warn(e); } // propostas com validade acabando
     if (window.Agenda) try { out.push(...window.Agenda.avisos()); } catch (e) { console.warn(e); } // visitas agendadas atrasadas e de hoje
     if (window.Tempo) try { out.push(...window.Tempo.avisos()); } catch (e) { console.warn(e); } // chuva e vento nas aplicações previstas
     return out.sort((a, b) => (b.data || '').localeCompare(a.data || ''));
@@ -6716,7 +6871,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     const ce = e.target.closest('[data-cfg-edit]'); if (ce) { const id = ce.dataset.cfgEdit; openForm('config', Object.assign({ id }, conf(id)), null, { fields: CFG_FIELDS[id] }); return; }
     const no = e.target.closest('[data-new-ord]'); if (no) { openForm('ordens', null, { status: 'Planejada', tipo: no.dataset.newOrd || undefined, data_prevista: today(), data_emissao: today(), vazao_l_ha: conf('preferencias').vazao_padrao ?? undefined, carencia_dias: conf('preferencias').carencia_padrao ?? undefined }); return; }
     const n = e.target.closest('[data-new]'); if (n) { openForm(n.dataset.new, null, n.dataset.new === 'monitoramentos' ? { data: today() } : n.dataset.new === 'ordens' ? { status: 'Planejada' } : {}); return; }
-    const ed = e.target.closest('[data-edit]'); if (ed) { const [k, id] = ed.dataset.edit.split(':'); if (k === 'fin') { if (window.Financeiro) window.Financeiro.abrir(id); return; } if (k === 'agd') { if (window.Agenda) window.Agenda.abrir(id); return; } if (k === 'tp') { if (window.Tempo) window.Tempo.abrir(id); return; } openForm(k, get(k, id)); return; }
+    const ed = e.target.closest('[data-edit]'); if (ed) { const [k, id] = ed.dataset.edit.split(':'); if (k === 'fin') { if (window.Financeiro) window.Financeiro.abrir(id); return; } if (k === 'agd') { if (window.Agenda) window.Agenda.abrir(id); return; } if (k === 'prop') { if (window.Propostas) window.Propostas.abrir(id); return; } if (k === 'tp') { if (window.Tempo) window.Tempo.abrir(id); return; } openForm(k, get(k, id)); return; }
     const mf = e.target.closest('[data-map-faz]'); if (mf) { e.stopPropagation(); location.hash = 'mapa'; setTimeout(() => selectFazenda(mf.dataset.mapFaz, true), 60); return; }
     const rf = e.target.closest('[data-rep-faz]'); if (rf) { const f = get('fazendas', rf.dataset.repFaz); R.prod = key(f?.produtor_id || ''); R.fazs = [key(rf.dataset.repFaz)]; location.hash = 'relatorios'; return; }
     const bs = e.target.closest('[data-base]'); if (bs) { setBase(bs.dataset.base, true); return; }
@@ -7500,6 +7655,7 @@ window.Campo = (function () {
         <button data-cp="rota">${ic('rota')}Rota de visitas do dia</button>
         <button data-cp="cot-lista">${ic('cotesia')}Liberações de Cotesia</button>
         ${window.Financeiro ? `<button data-cp="financeiro">${ic('nota')}Despesas e veículos</button>` : ''}
+        ${window.Propostas && I().ehAdmin() ? `<button data-cp="propostas">${ic('nota')}Orçamentos e propostas</button>` : ''}
         <button data-cp="mo-tela">${ic('mapaoff')}Mapas offline das fazendas</button>
         <button data-cp="produtividade">${ic('cana')}Produtividade (TCH e ATR)</button>
         <button data-cp="pluv-lista">${ic('pluv')}Pluviômetros</button>
@@ -8447,6 +8603,7 @@ window.Campo = (function () {
       case 'cot-lista': cotesiaLista(); break;
       case 'agenda': fecharMenu(); if (window.Agenda) window.Agenda.celular(); break;
       case 'financeiro': fecharMenu(); if (window.Financeiro) window.Financeiro.celular(); break;
+      case 'propostas': fecharMenu(); if (window.Propostas) window.Propostas.celular(); break;
       case 'pluv-lista': pluvLista(); break;
       case 'pv-novo': pluvNovo(); break;
       case 'pv-chuva': chuva(I().get('pluviometros', b.dataset.id)); break;
@@ -8594,7 +8751,7 @@ window.Financeiro = (function () {
   const veiculos = () => (S().data.veiculos || []).slice().sort((a, b) => String(a.placa || '').localeCompare(String(b.placa || '')));
   const despesas = () => S().data.despesas || [];
   // Contratos dos clientes ficam na mesma tabela 'contas' (só o administrador lê), marcados com kind: 'contrato'
-  const contas = () => (S().data.contas || []).filter(c => c.kind !== 'contrato');
+  const contas = () => (S().data.contas || []).filter(c => c.kind !== 'contrato' && c.kind !== 'proposta'); // propostas: src/propostas.js
   const contratos = () => (S().data.contas || []).filter(c => c.kind === 'contrato');
   const veic = id => I().get('veiculos', id);
   const meuEmail = () => (I().SB.user && I().SB.user.email) || 'local';
@@ -9824,6 +9981,539 @@ window.Financeiro = (function () {
     setInterval(() => { if (Env.n) enviarComprovantes(); }, 90000);
   }
   return { view, celular, fecharCelular, enviarComprovantes, avisos, abrir, OCR };
+})();
+
+/* INOVAAGRO — Orçamentos e propostas de trabalho (consultoria em cana-de-açúcar).
+   Monta a proposta (cliente, fazendas, serviços por ha / mês / visita / valor único, prazo e pagamento),
+   gera o PDF com a marca InovaAgro e a assinatura do responsável técnico, envia pelo WhatsApp e acompanha
+   a situação (Rascunho, Enviada, Aceita, Recusada, Vencida). Aceita, vira contrato do Financeiro.
+   Dados: tabela 'contas' (só o administrador lê e grava, ver supabase/04_financeiro.sql), marcados com kind: 'proposta'.
+   Não precisa de SQL novo. */
+window.Propostas = (function () {
+  'use strict';
+  const I = () => window.INOVA;
+  const S = () => I().S;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const esc = s => I().esc(s);
+  const n = v => { const x = Number(v); return isFinite(x) ? x : 0; };
+  const nn = v => v === '' || v == null || !isFinite(Number(String(v).replace(',', '.'))) ? null : Number(String(v).replace(',', '.'));
+  const R$ = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const dec = (v, d = 0) => Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const ha = v => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  const fd = d => I().fmtDate(d);
+  const hoje = () => I().today();
+  const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const somaDias = (d, k) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + k); return x.toISOString().slice(0, 10); };
+  const somaMeses = (d, k) => { const x = new Date(d + 'T12:00:00'); const dia = x.getDate(); x.setDate(1); x.setMonth(x.getMonth() + k); x.setDate(Math.min(dia, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); return x.toISOString().slice(0, 10); };
+  const svg = (p, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const IC = {
+    mais: '<path d="M12 5v14M5 12h14"/>', voltar: '<path d="m15 5-7 7 7 7"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    pdf: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M9.5 13.5h5M9.5 17h5"/>',
+    whats: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9.5 9.5c0 3 2 5 5 5l1-1.5-2-1-1 .8c-.8-.3-1.5-1-1.8-1.8l.8-1-1-2z"/>',
+    ok: '<path d="m5 12 4.5 4.5L19 7"/>', copia: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+    enviar: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>', contrato: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/>',
+    proposta: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/><circle cx="9" cy="8" r=".6"/>',
+  };
+
+  // ---------- Dados ----------
+  const souAdmin = () => !!I().ehAdmin && I().ehAdmin();
+  const props = () => (S().data.contas || []).filter(c => c.kind === 'proposta');
+  const UNID = [['ha', 'ha'], ['mês', 'mês'], ['visita', 'visita'], ['hora', 'hora'], ['diária', 'diária'], ['amostra', 'amostra'], ['unid.', 'unidade'], ['serviço', 'serviço']];
+  const COBR = ['Mensal', 'Única vez'];
+  const STATUS = ['Rascunho', 'Enviada', 'Aceita', 'Recusada'];
+  const ST_CLS = { Rascunho: '', Enviada: 'info', Aceita: 'ok', Recusada: 'bad', Vencida: 'warn' };
+  // Serviços mais comuns da consultoria em cana (o preço fica em branco na primeira vez; depois o app lembra o último usado)
+  const MODELOS = [
+    { descricao: 'Consultoria técnica mensal (visitas quinzenais)', unidade: 'mês', cobranca: 'Mensal', qtd: 1 },
+    { descricao: 'Monitoramento de pragas da cana (broca, cigarrinha e bicudo)', unidade: 'ha', cobranca: 'Mensal' },
+    { descricao: 'Liberação de Cotesia flavipes', unidade: 'ha', cobranca: 'Única vez' },
+    { descricao: 'Levantamento de broca (Diatraea) e intensidade de infestação', unidade: 'ha', cobranca: 'Única vez' },
+    { descricao: 'Recomendação técnica e receituário agronômico', unidade: 'mês', cobranca: 'Mensal', qtd: 1 },
+    { descricao: 'Avaliação de produtividade (TCH e ATR) por talhão', unidade: 'ha', cobranca: 'Única vez' },
+    { descricao: 'Visita técnica avulsa', unidade: 'visita', cobranca: 'Única vez', qtd: 1 },
+    { descricao: 'Relatório mensal ao cliente com mapas', unidade: 'mês', cobranca: 'Mensal', qtd: 1 },
+  ];
+  const APRES = 'Apresentamos nossa proposta de assistência técnica para a sua lavoura de cana-de-açúcar. O trabalho reúne visitas de campo regulares, monitoramento de pragas com níveis de controle, recomendações técnicas e relatórios com mapas, para apoiar decisões rápidas e reduzir perdas de produtividade.';
+
+  // Totais: mensal x prazo + valores únicos, com desconto (%) sobre tudo
+  function totais(p) {
+    const its = (p.itens || []).filter(i => i.descricao || n(i.valor_unit));
+    const sub = i => n(i.qtd) * n(i.valor_unit);
+    const mensalB = its.filter(i => i.cobranca === 'Mensal').reduce((a, i) => a + sub(i), 0);
+    const unicaB = its.filter(i => i.cobranca !== 'Mensal').reduce((a, i) => a + sub(i), 0);
+    const f = 1 - Math.min(100, Math.max(0, n(p.desconto))) / 100, prazo = Math.max(1, Math.round(n(p.prazo_meses) || 1));
+    const mensal = mensalB * f, unica = unicaB * f, total = mensal * (mensalB ? prazo : 0) + unica;
+    const area = n(p.area_ha);
+    return { its, sub, mensalB, unicaB, mensal, unica, total, prazo, descV: (mensalB * (mensalB ? prazo : 0) + unicaB) - total, area, haMes: area && mensal ? mensal / area : 0 };
+  }
+  const validadeAte = p => somaDias(p.data || hoje(), Math.round(n(p.validade_dias) || 15));
+  function situacao(p) {
+    const st = p.status || 'Rascunho';
+    if ((st === 'Enviada' || st === 'Rascunho') && validadeAte(p) < hoje()) return { l: 'Vencida', cls: 'warn', base: st };
+    return { l: st, cls: ST_CLS[st] || '', base: st };
+  }
+  const cliente = p => (p.produtor_id && I().get('produtores', p.produtor_id)) || null;
+  const nomeCli = p => (cliente(p) || {}).nome || p.cliente_nome || 'Cliente sem nome';
+  const fazendasDe = p => (p.fazenda_ids || []).map(id => I().get('fazendas', id)).filter(Boolean);
+  const areaFaz = id => (S().data.talhoes || []).filter(t => String(t.fazenda_id) === String(id)).reduce((a, t) => a + n(t.area_ha), 0);
+  function proxNumero(data) {
+    const ano = (data || hoje()).slice(0, 4);
+    const mx = props().map(p => String(p.numero || '')).filter(x => x.startsWith(ano + '-')).map(x => parseInt(x.slice(5), 10) || 0);
+    return ano + '-' + String((mx.length ? Math.max(...mx) : 0) + 1).padStart(3, '0');
+  }
+  // Último preço usado para cada serviço (para não digitar de novo)
+  function ultimosPrecos() {
+    const m = new Map();
+    for (const p of props().slice().sort((a, b) => String(a.data || '').localeCompare(String(b.data || ''))))
+      for (const i of p.itens || []) if (i.descricao && n(i.valor_unit)) m.set(norm(i.descricao), { valor_unit: n(i.valor_unit), unidade: i.unidade, cobranca: i.cobranca });
+    return m;
+  }
+  function sugestoes() {
+    const vistos = new Set(), out = [];
+    for (const x of [...MODELOS.map(m => m.descricao), ...props().flatMap(p => (p.itens || []).map(i => i.descricao))]) { const k = norm(x); if (x && !vistos.has(k)) { vistos.add(k); out.push(x); } }
+    return out;
+  }
+
+  // ---------- Estado da tela ----------
+  const LS = 'inovaagro.propostas.v1';
+  const P = { flt: 'todas', q: '' };
+  try { Object.assign(P, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) { }
+  const salvarPref = () => { try { localStorage.setItem(LS, JSON.stringify({ flt: P.flt })); } catch (e) { } };
+
+  let root = null;
+  const ativo = () => root && root.isConnected && !root.hidden;
+  function view() {
+    root = document.getElementById('v-propostas');
+    if (!root) { root = document.createElement('section'); root.className = 'view'; root.id = 'v-propostas'; root.hidden = true; const m = document.querySelector('main') || document.body; m.appendChild(root); }
+    if (!root.dataset.ready) { root.dataset.ready = 1; root.addEventListener('click', clique); root.addEventListener('input', e => { if (e.target.matches('[data-pp-q]')) { P.q = e.target.value; renderLista(); } }); }
+    render();
+  }
+
+  function render() {
+    if (!root) return;
+    if (!souAdmin()) { root.innerHTML = `<div class="page"><div class="page-head"><div><h2>Orçamentos e propostas</h2><p>Esta parte é só do administrador, porque mostra valores dos clientes.</p></div></div></div>`; return; }
+    const ls = props(), ano = hoje().slice(0, 4);
+    const sit = ls.map(p => [p, situacao(p)]);
+    const negoc = sit.filter(([, s]) => s.l === 'Enviada').map(([p]) => p);
+    const aceitasAno = sit.filter(([p, s]) => s.l === 'Aceita' && String(p.aceita_em || p.data || '').startsWith(ano)).map(([p]) => p);
+    const fech = sit.filter(([, s]) => s.l === 'Aceita' || s.l === 'Recusada');
+    const taxa = fech.length ? sit.filter(([, s]) => s.l === 'Aceita').length / fech.length * 100 : null;
+    const vencendo = negoc.filter(p => validadeAte(p) <= somaDias(hoje(), 3));
+    root.innerHTML = `<div class="page pp">
+      <div class="page-head"><div><h2>Orçamentos e propostas</h2><p>Monte a proposta de trabalho, gere o PDF com a sua marca e acompanhe até virar contrato.</p></div>
+        <div class="head-acts"><button class="btn primary" data-pp="nova">${svg(IC.mais)}Nova proposta</button></div></div>
+      <div class="tiles pp-tiles">
+        <div class="tile"><span class="lbl">Em negociação</span><span class="val num">${I().fmtInt(negoc.length)}</span><span class="sub">${negoc.length ? R$(negoc.reduce((a, p) => a + totais(p).total, 0)) + ' em propostas enviadas' : 'nenhuma enviada esperando resposta'}</span></div>
+        <div class="tile"><span class="lbl">Aceitas em ${ano}</span><span class="val num">${I().fmtInt(aceitasAno.length)}</span><span class="sub">${aceitasAno.length ? R$(aceitasAno.reduce((a, p) => a + totais(p).mensal, 0)) + ' por mês em contratos' : 'ainda nenhuma este ano'}</span></div>
+        <div class="tile"><span class="lbl">Taxa de aceite</span><span class="val num">${taxa == null ? '—' : dec(taxa) + '%'}</span><span class="sub">${fech.length ? `${sit.filter(([, s]) => s.l === 'Aceita').length} aceita(s) de ${fech.length} respondida(s)` : 'aparece quando houver respostas'}</span></div>
+        <div class="tile"><span class="lbl">Validade acabando</span><span class="val num ${vencendo.length ? 'pp-warn' : ''}">${I().fmtInt(vencendo.length)}</span><span class="sub">${vencendo.length ? 'enviadas que vencem em até 3 dias' : 'nenhuma perto de vencer'}</span></div>
+      </div>
+      <div class="pp-bar">
+        <div class="chips" role="group" aria-label="Filtrar por situação">${[['todas', 'Todas'], ['Rascunho', 'Rascunhos'], ['Enviada', 'Enviadas'], ['Aceita', 'Aceitas'], ['Recusada', 'Recusadas'], ['Vencida', 'Vencidas']].map(([k, l]) => { const c = k === 'todas' ? ls.length : sit.filter(([, s]) => s.l === k).length; return `<button class="chip" data-pp="flt" data-k="${k}" aria-pressed="${P.flt === k}">${l} <span class="num">${c}</span></button>`; }).join('')}</div>
+        <label class="pp-busca">${svg('<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>')}<input type="search" data-pp-q placeholder="Buscar cliente, fazenda ou número" value="${esc(P.q)}" aria-label="Buscar proposta"></label>
+      </div>
+      <div id="pp-lista"></div>
+    </div>`;
+    renderLista();
+  }
+
+  function renderLista() {
+    const box = root && $('#pp-lista', root); if (!box) return;
+    const q = norm(P.q);
+    const ls = props().map(p => [p, situacao(p)]).filter(([p, s]) => (P.flt === 'todas' || s.l === P.flt)
+      && (!q || norm([p.numero, nomeCli(p), p.titulo, ...fazendasDe(p).map(f => f.nome)].join(' ')).includes(q)))
+      .sort((a, b) => String(b[0].data || '').localeCompare(String(a[0].data || '')) || String(b[0].numero || '').localeCompare(String(a[0].numero || '')));
+    if (!props().length) {
+      box.innerHTML = `<div class="pp-vazio">${svg(IC.proposta)}<p><b>Nenhuma proposta ainda.</b><br>Monte a primeira em poucos minutos: escolha o cliente, os serviços e o prazo. O app soma tudo e gera o PDF pronto para enviar.</p><button class="btn primary" data-pp="nova">${svg(IC.mais)}Criar a primeira proposta</button></div>`;
+      return;
+    }
+    if (!ls.length) { box.innerHTML = '<p class="muted pp-nada">Nenhuma proposta com esse filtro.</p>'; return; }
+    box.innerHTML = `<div class="table-wrap pp-tab"><table><thead><tr><th>Nº</th><th>Cliente</th><th>Serviços</th><th class="r">Mensal</th><th class="r">Total</th><th>Validade</th><th>Situação</th><th aria-label="Ações"></th></tr></thead><tbody>
+      ${ls.map(([p, s]) => { const t = totais(p), fz = fazendasDe(p);
+        return `<tr class="click" data-pp="abrir" data-id="${esc(p.id)}">
+          <td class="pp-num num">${esc(p.numero || '—')}<small>${fd(p.data)}</small></td>
+          <td class="pp-cli"><b>${esc(nomeCli(p))}</b><small>${esc(fz.length ? [...new Set(fz.map(f => f.nome))].join(', ') : p.fazendas_txt || '')}${t.area ? ' · ' + ha(t.area) + ' ha' : ''}</small></td>
+          <td class="pp-serv">${esc(p.titulo || '')}<small>${esc(t.its.slice(0, 2).map(i => i.descricao).join(' · '))}${t.its.length > 2 ? ` e mais ${t.its.length - 2}` : ''}</small></td>
+          <td class="r num">${t.mensal ? R$(t.mensal) : '—'}${t.mensal ? `<small>${t.prazo} meses</small>` : ''}</td>
+          <td class="r num"><b>${R$(t.total)}</b></td>
+          <td class="pp-val">${fd(validadeAte(p))}</td>
+          <td><span class="pill ${s.cls}">${s.l}</span>${p.contrato_id ? '<small class="muted">virou contrato</small>' : ''}</td>
+          <td class="pp-acts"><button class="icon-btn" data-pp="pdf" data-id="${esc(p.id)}" title="Baixar PDF" aria-label="Baixar PDF da proposta ${esc(p.numero || '')}">${svg(IC.pdf)}</button><button class="icon-btn" data-pp="whats" data-id="${esc(p.id)}" title="Enviar pelo WhatsApp" aria-label="Enviar pelo WhatsApp">${svg(IC.whats)}</button></td>
+        </tr>`; }).join('')}
+    </tbody></table></div>`;
+  }
+
+  async function clique(e) {
+    const b = e.target.closest('[data-pp]'); if (!b) return;
+    const a = b.dataset.pp, p = b.dataset.id && I().get('contas', b.dataset.id);
+    if (a !== 'abrir') e.stopPropagation();
+    switch (a) {
+      case 'nova': editor(null); break;
+      case 'abrir': if (p) editor(p); break;
+      case 'flt': P.flt = b.dataset.k; salvarPref(); render(); break;
+      case 'pdf': if (p) pdf(p); break;
+      case 'whats': if (p) whats(p); break;
+    }
+  }
+
+  // ---------- Editor ----------
+  const campo = (l, input, cls = '') => `<label class="field ${cls}"><span>${l}</span>${input}</label>`;
+  const opts = (lista, v) => lista.map(o => { const [val, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(val)}" ${String(val) === String(v ?? '') ? 'selected' : ''}>${esc(l)}</option>`; }).join('');
+
+  function nova() {
+    const soc = I().conf('sociedade') || {};
+    return { kind: 'proposta', status: 'Rascunho', data: hoje(), validade_dias: 15, prazo_meses: 12, inicio: somaDias(hoje(), 15).slice(0, 8) + '01', dia: 10, forma: 'Pix', desconto: null,
+      titulo: 'Assistência técnica em cana-de-açúcar', apresentacao: APRES, reajuste: 'Reajuste anual pelo IPCA', obs: '', fazenda_ids: [], itens: [], resp: soc.resp_tecnico || '' };
+  }
+
+  function editor(rec, base) {
+    const novo = !rec;
+    const p = JSON.parse(JSON.stringify(rec || base || nova()));
+    if (!p.itens || !p.itens.length) p.itens = [{ descricao: '', qtd: 1, unidade: 'mês', valor_unit: null, cobranca: 'Mensal' }];
+    const precos = ultimosPrecos();
+    const bg = document.createElement('div'); bg.className = 'modal-bg pp-bg';
+    const prods = () => S().data.produtores.slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'));
+    const acharProd = nome => prods().find(x => norm(x.nome) === norm(nome));
+    const fazDoCli = () => p.produtor_id ? S().data.fazendas.filter(f => String(f.produtor_id) === String(p.produtor_id)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) : [];
+    const travada = () => p.status === 'Aceita';
+
+    function htmlItens() {
+      const t = totais(p);
+      return p.itens.map((i, k) => `<div class="pp-it" data-k="${k}">
+        <label class="pp-it-d"><span class="sr">Serviço</span><input type="text" name="descricao" list="pp-sug" value="${esc(i.descricao || '')}" placeholder="Serviço (ex.: Monitoramento de pragas)"></label>
+        <label class="pp-it-q"><span>Qtd.</span><input name="qtd" type="number" inputmode="decimal" step="any" min="0" value="${i.qtd == null ? '' : esc(i.qtd)}"></label>
+        <label class="pp-it-u"><span>Unidade</span><select name="unidade">${opts(UNID, i.unidade)}</select></label>
+        <label class="pp-it-v"><span>Valor por ${esc(i.unidade || 'unid.')} (R$)</span><input name="valor_unit" type="number" inputmode="decimal" step="any" min="0" value="${i.valor_unit == null ? '' : esc(i.valor_unit)}" placeholder="0,00"></label>
+        <label class="pp-it-c"><span>Cobrança</span><select name="cobranca">${opts(COBR, i.cobranca)}</select></label>
+        <div class="pp-it-t"><span>Total</span><b class="num">${R$(t.sub(i))}</b><small>${i.cobranca === 'Mensal' ? 'por mês' : 'uma vez'}</small></div>
+        <button type="button" class="icon-btn pp-it-x" data-ed="rm" data-k="${k}" aria-label="Tirar este serviço" title="Tirar">${svg(IC.x)}</button>
+      </div>`).join('');
+    }
+    function htmlResumo() {
+      const t = totais(p), s = situacao(p);
+      return `<div class="pp-res-h"><span class="pill ${s.cls}">${s.l}</span><span class="muted">Nº ${esc(p.numero || proxNumero(p.data))}</span></div>
+        <dl>
+          <div><dt>Mensal</dt><dd class="num">${R$(t.mensal)}</dd></div>
+          ${t.mensal ? `<div><dt>Prazo</dt><dd class="num">${t.prazo} meses</dd></div>` : ''}
+          <div><dt>Valores únicos</dt><dd class="num">${R$(t.unica)}</dd></div>
+          ${t.descV > 0.004 ? `<div class="pp-desc"><dt>Desconto (${dec(n(p.desconto), n(p.desconto) % 1 ? 1 : 0)}%)</dt><dd class="num">− ${R$(t.descV)}</dd></div>` : ''}
+        </dl>
+        <div class="pp-total"><span>Investimento total</span><b class="num">${R$(t.total)}</b>${t.haMes ? `<small>${R$(t.haMes)} por ha ao mês · ${ha(t.area)} ha</small>` : t.area ? `<small>${ha(t.area)} ha atendidos</small>` : ''}</div>
+        <p class="pp-val-l">Proposta válida até <b>${fd(validadeAte(p))}</b></p>`;
+    }
+    function montar() {
+      const fz = fazDoCli(), pr = p.produtor_id ? I().get('produtores', p.produtor_id) : null;
+      const sel = new Set((p.fazenda_ids || []).map(String));
+      return `<div class="modal pp-modal" role="dialog" aria-modal="true" aria-labelledby="pp-t">
+        <header><h2 id="pp-t">${novo ? 'Nova proposta' : 'Proposta ' + esc(p.numero || '')}</h2><button class="x" data-close aria-label="Fechar">×</button></header>
+        ${travada() ? `<div class="pp-lock">Esta proposta foi aceita${p.aceita_em ? ' em ' + fd(p.aceita_em) : ''} e virou contrato. Para mudar valores, altere o contrato em Financeiro → Contratos.</div>` : ''}
+        <div class="pp-ed">
+          <div class="pp-form">
+            <section><h3><i>1</i>Cliente</h3><div class="pp-g">
+              ${campo('Cliente', `<input type="text" name="cliente_nome" list="pp-cli" value="${esc(pr ? pr.nome : p.cliente_nome || '')}" placeholder="Escolha ou escreva o nome" autocomplete="off">`, 'full')}
+              ${campo('Telefone (WhatsApp)', `<input type="text" name="telefone" inputmode="tel" value="${esc(p.telefone || (pr && pr.telefone) || '')}" placeholder="(16) 99999-9999">`)}
+              ${campo('Área atendida (ha)', `<input name="area_ha" type="number" inputmode="decimal" step="any" min="0" value="${p.area_ha == null ? '' : esc(p.area_ha)}" placeholder="Ex.: 850">`)}
+              ${fz.length ? `<div class="field full"><span>Fazendas incluídas <small class="muted">(a área soma sozinha)</small></span><div class="pp-faz">${fz.map(f => `<label class="pp-fz ${sel.has(String(f.id)) ? 'on' : ''}"><input type="checkbox" name="faz" value="${esc(f.id)}" ${sel.has(String(f.id)) ? 'checked' : ''}><span>${esc(f.nome)}</span><small class="num">${ha(areaFaz(f.id))} ha</small></label>`).join('')}</div></div>`
+                : campo(p.produtor_id ? 'Fazendas' : 'Fazendas (cliente novo: escreva o nome)', `<input type="text" name="fazendas_txt" value="${esc(p.fazendas_txt || '')}" placeholder="Ex.: Fazenda Santa Rita e Sítio Boa Vista">`, 'full')}
+              ${!p.produtor_id && p.cliente_nome ? `<p class="full pp-ajuda">Cliente ainda não cadastrado. Se a proposta for aceita, o app cadastra ele em Produtores.</p>` : ''}
+            </div></section>
+            <section><h3><i>2</i>Serviços</h3>
+              ${campo('Título da proposta', `<input type="text" name="titulo" value="${esc(p.titulo || '')}" placeholder="Ex.: Assistência técnica em cana-de-açúcar">`, 'full pp-tit')}
+              <div class="pp-modelos"><span>Toque para incluir:</span>${MODELOS.map((m, k) => `<button type="button" class="chip" data-ed="mod" data-k="${k}">${svg(IC.mais)}${esc(m.descricao.replace(/\s*\(.*\)$/, ''))}</button>`).join('')}</div>
+              <div class="pp-itens">${htmlItens()}</div>
+              <button type="button" class="btn small" data-ed="add">${svg(IC.mais)}Adicionar outro serviço</button>
+            </section>
+            <section><h3><i>3</i>Prazo e pagamento</h3><div class="pp-g pp-g3">
+              ${campo('Prazo do contrato (meses)', `<input name="prazo_meses" type="number" inputmode="numeric" min="1" step="1" value="${esc(p.prazo_meses ?? 12)}">`)}
+              ${campo('Início previsto', `<input name="inicio" type="date" value="${esc(p.inicio || '')}">`)}
+              ${campo('Dia do vencimento', `<input name="dia" type="number" inputmode="numeric" min="1" max="31" value="${esc(p.dia ?? 10)}">`)}
+              ${campo('Forma de pagamento', `<select name="forma">${opts(['Pix', 'Boleto', 'Transferência', 'Dinheiro', 'Cheque'], p.forma)}</select>`)}
+              ${campo('Desconto (%)', `<input name="desconto" type="number" inputmode="decimal" min="0" max="100" step="any" value="${p.desconto == null ? '' : esc(p.desconto)}" placeholder="0">`)}
+              ${campo('Validade da proposta (dias)', `<input name="validade_dias" type="number" inputmode="numeric" min="1" value="${esc(p.validade_dias ?? 15)}">`)}
+              ${campo('Reajuste', `<input type="text" name="reajuste" value="${esc(p.reajuste || '')}" placeholder="Ex.: Reajuste anual pelo IPCA">`, 'full')}
+            </div></section>
+            <section><h3><i>4</i>Textos do PDF</h3><div class="pp-g">
+              ${campo('Apresentação', `<textarea name="apresentacao" rows="3">${esc(p.apresentacao || '')}</textarea>`, 'full')}
+              ${campo('Observações e condições', `<textarea name="obs" rows="3" placeholder="Ex.: Deslocamento incluso até 80 km da sede. Produtos e mão de obra de aplicação por conta do cliente.">${esc(p.obs || '')}</textarea>`, 'full')}
+              ${campo('Data da proposta', `<input name="data" type="date" value="${esc(p.data || hoje())}">`)}
+              ${campo('Responsável técnico', `<input type="text" name="resp" value="${esc(p.resp || '')}" placeholder="Nome que assina">`)}
+            </div></section>
+          </div>
+          <aside class="pp-res" aria-live="polite">${htmlResumo()}</aside>
+        </div>
+        <datalist id="pp-cli">${prods().map(x => `<option value="${esc(x.nome)}"></option>`).join('')}</datalist>
+        <datalist id="pp-sug">${sugestoes().map(x => `<option value="${esc(x)}"></option>`).join('')}</datalist>
+        <footer>
+          <div class="pp-f-l">${novo ? '' : `<button class="btn danger" data-ed="del">Excluir</button><button class="btn" data-ed="dup">${svg(IC.copia)}Duplicar</button>`}</div>
+          <div class="right">
+            <button class="btn" data-ed="pdf">${svg(IC.pdf)}PDF</button>
+            <button class="btn" data-ed="whats">${svg(IC.whats)}WhatsApp</button>
+            ${!travada() && p.status !== 'Recusada' && !novo ? `<button class="btn" data-ed="recusar">Recusada</button>` : ''}
+            ${!travada() && !novo ? `<button class="btn ok" data-ed="aceitar">${svg(IC.ok)}Cliente aceitou</button>` : ''}
+            ${travada() ? `<button class="btn" data-ed="contrato">${svg(IC.contrato)}Ver contrato</button>` : `<button class="btn primary" data-ed="salvar">Salvar</button>`}
+          </div>
+        </footer></div>`;
+    }
+    const ler = () => {
+      const f = $('.pp-form', bg); if (!f) return;
+      for (const el of $$('input[name],select[name],textarea[name]', f)) {
+        if (el.closest('.pp-it') || el.name === 'faz') continue;
+        p[el.name] = ['area_ha', 'prazo_meses', 'dia', 'desconto', 'validade_dias'].includes(el.name) ? nn(el.value) : el.value;
+      }
+      const fz = $$('input[name="faz"]', f); if (fz.length) p.fazenda_ids = fz.filter(x => x.checked).map(x => x.value);
+      p.itens = $$('.pp-it', f).map(r => ({ descricao: $('[name=descricao]', r).value.trim(), qtd: nn($('[name=qtd]', r).value), unidade: $('[name=unidade]', r).value, valor_unit: nn($('[name=valor_unit]', r).value), cobranca: $('[name=cobranca]', r).value }));
+      const pr = acharProd(p.cliente_nome);
+      p.produtor_id = pr ? pr.id : null;
+    };
+    const desenhar = () => { const sc = $('.pp-form', bg)?.scrollTop || 0, ms = $('.pp-modal', bg)?.scrollTop || 0; bg.innerHTML = montar(); const f = $('.pp-form', bg); if (f) f.scrollTop = sc; const m = $('.pp-modal', bg); if (m) m.scrollTop = ms; if (travada()) for (const el of $$('.pp-form input,.pp-form select,.pp-form textarea,.pp-form button', bg)) el.disabled = true; };
+    const atualizaResumo = () => { const t = totais(p); $$('.pp-it', bg).forEach((r, k) => { const i = p.itens[k]; if (!i) return; $('.pp-it-t b', r).textContent = R$(t.sub(i)); $('.pp-it-t small', r).textContent = i.cobranca === 'Mensal' ? 'por mês' : 'uma vez'; $('.pp-it-v span', r).textContent = `Valor por ${i.unidade || 'unid.'} (R$)`; }); $('.pp-res', bg).innerHTML = htmlResumo(); };
+    const areaDasFaz = () => { const a = (p.fazenda_ids || []).reduce((s, id) => s + areaFaz(id), 0); return a ? Math.round(a * 10) / 10 : null; };
+    desenhar(); document.body.appendChild(bg);
+
+    bg.addEventListener('input', e => {
+      if (!e.target.name) return;
+      const antes = p.produtor_id;
+      ler();
+      if (e.target.name === 'cliente_nome' && (antes || null) !== (p.produtor_id || null)) {
+        const pr = p.produtor_id && I().get('produtores', p.produtor_id);
+        p.fazenda_ids = []; if (pr && pr.telefone && !p.telefone) p.telefone = pr.telefone;
+        desenhar(); const i = $('[name=cliente_nome]', bg); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } return;
+      }
+      if (e.target.name === 'descricao') { // serviço conhecido: preenche unidade, cobrança e último preço
+        const r = e.target.closest('.pp-it'), k = +r.dataset.k, i = p.itens[k], m = MODELOS.find(x => norm(x.descricao) === norm(i.descricao)), u = precos.get(norm(i.descricao));
+        if ((m || u) && !n(i.valor_unit)) { Object.assign(i, { unidade: (u || m).unidade, cobranca: (u || m).cobranca }, u ? { valor_unit: u.valor_unit } : {}); if (i.unidade === 'ha' && p.area_ha && (!i.qtd || i.qtd === 1)) i.qtd = p.area_ha; $('[name=unidade]', r).value = i.unidade; $('[name=cobranca]', r).value = i.cobranca; $('[name=qtd]', r).value = i.qtd ?? ''; if (u) $('[name=valor_unit]', r).value = i.valor_unit; }
+      }
+      if (e.target.name === 'area_ha') { // serviços por ha acompanham a área
+        $$('.pp-it', bg).forEach((r, k) => { const i = p.itens[k]; if (i.unidade === 'ha' && p.area_ha && (!i.qtd || i.qtd === p._areaAnt || i.qtd === 1)) { i.qtd = p.area_ha; $('[name=qtd]', r).value = p.area_ha; } });
+        p._areaAnt = p.area_ha;
+      }
+      atualizaResumo();
+    });
+    bg.addEventListener('change', e => {
+      if (e.target.name === 'faz') { ler(); const ant = p.area_ha; p.area_ha = areaDasFaz(); for (const i of p.itens) if (i.unidade === 'ha' && (!i.qtd || i.qtd === ant || i.qtd === 1)) i.qtd = p.area_ha; desenhar(); }
+      else if (e.target.name === 'unidade') { ler(); const r = e.target.closest('.pp-it'), i = p.itens[+r.dataset.k]; if (i.unidade === 'ha' && p.area_ha && (!i.qtd || i.qtd === 1)) { i.qtd = p.area_ha; $('[name=qtd]', r).value = p.area_ha; } atualizaResumo(); }
+    });
+    bg.addEventListener('click', async e => {
+      if (e.target === bg || e.target.closest('[data-close]')) { bg.remove(); return; }
+      const b = e.target.closest('[data-ed]'); if (!b) return;
+      const a = b.dataset.ed;
+      if (!travada()) ler();
+      if (a === 'add') { p.itens.push({ descricao: '', qtd: 1, unidade: 'mês', valor_unit: null, cobranca: 'Mensal' }); desenhar(); const l = $$('.pp-it [name=descricao]', bg).pop(); if (l) l.focus(); return; }
+      if (a === 'rm') { p.itens.splice(+b.dataset.k, 1); if (!p.itens.length) p.itens.push({ descricao: '', qtd: 1, unidade: 'mês', valor_unit: null, cobranca: 'Mensal' }); desenhar(); return; }
+      if (a === 'mod') {
+        const m = MODELOS[+b.dataset.k], u = precos.get(norm(m.descricao));
+        const it = { descricao: m.descricao, unidade: (u || m).unidade, cobranca: (u || m).cobranca, qtd: m.unidade === 'ha' ? (p.area_ha || null) : (m.qtd || 1), valor_unit: u ? u.valor_unit : null };
+        const vazio = p.itens.findIndex(i => !i.descricao && !n(i.valor_unit));
+        if (vazio >= 0) p.itens[vazio] = it; else p.itens.push(it);
+        desenhar(); const r = $$('.pp-it', bg)[vazio >= 0 ? vazio : p.itens.length - 1]; if (r) { const v = $('[name=valor_unit]', r); if (!it.valor_unit) v.focus(); r.classList.add('pp-novo'); }
+        return;
+      }
+      if (a === 'del') { if (!confirm('Excluir esta proposta?')) return; await I().Store.remove('contas', rec.id).then(() => { I().toast('Proposta excluída.'); bg.remove(); }).catch(() => {}); return; }
+      if (a === 'contrato') { bg.remove(); if (window.Financeiro) window.Financeiro.abrir('contratos'); return; }
+      if (a === 'dup') { const c = Object.assign(JSON.parse(JSON.stringify(p)), { id: undefined, numero: undefined, status: 'Rascunho', data: hoje(), enviada_em: null, aceita_em: null, recusada_em: null, motivo: null, contrato_id: null }); delete c.id; delete c.numero; bg.remove(); editor(null, c); I().toast('Cópia criada. Ajuste e salve.'); return; }
+      // As demais ações salvam antes
+      const salvo = await salvar(); if (!salvo) return;
+      if (a === 'salvar') { bg.remove(); I().toast(novo ? 'Proposta ' + salvo.numero + ' salva. Gere o PDF ou envie pelo WhatsApp.' : 'Proposta salva.'); return; }
+      if (a === 'pdf') { await pdf(salvo); await marcarEnviada(salvo, 'pdf'); return; }
+      if (a === 'whats') { whats(salvo); return; }
+      if (a === 'recusar') { const mot = prompt('Motivo da recusa (opcional). Ex.: preço, já tem consultor, adiou para a próxima safra:', p.motivo || ''); if (mot === null) return; await I().Store.save('contas', Object.assign({}, salvo, { status: 'Recusada', recusada_em: hoje(), motivo: mot || null })); bg.remove(); I().toast('Proposta marcada como recusada.'); return; }
+      if (a === 'aceitar') { bg.remove(); aceitar(salvo); return; }
+    });
+    async function salvar() {
+      if (travada()) return I().get('contas', p.id) || p;
+      if (!p.cliente_nome || !p.cliente_nome.trim()) { I().toast('Escreva o nome do cliente.'); $('[name=cliente_nome]', bg)?.focus(); return null; }
+      const its = p.itens.filter(i => i.descricao || n(i.valor_unit));
+      if (!its.length) { I().toast('Inclua pelo menos um serviço.'); return null; }
+      if (its.some(i => !i.descricao)) { I().toast('Escreva o nome de cada serviço.'); return null; }
+      const o = Object.assign({}, rec || {}, p, { kind: 'proposta', id: p.id || I().newId(), itens: its, numero: p.numero || proxNumero(p.data), status: p.status || 'Rascunho' });
+      if (p.produtor_id) o.cliente_nome = (I().get('produtores', p.produtor_id) || {}).nome || p.cliente_nome;
+      delete o._areaAnt;
+      try { await I().Store.save('contas', o); } catch (er) { return null; }
+      Object.assign(p, { id: o.id, numero: o.numero }); rec = o;
+      return o;
+    }
+  }
+  async function marcarEnviada(p, como) {
+    const x = I().get('contas', p.id) || p;
+    if ((x.status || 'Rascunho') === 'Rascunho') {
+      await I().Store.save('contas', Object.assign({}, x, { status: 'Enviada', enviada_em: hoje(), enviada_por: como }));
+      I().toast(`Proposta ${x.numero} marcada como enviada.`);
+    }
+  }
+
+  // ---------- Aceite: vira contrato ----------
+  function aceitar(p) {
+    const t = totais(p), pr = cliente(p);
+    const ini = p.inicio && p.inicio >= hoje().slice(0, 8) + '01' ? p.inicio : hoje();
+    const bg = document.createElement('div'); bg.className = 'modal-bg';
+    bg.innerHTML = `<div class="modal pp-ac" role="dialog" aria-modal="true" aria-labelledby="pp-ac-t"><header><h2 id="pp-ac-t">Cliente aceitou a proposta ${esc(p.numero)}</h2><button class="x" data-close aria-label="Fechar">×</button></header>
+      <form novalidate>
+        <div class="full pp-ac-r"><span class="pp-ac-i">${svg(IC.ok)}</span><p><b>${esc(nomeCli(p))}</b><br>${t.mensal ? `${R$(t.mensal)} por mês durante ${t.prazo} meses` : 'Sem valor mensal'}${t.unica ? ` · ${R$(t.unica)} em valores únicos` : ''}</p></div>
+        ${!pr ? `<p class="full pp-ajuda">"${esc(p.cliente_nome)}" ainda não está em Produtores. O app vai cadastrar com o nome e o telefone da proposta.</p>` : ''}
+        ${t.mensal ? `<label class="field"><span>Início do contrato</span><input type="date" name="inicio" value="${esc(ini)}"></label>
+        <label class="field"><span>Dia do vencimento</span><input type="number" name="dia" min="1" max="31" value="${esc(p.dia || 10)}"></label>
+        <p class="full pp-ajuda">O contrato vai para Financeiro → Contratos e o app passa a criar sozinho a cobrança de cada mês em Contas a receber.</p>` : ''}
+        ${t.unica ? `<label class="field"><span>Vencimento dos valores únicos</span><input type="date" name="venc_unica" value="${esc(somaDias(hoje(), 15))}"></label>
+        <label class="field"><span>Parcelas</span><select name="parcelas">${[1, 2, 3, 4, 5, 6].map(k => `<option value="${k}">${k === 1 ? 'À vista' : k + 'x de ' + R$(t.unica / k)}</option>`).join('')}</select></label>` : ''}
+      </form>
+      <footer><div class="right"><button class="btn" data-close>Cancelar</button><button class="btn primary" data-ok>${t.mensal ? 'Criar contrato' : 'Lançar a receber'}</button></div></footer></div>`;
+    document.body.appendChild(bg);
+    bg.addEventListener('click', async e => {
+      if (e.target === bg || e.target.closest('[data-close]')) return bg.remove();
+      if (!e.target.closest('[data-ok]')) return;
+      const f = $('form', bg).elements, b = e.target.closest('[data-ok]'); b.disabled = true;
+      try {
+        let pid = p.produtor_id;
+        if (!pid || !I().get('produtores', pid)) { const np = { id: I().newId(), nome: p.cliente_nome.trim(), telefone: p.telefone || null, obs: 'Cadastrado pela proposta ' + p.numero }; await I().Store.save('produtores', np); pid = np.id; }
+        let ctrId = null;
+        if (t.mensal) {
+          const inicio = f.inicio.value || hoje(), dia = Math.min(31, Math.max(1, Math.round(n(f.dia.value) || 10)));
+          const k = { id: I().newId(), kind: 'contrato', produtor_id: pid, fazenda_id: (p.fazenda_ids || [])[0] || null, descricao: p.titulo || 'Honorários de consultoria', valor: Math.round(t.mensal * 100) / 100, dia, inicio, fim: somaDias(somaMeses(inicio, t.prazo), -1), forma: p.forma || null, obs: 'Gerado da proposta Nº ' + p.numero + (p.reajuste ? '. ' + p.reajuste : ''), status: 'Ativo', gerar_desde: inicio.slice(0, 7), proposta_id: p.id };
+          await I().Store.save('contas', k); ctrId = k.id;
+        }
+        if (t.unica) {
+          const pc = Math.max(1, n(f.parcelas.value) || 1), v0 = f.venc_unica.value || hoje(), parte = Math.round(t.unica / pc * 100) / 100;
+          for (let i = 0; i < pc; i++) await I().Store.save('contas', { id: I().newId(), tipo: 'Receber', categoria: 'Honorários de consultoria', descricao: (p.titulo || 'Serviços') + ' — proposta ' + p.numero + ' (valores únicos)', valor: i === pc - 1 ? Math.round((t.unica - parte * (pc - 1)) * 100) / 100 : parte, vencimento: somaMeses(v0, i), produtor_id: pid, fazenda_id: (p.fazenda_ids || [])[0] || null, forma: p.forma || null, parcela: pc > 1 ? (i + 1) + '/' + pc : null, proposta_id: p.id });
+        }
+        await I().Store.save('contas', Object.assign({}, I().get('contas', p.id) || p, { status: 'Aceita', aceita_em: hoje(), produtor_id: pid, contrato_id: ctrId }));
+        bg.remove();
+        I().toast(ctrId ? 'Pronto! Contrato criado em Financeiro → Contratos.' : 'Pronto! Valores lançados em Contas a receber.');
+      } catch (er) { console.warn(er); b.disabled = false; }
+    });
+  }
+
+  // ---------- WhatsApp ----------
+  function whats(p) {
+    const t = totais(p), soc = I().conf('sociedade') || {};
+    const L = [`Olá${nomeCli(p) ? ', ' + nomeCli(p).split(' ')[0] : ''}! Segue a nossa proposta Nº ${p.numero} — ${p.titulo || 'assistência técnica'}.`, ''];
+    for (const i of t.its) L.push(`• ${i.descricao}: ${R$(t.sub(i) * (1 - n(p.desconto) / 100))}${i.cobranca === 'Mensal' ? '/mês' : ''}`);
+    L.push('');
+    if (t.mensal) L.push(`Mensal: ${R$(t.mensal)} por ${t.prazo} meses`);
+    if (t.unica) L.push(`Valores únicos: ${R$(t.unica)}`);
+    L.push(`*Investimento total: ${R$(t.total)}*`, `Validade: até ${fd(validadeAte(p))}`, '', 'O PDF completo vai em seguida. Fico à disposição!', '— ' + [p.resp || soc.resp_tecnico, soc.nome || 'InovaAgro'].filter(Boolean).join(' · '));
+    const fone = (p.telefone || (cliente(p) || {}).telefone || '').replace(/\D/g, '').replace(/^0+/, '');
+    const a = document.createElement('a'); a.href = 'https://wa.me/' + (fone && fone.length <= 11 ? '55' + fone : fone) + '?text=' + encodeURIComponent(L.join('\n')); a.target = '_blank'; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+    marcarEnviada(p, 'whatsapp');
+  }
+
+  // ---------- PDF ----------
+  async function pdf(p) {
+    try { await I().loadLib('jspdf'); await I().loadLib('autotable'); } catch (e) { I().toast('Não foi possível carregar o gerador de PDF. Verifique a internet.'); return; }
+    const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    const VERDE = [79, 122, 58], VERDE2 = [135, 180, 75], CLARO = [241, 246, 236], TINTA = [32, 30, 30], CINZA = [110, 110, 104], LINHA = [226, 228, 220], W = 210, M = 16;
+    const SOC = I().conf('sociedade') || {}, t = totais(p), fz = fazendasDe(p), f = 1 - Math.min(100, Math.max(0, n(p.desconto))) / 100;
+    // Cabeçalho
+    doc.setFillColor(...VERDE); doc.rect(0, 0, W, 3, 'F');
+    const lg = I().imgDataUrl('.login-logo.logo-claro');
+    if (lg) doc.addImage(lg.url, 'PNG', M, 11, 42, 42 * lg.h / lg.w); else { doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(...VERDE); doc.text('InovaAgro', M, 20); }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...VERDE); doc.text('PROPOSTA COMERCIAL', W - M, 15, { align: 'right' });
+    doc.setFontSize(17); doc.setTextColor(...TINTA); doc.text('Nº ' + (p.numero || ''), W - M, 22.5, { align: 'right' });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...CINZA); doc.text(fd(p.data) + ' · válida até ' + fd(validadeAte(p)), W - M, 27.5, { align: 'right' });
+    let y = 40;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(19); doc.setTextColor(...TINTA);
+    const tl = doc.splitTextToSize(p.titulo || 'Proposta de prestação de serviços', W - 2 * M); doc.text(tl, M, y); y += tl.length * 7.5;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...CINZA); doc.text('Proposta de prestação de serviços técnicos', M, y - 1.5); y += 5;
+    // Para / De
+    const CW = (W - 2 * M - 6) / 2;
+    const cx = [['PARA', [nomeCli(p), fz.length ? [...new Set(fz.map(x => x.nome))].join(', ') : p.fazendas_txt, t.area ? ha(t.area) + ' ha atendidos' : '', p.telefone || (cliente(p) || {}).telefone].filter(Boolean)],
+      ['DE', [SOC.nome || 'InovaAgro Consultoria Agrícola', [SOC.cnpj && 'CNPJ ' + SOC.cnpj, SOC.cidade].filter(Boolean).join(' · '), [SOC.telefone, SOC.email].filter(Boolean).join(' · '), (p.resp || SOC.resp_tecnico) ? 'Resp. técnico: ' + (p.resp || SOC.resp_tecnico) + (SOC.crea ? ' · ' + SOC.crea : '') : ''].filter(Boolean)]];
+    const hBox = Math.max(...cx.map(([, l]) => l.reduce((a, s, i) => a + doc.splitTextToSize(s, CW - 10).length * (i ? 4.3 : 5), 0))) + 13;
+    cx.forEach(([rot, l], k) => {
+      const x = M + k * (CW + 6);
+      doc.setFillColor(...(k ? [248, 248, 246] : CLARO)); doc.roundedRect(x, y, CW, hBox, 2.5, 2.5, 'F');
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.setTextColor(...VERDE); doc.setCharSpace(0.5); doc.text(rot, x + 5, y + 6.5); doc.setCharSpace(0);
+      let yy = y + 12;
+      l.forEach((s, i) => { doc.setFont('helvetica', i ? 'normal' : 'bold'); doc.setFontSize(i ? 8.5 : 10.5); doc.setTextColor(...(i ? CINZA : TINTA)); const ln = doc.splitTextToSize(s, CW - 10); doc.text(ln, x + 5, yy); yy += ln.length * (i ? 4.3 : 5); });
+    });
+    y += hBox + 8;
+    const tit = s => { if (y > 262) { doc.addPage(); y = 20; } doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(...TINTA); doc.text(s, M, y); doc.setDrawColor(...VERDE2); doc.setLineWidth(0.6); doc.line(M, y + 2, M + 12, y + 2); y += 7.5; };
+    if (p.apresentacao) { tit('Apresentação'); doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...TINTA); const ln = doc.splitTextToSize(p.apresentacao, W - 2 * M); doc.setLineHeightFactor(1.45); doc.text(ln, M, y); doc.setLineHeightFactor(1.15); y += ln.length * 4.9 + 6; }
+    // Escopo
+    tit('Escopo e valores');
+    const un = i => (i.unidade || '').replace('unid.', 'unid.');
+    doc.autoTable({ startY: y, margin: { left: M, right: M }, head: [['Serviço', 'Qtd.', 'Valor unitário', 'Cobrança', 'Total']],
+      body: t.its.map(i => [i.descricao, dec(i.qtd, n(i.qtd) % 1 ? 1 : 0) + ' ' + un(i), R$(i.valor_unit) + ' / ' + un(i), i.cobranca === 'Mensal' ? 'Mensal' : 'Única vez', R$(t.sub(i) * f) + (i.cobranca === 'Mensal' ? ' /mês' : '')]),
+      theme: 'plain', headStyles: { fillColor: VERDE, textColor: 255, fontStyle: 'bold', fontSize: 8.5, cellPadding: { top: 2.6, bottom: 2.6, left: 3, right: 3 } },
+      styles: { fontSize: 8.8, textColor: TINTA, cellPadding: { top: 3, bottom: 3, left: 3, right: 3 }, lineColor: LINHA, lineWidth: { bottom: 0.2 } },
+      columnStyles: { 0: { cellWidth: 'auto' }, 1: { halign: 'right', cellWidth: 24 }, 2: { halign: 'right', cellWidth: 32 }, 3: { cellWidth: 22, textColor: CINZA }, 4: { halign: 'right', fontStyle: 'bold', cellWidth: 32 } } });
+    y = doc.lastAutoTable.finalY + 5;
+    // Caixa do investimento
+    const linhas = [t.mensal && ['Valor mensal', R$(t.mensal) + ' × ' + t.prazo + ' meses'], t.unica && ['Valores únicos', R$(t.unica)], t.descV > 0.004 && ['Desconto aplicado (' + dec(n(p.desconto), n(p.desconto) % 1 ? 1 : 0) + '%)', '- ' + R$(t.descV)]].filter(Boolean);
+    const hI = 21 + linhas.length * 5.5;
+    if (y + hI > 280) { doc.addPage(); y = 20; }
+    const xI = W - M - 92;
+    doc.setFillColor(...CLARO); doc.roundedRect(xI, y, 92, hI, 2.5, 2.5, 'F'); doc.setFillColor(...VERDE); doc.rect(xI, y, 1.4, hI, 'F');
+    let yi = y + 7;
+    doc.setFontSize(8.8);
+    for (const [a, b] of linhas) { doc.setFont('helvetica', 'normal'); doc.setTextColor(...CINZA); doc.text(a, xI + 6, yi); doc.setTextColor(...TINTA); doc.text(b, W - M - 5, yi, { align: 'right' }); yi += 5.5; }
+    doc.setDrawColor(...LINHA); doc.setLineWidth(0.3); doc.line(xI + 6, yi - 2, W - M - 5, yi - 2);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...VERDE); doc.text('INVESTIMENTO TOTAL', xI + 6, yi + 4); doc.setFontSize(15); doc.setTextColor(...TINTA); doc.text(R$(t.total), W - M - 5, yi + 5, { align: 'right' });
+    if (t.haMes) { doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...CINZA); doc.text('equivale a ' + R$(t.haMes) + ' por hectare ao mês', W - M - 5, yi + 10, { align: 'right' }); }
+    // O que está incluído (à esquerda da caixa)
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...TINTA); doc.text('Como funciona', M, y + 5);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...CINZA);
+    const como = [t.mensal ? 'Cobrança mensal' + (p.dia ? ', todo dia ' + p.dia : '') + (p.forma ? ', por ' + p.forma.toLowerCase() : '') + '.' : null, t.unica ? 'Valores únicos cobrados na execução do serviço.' : null, 'Relatórios e recomendações enviados pelo aplicativo INOVAAGRO.'].filter(Boolean);
+    let yc = y + 10.5; for (const s of como) { const ln = doc.splitTextToSize(s, xI - M - 10); doc.setFillColor(...VERDE2); doc.circle(M + 1.2, yc - 1.1, 0.8, 'F'); doc.text(ln, M + 4, yc); yc += ln.length * 4.2 + 1.2; }
+    y = Math.max(y + hI, yc) + 7;
+    // Condições (com as assinaturas): se não couberem juntas, vão inteiras para a página seguinte
+    if (y + 52 + (p.obs ? doc.splitTextToSize(p.obs, W - 2 * M - 32).length * 4 : 0) > 282) { doc.addPage(); y = 22; }
+    tit('Condições');
+    const cond = [['Vigência', t.mensal ? t.prazo + ' meses' + (p.inicio ? ', a partir de ' + fd(p.inicio) : '') : 'Conforme execução dos serviços'], ['Pagamento', [p.forma, t.mensal && p.dia ? 'vencimento todo dia ' + p.dia : ''].filter(Boolean).join(', ') || '—'], p.reajuste && ['Reajuste', p.reajuste], ['Validade', 'Esta proposta vale até ' + fd(validadeAte(p))], p.obs && ['Observações', p.obs]].filter(Boolean);
+    doc.autoTable({ startY: y, margin: { left: M, right: M }, body: cond, theme: 'plain', styles: { fontSize: 9, textColor: TINTA, cellPadding: { top: 1.3, bottom: 1.3, left: 0, right: 2 } }, columnStyles: { 0: { fontStyle: 'bold', cellWidth: 30, textColor: CINZA } } });
+    y = doc.lastAutoTable.finalY + 17;
+    // Assinaturas
+    if (y > 272) { doc.addPage(); y = 40; }
+    const SW = (W - 2 * M - 20) / 2;
+    doc.setDrawColor(150); doc.setLineWidth(0.3); doc.line(M, y, M + SW, y); doc.line(M + SW + 20, y, W - M, y);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8.8); doc.setTextColor(...TINTA);
+    doc.text(p.resp || SOC.resp_tecnico || 'Responsável técnico', M, y + 4.5); doc.text(nomeCli(p), M + SW + 20, y + 4.5);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.8); doc.setTextColor(...CINZA);
+    doc.text([SOC.crea, SOC.nome || 'InovaAgro'].filter(Boolean).join(' · '), M, y + 8.5); doc.text('De acordo em ____/____/________', M + SW + 20, y + 8.5);
+    // Rodapé
+    const np = doc.getNumberOfPages();
+    for (let i = 1; i <= np; i++) { doc.setPage(i); doc.setDrawColor(...LINHA); doc.setLineWidth(0.3); doc.line(M, 285, W - M, 285); doc.setFontSize(7); doc.setTextColor(150); doc.text([SOC.nome || 'InovaAgro Consultoria Agrícola', SOC.site, SOC.telefone].filter(Boolean).join(' · '), M, 289.5); doc.text('Proposta ' + (p.numero || '') + ' · ' + i + '/' + np, W - M, 289.5, { align: 'right' }); }
+    doc.save(('proposta-' + (p.numero || '') + '-' + nomeCli(p)).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '-').replace(/-+/g, '-').toLowerCase() + '.pdf');
+  }
+
+  // ---------- Avisos (Notificações): validade acabando ----------
+  function avisos() {
+    if (!window.INOVA || !S().data.contas || !souAdmin()) return [];
+    const out = [];
+    for (const p of props()) {
+      if ((p.status || 'Rascunho') !== 'Enviada') continue;
+      const ate = validadeAte(p), dias = Math.round((new Date(ate + 'T12:00:00') - new Date(hoje() + 'T12:00:00')) / 864e5);
+      if (dias <= 3 && dias >= -7) out.push({ id: 'prop-' + p.id + '-' + (dias < 0 ? 'v' : dias), tipo: 'atividades', data: hoje(), cor: dias < 0 ? '#d03b3b' : '#ec835a', t: dias < 0 ? `Proposta ${p.numero} venceu sem resposta: ${nomeCli(p)}` : `Proposta ${p.numero} vence ${dias === 0 ? 'hoje' : dias === 1 ? 'amanhã' : 'em ' + dias + ' dias'}: ${nomeCli(p)}`, d: 'Ligue para o cliente ou renove a validade · ' + R$(totais(p).total), go: 'prop:' + p.id });
+    }
+    return out;
+  }
+  function abrir(id) {
+    const p = id && I().get('contas', id);
+    if (location.hash === '#campo') { celular(); if (p) setTimeout(() => editor(p), 50); return; }
+    if (location.hash !== '#propostas') location.hash = 'propostas'; else render();
+    if (p) setTimeout(() => editor(p), 80);
+  }
+
+  // ---------- No celular (modo campo): mesma tela em tela cheia ----------
+  let cel = null, celPai = null;
+  function celular() {
+    view(); const sec = root; if (!sec) return;
+    if (!cel) { cel = document.createElement('div'); cel.className = 'fin-cel pp-cel'; document.body.appendChild(cel); cel.addEventListener('click', e => { if (e.target.closest('[data-pp-fechar]')) fecharCelular(); }); }
+    cel.innerHTML = `<header class="fin-cel-h"><button class="icon-btn" data-pp-fechar aria-label="Voltar">${svg(IC.voltar)}</button><h1>Propostas</h1><span></span></header>`;
+    celPai = sec.parentNode; cel.appendChild(sec); sec.hidden = false; cel.hidden = false;
+    document.body.classList.add('fin-cel-on'); render();
+  }
+  function fecharCelular() {
+    if (root && celPai) { root.hidden = true; celPai.appendChild(root); }
+    if (cel) cel.hidden = true; document.body.classList.remove('fin-cel-on');
+  }
+
+  if (window.INOVA) {
+    I().VIEWS.propostas = view;
+    document.addEventListener('inova:dados', () => { if (ativo() && !document.querySelector('.pp-bg')) render(); });
+  }
+  return { view, avisos, abrir, celular, fecharCelular, pdf, totais, situacao };
 })();
 
 /* INOVAAGRO — Produtividade da cana: TCH (t de cana/ha) e ATR (kg de açúcar/t) por talhão, safra a safra.
@@ -12213,7 +12903,7 @@ window.Acab = (function () {
     // contas (só administrador)
     let contas = null;
     if (I().ehAdmin()) {
-      const cs = (S.data.contas || []).filter(c => c.kind !== 'contrato' && !c.pago_em && c.vencimento);
+      const cs = (S.data.contas || []).filter(c => c.kind !== 'contrato' && c.kind !== 'proposta' && !c.pago_em && c.vencimento);
       const venc = cs.filter(c => c.vencimento < hoje), hj = cs.filter(c => c.vencimento === hoje), sem = cs.filter(c => c.vencimento > hoje && c.vencimento <= addDias(hoje, 7));
       const soma = (l, t) => l.filter(c => !t || c.tipo === t).reduce((a, c) => a + (Number(c.valor) || 0), 0);
       contas = { venc, hj, sem, recV: soma(venc, 'Receber'), pagV: soma(venc, 'Pagar'), recH: soma([...hj, ...sem], 'Receber'), pagH: soma([...hj, ...sem], 'Pagar') };

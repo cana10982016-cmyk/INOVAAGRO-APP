@@ -21,6 +21,14 @@ Para ativar, rode uma vez `supabase/02_atualizacao.sql` no editor SQL do Supabas
 - Funciona sem internet: lançamentos entram na fila e as fotos ficam no aparelho até enviar.
 - Para ativar no banco, rode uma vez `supabase/04_financeiro.sql` no editor SQL do Supabase. Técnico vê e lança só as próprias despesas; administrador vê tudo e aprova. Comprovantes ficam numa área privada.
 
+## Orçamentos e propostas
+- Menu **Financeiro → Orçamentos e propostas** (no celular: menu do modo campo). Código em `src/propostas.js` e `src/propostas.css`. Só o administrador vê.
+- Proposta com cliente (cadastrado ou novo), fazendas e área, serviços por ha, mês, visita ou valor único (com modelos prontos de consultoria em cana e o último preço usado), prazo, pagamento, desconto, validade e reajuste.
+- Gera PDF com a marca, o responsável técnico (Administração → Sociedade) e espaço para o "de acordo" do cliente; envia resumo pelo WhatsApp.
+- Situação: Rascunho, Enviada, Aceita, Recusada (com motivo) e Vencida. Aviso nas Notificações quando a validade de uma enviada está acabando.
+- "Cliente aceitou" cria o contrato (Financeiro → Contratos, cobranças mensais automáticas) e lança os valores únicos em Contas a receber; cliente novo entra em Produtores.
+- Fica na tabela `contas` (marcada `kind: 'proposta'`), então não precisa de SQL novo.
+
 ## Melhorias da cana (produtividade, recomendação, mapas offline, backup, relatórios)
 - **Produtividade da cana** (`src/produtividade.js`, menu Análise): lança TCH e ATR por talhão em cada safra (gravados no plantio: `produtividade` = TCH, `atr`, `corte`, `data_colheita`), calcula TAH e produção e compara as safras.
 - **Histórico do talhão** (`src/linha_tempo.js`): linha do tempo de cada safra com visitas e pragas, aplicações, chuva por mês, colheita e TCH/ATR. No celular, botão Histórico no cartão do talhão.
