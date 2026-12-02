@@ -699,7 +699,7 @@
     S.nomesTal = (() => { try { return localStorage.getItem('inovaagro.nomesTal') !== '0'; } catch (e) { return true; } })();
     map.on('zoomend', syncFazMarkers);
     map.on('moveend', syncLabels);
-    map.on('click', () => { if (S.sel.talhao) { S.sel.talhao = null; drawSheet(); styleAll(); renderTree(); } });
+    map.on('click', () => { if (window.Contorno && Contorno.ativo) return; if (S.sel.talhao) { S.sel.talhao = null; drawSheet(); styleAll(); renderTree(); } });
     $('#color-by').value = S.colorBy;
     $('#tg-pontos').addEventListener('change', e => { if (e.target.checked) layerPts.addTo(map); else map.removeLayer(layerPts); });
     $('#tg-nomes').checked = S.nomesTal;
@@ -716,9 +716,9 @@
   function drawLayers() {
     layerTal.clearLayers(); layerFaz.clearLayers(); layersById.clear();
     for (const t of S.data.talhoes) {
-      if (!t.geometry) continue;
+      if (!t.geometry || (window.Contorno && Contorno.editando(t.id))) continue;
       const lyr = L.geoJSON(t.geometry, { style: () => styleFor(t) });
-      lyr.on('click', e => { L.DomEvent.stopPropagation(e); selectTalhao(t.id, false); });
+      lyr.on('click', e => { if (window.Contorno && Contorno.ativo) return; L.DomEvent.stopPropagation(e); selectTalhao(t.id, false); });
       lyr.bindTooltip(() => `<b>${esc(nomeTal(t))}</b> · ${fmtHa(t.area_ha)} ha<br><span style="font-weight:400">${esc(grupoTal(t)[0])}</span>`, { sticky: true, className: 'lbl' });
       lyr.addTo(layerTal); layersById.set(key(t.id), lyr);
     }
@@ -887,7 +887,7 @@
         <dt>Cultura atual</dt><dd>${saf[0] ? esc(saf[0].cultura + (saf[0].variedade ? ' · ' + saf[0].variedade : '') + ' · ' + saf[0].safra) : '<span class="muted">Sem plantio cadastrado</span>'}</dd>
         <dt>Condição</dt><dd>${cond ? `<i class="dot" style="background:${COND[cond] || OUTROS}"></i> ${esc(cond)}` : '<span class="muted">Sem monitoramento</span>'}</dd>
         ${t.obs ? `<dt>Obs.</dt><dd>${esc(t.obs)}</dd>` : ''}<dt>Código SIMA</dt><dd class="num muted">${/^\d+$/.test(key(t.id)) ? esc(t.id) : '—'}</dd></dl>
-        <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" data-act="hist">Histórico do talhão</button><button class="btn small" data-act="ndvi">NDVI</button><button class="btn small so-edita" data-act="edit-tal">Editar talhão</button></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" data-act="hist">Histórico do talhão</button><button class="btn small" data-act="ndvi">NDVI</button><button class="btn small so-edita" data-act="edit-tal">Editar talhão</button><button class="btn small so-edita" data-act="contorno">${t.geometry ? 'Editar contorno' : 'Desenhar contorno'}</button>${t.geometry ? '<button class="btn small" data-act="kml">Baixar KML</button>' : ''}</div>
         ${window.Vigor && window.Vigor.info(t).v ? `<section class="mini"><div class="sec-title">Vigor por satélite <button class="btn small" data-act="ndvi">Ver imagens</button></div>${window.Vigor.blocoTalhao(t)}</section>` : ''}
         <section class="mini"><div class="sec-title">Safras <button class="btn small so-edita" data-act="new-saf">+ Plantio</button></div>
           ${saf.length ? saf.map(s => `<div class="it" data-edit="safras:${esc(s.id)}"><div class="top"><b>${esc(s.cultura)}</b><span class="muted">${esc(s.safra)}</span></div><span class="muted">${esc(s.variedade || '')}${s.data_plantio ? ' · plantio ' + fmtDate(s.data_plantio) : ''}${s.produtividade ? ' · ' + esc(s.produtividade) : ''}</span></div>`).join('') : '<p class="empty">Nenhum plantio cadastrado.</p>'}</section>
@@ -1638,7 +1638,7 @@
     bg.innerHTML = `<div class="modal ${(kind === 'monitoramentos' && rec.pontos) || kind === 'controles' || kind === 'ordens' || kind === 'silobolsas' ? 'wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="mtitle"><header><h2 id="mtitle">${kind === 'controles' && rec.tipo === COT ? (isNew ? 'Nova liberação de Cotesia' : 'Liberação de Cotesia') : `${isNew ? (NOVA[kind] ? 'Nova ' : 'Novo ') : podeEditar() ? 'Editar ' : ''}${esc(NOME[kind])}`}</h2><button class="x" data-close aria-label="Fechar">×</button></header>
       <form novalidate>${fields.map(f => fieldHtml(f, f.t === 'talhoes' ? (f.porFaz ? talChecksFazs(fazIdsOrdem(rec), rec.talhao_ids) : talChecks(rec.fazenda_id, rec.talhao_ids)) : f.t === 'fazendas' ? fazIdsOrdem(rec) : rec[f.k])).join('')}</form>
       ${detalhes(kind, rec)}
-      <footer>${isNew ? '' : '<button class="btn danger" data-del>Excluir</button>'}${kind === 'ordens' && !isNew ? `<button class="btn" data-receita>${icon('pdf')} Receita PDF</button>` : ''}${kind === 'ordens' ? `<button class="btn" data-wa-ordem>${icon('whats')} WhatsApp</button>` : ''}${kind === 'monitoramentos' && !isNew ? `<button class="btn" data-visita-pdf>${icon('pdf')} Relatório PDF</button><button class="btn" data-wa-visita>${icon('whats')} WhatsApp</button>${podeEditar() || rec.ordem_id ? `<button class="btn" data-mon-ordem>${icon('sugestao')} ${rec.ordem_id && get('ordens', rec.ordem_id) ? 'Ver ordem gerada' : rec.recomendacao && (rec.recomendacao.produtos || []).length ? 'Gerar ordem da recomendação' : 'Criar ordem'}</button>` : ''}` : ''}<div class="right"><button class="btn" data-close>${podeEditar() ? 'Cancelar' : 'Fechar'}</button><button class="btn primary" data-save>Salvar</button></div></footer></div>`;
+      <footer>${isNew ? '' : '<button class="btn danger" data-del>Excluir</button>'}${kind === 'talhoes' && !isNew ? `${podeEditar() ? `<button class="btn" data-contorno>${rec.geometry ? 'Editar contorno no mapa' : 'Desenhar contorno no mapa'}</button>` : ''}${rec.geometry ? '<button class="btn" data-kml-baixar>Baixar KML</button>' : ''}` : ''}${kind === 'ordens' && !isNew ? `<button class="btn" data-receita>${icon('pdf')} Receita PDF</button>` : ''}${kind === 'ordens' ? `<button class="btn" data-wa-ordem>${icon('whats')} WhatsApp</button>` : ''}${kind === 'monitoramentos' && !isNew ? `<button class="btn" data-visita-pdf>${icon('pdf')} Relatório PDF</button><button class="btn" data-wa-visita>${icon('whats')} WhatsApp</button>${podeEditar() || rec.ordem_id ? `<button class="btn" data-mon-ordem>${icon('sugestao')} ${rec.ordem_id && get('ordens', rec.ordem_id) ? 'Ver ordem gerada' : rec.recomendacao && (rec.recomendacao.produtos || []).length ? 'Gerar ordem da recomendação' : 'Criar ordem'}</button>` : ''}` : ''}<div class="right"><button class="btn" data-close>${podeEditar() ? 'Cancelar' : 'Fechar'}</button><button class="btn primary" data-save>Salvar</button></div></footer></div>`;
     document.body.appendChild(bg);
     const form = $('form', bg);
     const fz = $('#fld-fazenda_id', bg) || $('#fld-fazenda_ids', bg), chk = $('#fld-talhao_ids', bg);
@@ -1680,6 +1680,8 @@
       if (e.target.closest('[data-wa-ordem]')) { const o = Object.assign({}, rec, { titulo: form.elements.titulo?.value || rec.titulo, data_prevista: form.elements.data_prevista?.value || rec.data_prevista }, ordemDaTela(form)); if (podeEditar()) o.produtos = lerProdutos(bg, rec.produtos); abrirWhats(textoOrdem(o), prodDaFaz(fazIdsOrdem(o)[0])?.telefone); return; }
       if (e.target.closest('[data-wa-visita]')) { const t = get('talhoes', rec.talhao_id); abrirWhats(textoVisita(rec), t && prodDaFaz(t.fazenda_id)?.telefone); return; }
       if (e.target.closest('[data-visita-pdf]')) { visitaPDF(rec); return; }
+      if (e.target.closest('[data-contorno]')) { close(); editarContorno(get('talhoes', rec.id)); return; }
+      if (e.target.closest('[data-kml-baixar]')) { if (window.Contorno) Contorno.baixarKml(get('talhoes', rec.id)); return; }
       if (e.target.closest('[data-mon-ordem]')) { ordemDaVisita(rec); return; }
       if (e.target.closest('[data-abrir-visita]')) { const mv = get('monitoramentos', e.target.closest('[data-abrir-visita]').dataset.abrirVisita); if (mv) { close(); openForm('monitoramentos', mv); } return; }
       if (e.target.closest('[data-sug-abrir]')) { abrirSugestao(bg); return; }
@@ -3135,6 +3137,18 @@
     for (const c of out) { const rings = c.geometry.type === 'Polygon' ? [c.geometry.coordinates[0]] : c.geometry.coordinates.map(p => p[0]); c.area = Math.round(rings.reduce((a, r) => a + areaGeo(r), 0) * 100) / 100; }
     return out;
   }
+  // Editar o contorno de um talhão já cadastrado (src/contorno.js): abre o mapa já no talhão
+  function editarContorno(t) {
+    if (!t || !window.Contorno) return;
+    if (!podeEditar()) { toast('Seu acesso é só de consulta.'); return; }
+    const ir = () => {
+      S.sel = { produtor: t._prod, fazenda: t.fazenda_id, talhao: t.id }; drawSheet(); renderTree();
+      if (!t.geometry) { const b = boundsOf(S.talPorFaz.get(key(t.fazenda_id)) || []); if (b) map.fitBounds(b, { padding: [40, 40], maxZoom: 17 }); }
+      Contorno.editar(map, t, { aoSair: () => { drawLayers(); styleAll(); drawSheet(); } });
+      drawLayers(); styleAll();
+    };
+    if (location.hash !== '#mapa') { location.hash = 'mapa'; setTimeout(ir, 250); } else ir();
+  }
   function importarContornos() {
     if (!podeEditar()) { toast('Seu acesso é só de consulta.'); return; }
     const bg = document.createElement('div'); bg.className = 'modal-bg';
@@ -3276,6 +3290,8 @@
         case 'ndvi': SAT.faz = key(t.fazenda_id); SAT.tal = key(t.id); location.hash = 'satelite'; break;
         case 'close': S.sel.talhao = null; drawSheet(); styleAll(); renderTree(); break;
         case 'edit-tal': openForm('talhoes', t); break;
+        case 'contorno': editarContorno(t); break;
+        case 'kml': if (window.Contorno) Contorno.baixarKml(t); break;
         case 'new-saf': openForm('safras', null, { talhao_id: t.id }); break;
         case 'new-mon': openForm('monitoramentos', null, { talhao_id: t.id, data: today() }); break;
         case 'new-ord': openForm('ordens', null, { fazenda_id: t.fazenda_id, talhao_ids: [t.id], status: 'Planejada', data_prevista: today() }); break;
@@ -3386,5 +3402,5 @@
   // Nome do pluviômetro de uma chuva, mesmo depois de excluído
   const nomePluv = c => { const r = get('pluviometros', c.pluviometro_id); return r ? (r.nome || key(r.id)) : c.pluviometro_nome ? c.pluviometro_nome + ' (excluído)' : '—'; };
   // Ponte para o modo campo (src/campo.js)
-  window.INOVA = { satTalhao: id => { const t = get('talhoes', id); if (!t) return; SAT.faz = key(t.fazenda_id); SAT.tal = key(t.id); if (location.hash === '#satelite') viewSatelite(); else location.hash = 'satelite'; }, updateBadges, climaFaz: id => { CL.faz = key(id); const v = $('#v-clima'); if (v && v.dataset.ready && !v.hidden) viewClima(); }, selectTalhao, selectFazenda, selectProdutor, previsao, atrasada, notificacoes, nomeDe, loadLib, imgDataUrl, custosOrdem, dataCusto, safraPorData, sugerirProdutos, insPorNome, conf, exportar, semaforo, fmtR, fmtHa0, diasDesde, num, safrasLista, ordemDaVisita, ehAdmin: () => S.papel === 'admin' || Store.mode !== 'supabase', COT, excluirPluv, nomePluv, S, VIEWS, KINDS, FIELDS, NOME, ORD_TIPOS, Store, SB, Sync, Off, get, key, rebuild, refresh, route, openForm, toast, esc, fazIdsOrdem, fazNomesOrdem, ordNaFaz, fmtHa, fmtInt, fmtDate, today, newId, nomeTal, culturaAtual, sincronizar, podeEditar, PAPEIS, icon, centroFaz, sair: () => sair() };
+  window.INOVA = { lerContornos, satTalhao: id => { const t = get('talhoes', id); if (!t) return; SAT.faz = key(t.fazenda_id); SAT.tal = key(t.id); if (location.hash === '#satelite') viewSatelite(); else location.hash = 'satelite'; }, updateBadges, climaFaz: id => { CL.faz = key(id); const v = $('#v-clima'); if (v && v.dataset.ready && !v.hidden) viewClima(); }, selectTalhao, selectFazenda, selectProdutor, previsao, atrasada, notificacoes, nomeDe, loadLib, imgDataUrl, custosOrdem, dataCusto, safraPorData, sugerirProdutos, insPorNome, conf, exportar, semaforo, fmtR, fmtHa0, diasDesde, num, safrasLista, ordemDaVisita, ehAdmin: () => S.papel === 'admin' || Store.mode !== 'supabase', COT, excluirPluv, nomePluv, S, VIEWS, KINDS, FIELDS, NOME, ORD_TIPOS, Store, SB, Sync, Off, get, key, rebuild, refresh, route, openForm, toast, esc, fazIdsOrdem, fazNomesOrdem, ordNaFaz, fmtHa, fmtInt, fmtDate, today, newId, nomeTal, culturaAtual, sincronizar, podeEditar, PAPEIS, icon, centroFaz, sair: () => sair() };
 })();

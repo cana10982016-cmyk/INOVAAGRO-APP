@@ -50,6 +50,7 @@ window.Campo = (function () {
     navegar: '<path d="M12 3 5 21l7-4 7 4z"/>',
     chuva: '<path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
     inicio: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',
+    contorno: '<path d="M5 8l6-4 8 4-1 10-9 2-5-6z"/><circle cx="5" cy="8" r="1.6" fill="currentColor"/><circle cx="19" cy="8" r="1.6" fill="currentColor"/><circle cx="9" cy="20" r="1.6" fill="currentColor"/>',
     historico: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/>',
     sino: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     feed: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>',
@@ -100,6 +101,7 @@ window.Campo = (function () {
     ['Fertilização', [['Ordem de fertilização', 'adubo', t => ordem(t, 'Fertilização')]]],
     ['Controle biológico', [['Liberação de Cotesia', 'cotesia', t => cotesiaNova(t)]]],
     ['Clima', [['Registrar chuva', 'pluv', () => chuva()], ['Pluviômetros', 'pluv', () => pluvLista()]]],
+    ['Talhão', [['Editar contorno do talhão', 'contorno', t => contorno(t)]]],
   ];
 
   // ---------- Utilidades ----------
@@ -207,7 +209,7 @@ window.Campo = (function () {
     lyRota = L.layerGroup().addTo(map);
     setBase(pref.base);
     map.on('zoomend moveend', rotulos);
-    map.on('click', e => { const t = talhaoEm(e.latlng); if (t) selecionar(t, false); else { selTal = null; desenharCard(); estilos(); } });
+    map.on('click', e => { if (window.Contorno && Contorno.ativo) return; const t = talhaoEm(e.latlng); if (t) selecionar(t, false); else { selTal = null; desenharCard(); estilos(); } });
     desenhar();
     const f = fazAtual();
     if (f) enquadrarFaz(f); else enquadrarTudo();
@@ -265,7 +267,7 @@ window.Campo = (function () {
     // Reaproveita os contornos que não mudaram (antes o mapa inteiro era refeito a cada sincronização).
     const vivos = new Set();
     for (const t of I().S.data.talhoes) {
-      if (!t.geometry) continue;
+      if (!t.geometry || (window.Contorno && Contorno.editando(t.id))) continue;
       const k = String(t.id); vivos.add(k);
       const v = camadaTal.get(k);
       const sg = assinatura(t.geometry);
@@ -608,6 +610,17 @@ window.Campo = (function () {
     picker(tt => { fecharSheet(); cb(tt); }, titulo || 'Escolha o talhão');
   }
   const exigeEditar = () => { if (!I().podeEditar()) { I().toast('Seu acesso é só de consulta.'); return false; } return true; };
+  // Editar o contorno do talhão no mapa (src/contorno.js)
+  function contorno(t) {
+    if (!t || !window.Contorno) return;
+    fecharSheet(); fecharMenu(); fecharTelas(); abrirPane('inicio');
+    setTimeout(() => {
+      selTal = t.id; estilos(); topo();
+      root.classList.add('cp-editando');
+      Contorno.editar(map, t, { celular: true, aoSair: () => { root.classList.remove('cp-editando'); desenhar(); } });
+      desenhar();
+    }, 60);
+  }
   function ordem(t, tipo) {
     I().openForm('ordens', null, { tipo, titulo: tipo + ' · ' + t.nome, status: 'Planejada', fazenda_id: t.fazenda_id, talhao_ids: [t.id], data_prevista: I().today(), responsavel: email(), criado_por: email(), criado_em: new Date().toISOString() });
   }

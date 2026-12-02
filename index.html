@@ -3115,6 +3115,65 @@ button.tp-al:hover { border-color: color-mix(in srgb, currentColor 30%, var(--li
 .ma-fz-dica { font-style: normal; font-size: 11.5px; color: var(--subtle); padding: 0 2px; }
 .ma-fz .ma-vazio { display: grid; min-height: 120px; border: 1px dashed var(--line); border-radius: 8px; }
 
+/* Editar contorno do talhão (src/contorno.js) */
+.ct-pt { background: none; border: 0; }
+.ct-pt i { position: absolute; inset: 0; margin: auto; border-radius: 50%; box-sizing: border-box; }
+.ct-pt.v i { width: 12px; height: 12px; background: #fff; border: 2.5px solid #4f7a3a; box-shadow: 0 1px 3px rgba(0,0,0,.45); transition: transform .12s; }
+.ct-pt.v:hover i { transform: scale(1.25); }
+.ct-pt.v.sel i { width: 16px; height: 16px; background: #b1d243; border-color: #fff; box-shadow: 0 0 0 3px rgba(177,210,67,.45), 0 1px 4px rgba(0,0,0,.5); }
+.ct-pt.m i { width: 10px; height: 10px; background: rgba(255,255,255,.55); border: 1.5px solid rgba(255,255,255,.95); box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.ct-pt.m i::before, .ct-pt.m i::after { content: ""; position: absolute; left: 50%; top: 50%; background: #2f4a22; transform: translate(-50%, -50%); }
+.ct-pt.m i::before { width: 6px; height: 1.5px; } .ct-pt.m i::after { width: 1.5px; height: 6px; }
+.ct-pt.m:hover i { background: #fff; transform: scale(1.2); }
+.ct-on .leaflet-ctPts-pane .leaflet-marker-draggable { cursor: grab; }
+.ct-on, .ct-on .leaflet-grab { cursor: crosshair; }
+body.ct-editando #map-panel, body.ct-editando .map-tools, body.ct-editando #sheet { display: none !important; }
+body.ct-editando .leaflet-container { user-select: none; -webkit-user-select: none; }
+
+.ct-bar { position: absolute; z-index: 1000; top: 12px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); background: var(--surface); color: var(--fg);
+  border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-2), 0 0 0 1px rgba(0,0,0,.02); padding: 12px 14px; display: grid; gap: 10px; font-size: 13px; cursor: default;
+  animation: ct-in .18s ease-out; }
+@keyframes ct-in { from { opacity: 0; transform: translate(-50%, -6px); } }
+@media (prefers-reduced-motion: reduce) { .ct-bar { animation: none; } }
+.ct-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.ct-t { display: grid; gap: 1px; min-width: 0; }
+.ct-t b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-eb { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--brand); }
+.ct-area { display: grid; justify-items: end; gap: 1px; text-align: right; white-space: nowrap; }
+.ct-area b { font-size: 15px; font-weight: 600; }
+.ct-area small { color: var(--muted); font-size: 11.5px; }
+.ct-area .mais, .ct-area .menos { font-size: 11.5px; font-weight: 600; padding: 0 6px; border-radius: 99px; }
+.ct-area .mais { color: #3f6b1f; background: #eef5e3; } .ct-area .menos { color: #9a4a12; background: #fbefe4; }
+.ct-dica { margin: 0; color: var(--muted); line-height: 1.4; }
+.ct-b { display: flex; flex-wrap: wrap; gap: 6px; }
+.ct-b .btn svg, .ct-f .btn svg { width: 15px; height: 15px; flex: none; }
+.ct-b .btn:disabled, .ct-f .btn:disabled { opacity: .45; cursor: default; }
+.ct-chk { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--surface-2); cursor: pointer; }
+.ct-chk[hidden] { display: none; }
+.ct-chk input { width: 16px; height: 16px; accent-color: var(--brand); margin: 0; flex: none; }
+.ct-f { display: flex; justify-content: flex-end; gap: 6px; border-top: 1px solid var(--line-2); padding-top: 10px; }
+.ct-lista { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.ct-lista[hidden] { display: none; }
+.ct-lh { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: var(--surface-2); }
+.ct-x { border: 0; background: none; font-size: 18px; line-height: 1; color: var(--muted); cursor: pointer; padding: 0 4px; }
+.ct-li { max-height: 190px; overflow: auto; }
+.ct-li button { display: flex; width: 100%; justify-content: space-between; gap: 10px; padding: 9px 10px; border: 0; border-top: 1px solid var(--line-2); background: var(--surface); color: var(--fg); text-align: left; cursor: pointer; font: inherit; }
+.ct-li button:hover { background: var(--accent-soft); }
+.ct-li em { font-style: normal; font-size: 11px; font-weight: 600; color: var(--brand); margin-left: 6px; }
+:root[data-theme="dark"] .ct-area .mais { color: #c4e08a; background: #263319; } :root[data-theme="dark"] .ct-area .menos { color: #f0b98c; background: #3a2618; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ct-area .mais { color: #c4e08a; background: #263319; } :root:not([data-theme="light"]) .ct-area .menos { color: #f0b98c; background: #3a2618; } }
+
+/* Celular: painel embaixo, botões grandes para o dedo */
+.ct-bar.cel { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); width: calc(100% - 16px); padding: 12px; gap: 9px; border-radius: 16px; }
+.ct-bar.cel .ct-so-pc { display: none; }
+.ct-bar.cel .ct-b { display: grid; grid-template-columns: repeat(3, 1fr); }
+.ct-bar.cel .ct-b .btn { padding: 0 6px; font-size: 13px; flex-direction: column; gap: 2px; height: 52px; }
+.ct-bar.cel .ct-f .btn { height: 44px; flex: 1; font-size: 14px; }
+.ct-bar.cel .ct-dica { font-size: 13px; }
+.ct-cel .ct-pt.v i { width: 16px; height: 16px; border-width: 3px; } .ct-cel .ct-pt.v.sel i { width: 20px; height: 20px; } .ct-cel .ct-pt.m i { width: 14px; height: 14px; }
+.cp-editando #cp-card, .cp-editando .cp-tools, .cp-editando .cp-fab, .cp-editando .cp-leg { display: none !important; }
+@media (max-width: 720px) { .ct-bar:not(.cel) { top: auto; bottom: 12px; } .ct-bar:not(.cel) .ct-so-pc { display: none; } }
+
 </style>
 <aside class="nav" id="nav" aria-label="Menu principal">
   <div class="nav-brand">
@@ -3970,7 +4029,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     S.nomesTal = (() => { try { return localStorage.getItem('inovaagro.nomesTal') !== '0'; } catch (e) { return true; } })();
     map.on('zoomend', syncFazMarkers);
     map.on('moveend', syncLabels);
-    map.on('click', () => { if (S.sel.talhao) { S.sel.talhao = null; drawSheet(); styleAll(); renderTree(); } });
+    map.on('click', () => { if (window.Contorno && Contorno.ativo) return; if (S.sel.talhao) { S.sel.talhao = null; drawSheet(); styleAll(); renderTree(); } });
     $('#color-by').value = S.colorBy;
     $('#tg-pontos').addEventListener('change', e => { if (e.target.checked) layerPts.addTo(map); else map.removeLayer(layerPts); });
     $('#tg-nomes').checked = S.nomesTal;
@@ -3987,9 +4046,9 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
   function drawLayers() {
     layerTal.clearLayers(); layerFaz.clearLayers(); layersById.clear();
     for (const t of S.data.talhoes) {
-      if (!t.geometry) continue;
+      if (!t.geometry || (window.Contorno && Contorno.editando(t.id))) continue;
       const lyr = L.geoJSON(t.geometry, { style: () => styleFor(t) });
-      lyr.on('click', e => { L.DomEvent.stopPropagation(e); selectTalhao(t.id, false); });
+      lyr.on('click', e => { if (window.Contorno && Contorno.ativo) return; L.DomEvent.stopPropagation(e); selectTalhao(t.id, false); });
       lyr.bindTooltip(() => `<b>${esc(nomeTal(t))}</b> · ${fmtHa(t.area_ha)} ha<br><span style="font-weight:400">${esc(grupoTal(t)[0])}</span>`, { sticky: true, className: 'lbl' });
       lyr.addTo(layerTal); layersById.set(key(t.id), lyr);
     }
@@ -4158,7 +4217,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
         <dt>Cultura atual</dt><dd>${saf[0] ? esc(saf[0].cultura + (saf[0].variedade ? ' · ' + saf[0].variedade : '') + ' · ' + saf[0].safra) : '<span class="muted">Sem plantio cadastrado</span>'}</dd>
         <dt>Condição</dt><dd>${cond ? `<i class="dot" style="background:${COND[cond] || OUTROS}"></i> ${esc(cond)}` : '<span class="muted">Sem monitoramento</span>'}</dd>
         ${t.obs ? `<dt>Obs.</dt><dd>${esc(t.obs)}</dd>` : ''}<dt>Código SIMA</dt><dd class="num muted">${/^\d+$/.test(key(t.id)) ? esc(t.id) : '—'}</dd></dl>
-        <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" data-act="hist">Histórico do talhão</button><button class="btn small" data-act="ndvi">NDVI</button><button class="btn small so-edita" data-act="edit-tal">Editar talhão</button></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" data-act="hist">Histórico do talhão</button><button class="btn small" data-act="ndvi">NDVI</button><button class="btn small so-edita" data-act="edit-tal">Editar talhão</button><button class="btn small so-edita" data-act="contorno">${t.geometry ? 'Editar contorno' : 'Desenhar contorno'}</button>${t.geometry ? '<button class="btn small" data-act="kml">Baixar KML</button>' : ''}</div>
         ${window.Vigor && window.Vigor.info(t).v ? `<section class="mini"><div class="sec-title">Vigor por satélite <button class="btn small" data-act="ndvi">Ver imagens</button></div>${window.Vigor.blocoTalhao(t)}</section>` : ''}
         <section class="mini"><div class="sec-title">Safras <button class="btn small so-edita" data-act="new-saf">+ Plantio</button></div>
           ${saf.length ? saf.map(s => `<div class="it" data-edit="safras:${esc(s.id)}"><div class="top"><b>${esc(s.cultura)}</b><span class="muted">${esc(s.safra)}</span></div><span class="muted">${esc(s.variedade || '')}${s.data_plantio ? ' · plantio ' + fmtDate(s.data_plantio) : ''}${s.produtividade ? ' · ' + esc(s.produtividade) : ''}</span></div>`).join('') : '<p class="empty">Nenhum plantio cadastrado.</p>'}</section>
@@ -4909,7 +4968,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     bg.innerHTML = `<div class="modal ${(kind === 'monitoramentos' && rec.pontos) || kind === 'controles' || kind === 'ordens' || kind === 'silobolsas' ? 'wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="mtitle"><header><h2 id="mtitle">${kind === 'controles' && rec.tipo === COT ? (isNew ? 'Nova liberação de Cotesia' : 'Liberação de Cotesia') : `${isNew ? (NOVA[kind] ? 'Nova ' : 'Novo ') : podeEditar() ? 'Editar ' : ''}${esc(NOME[kind])}`}</h2><button class="x" data-close aria-label="Fechar">×</button></header>
       <form novalidate>${fields.map(f => fieldHtml(f, f.t === 'talhoes' ? (f.porFaz ? talChecksFazs(fazIdsOrdem(rec), rec.talhao_ids) : talChecks(rec.fazenda_id, rec.talhao_ids)) : f.t === 'fazendas' ? fazIdsOrdem(rec) : rec[f.k])).join('')}</form>
       ${detalhes(kind, rec)}
-      <footer>${isNew ? '' : '<button class="btn danger" data-del>Excluir</button>'}${kind === 'ordens' && !isNew ? `<button class="btn" data-receita>${icon('pdf')} Receita PDF</button>` : ''}${kind === 'ordens' ? `<button class="btn" data-wa-ordem>${icon('whats')} WhatsApp</button>` : ''}${kind === 'monitoramentos' && !isNew ? `<button class="btn" data-visita-pdf>${icon('pdf')} Relatório PDF</button><button class="btn" data-wa-visita>${icon('whats')} WhatsApp</button>${podeEditar() || rec.ordem_id ? `<button class="btn" data-mon-ordem>${icon('sugestao')} ${rec.ordem_id && get('ordens', rec.ordem_id) ? 'Ver ordem gerada' : rec.recomendacao && (rec.recomendacao.produtos || []).length ? 'Gerar ordem da recomendação' : 'Criar ordem'}</button>` : ''}` : ''}<div class="right"><button class="btn" data-close>${podeEditar() ? 'Cancelar' : 'Fechar'}</button><button class="btn primary" data-save>Salvar</button></div></footer></div>`;
+      <footer>${isNew ? '' : '<button class="btn danger" data-del>Excluir</button>'}${kind === 'talhoes' && !isNew ? `${podeEditar() ? `<button class="btn" data-contorno>${rec.geometry ? 'Editar contorno no mapa' : 'Desenhar contorno no mapa'}</button>` : ''}${rec.geometry ? '<button class="btn" data-kml-baixar>Baixar KML</button>' : ''}` : ''}${kind === 'ordens' && !isNew ? `<button class="btn" data-receita>${icon('pdf')} Receita PDF</button>` : ''}${kind === 'ordens' ? `<button class="btn" data-wa-ordem>${icon('whats')} WhatsApp</button>` : ''}${kind === 'monitoramentos' && !isNew ? `<button class="btn" data-visita-pdf>${icon('pdf')} Relatório PDF</button><button class="btn" data-wa-visita>${icon('whats')} WhatsApp</button>${podeEditar() || rec.ordem_id ? `<button class="btn" data-mon-ordem>${icon('sugestao')} ${rec.ordem_id && get('ordens', rec.ordem_id) ? 'Ver ordem gerada' : rec.recomendacao && (rec.recomendacao.produtos || []).length ? 'Gerar ordem da recomendação' : 'Criar ordem'}</button>` : ''}` : ''}<div class="right"><button class="btn" data-close>${podeEditar() ? 'Cancelar' : 'Fechar'}</button><button class="btn primary" data-save>Salvar</button></div></footer></div>`;
     document.body.appendChild(bg);
     const form = $('form', bg);
     const fz = $('#fld-fazenda_id', bg) || $('#fld-fazenda_ids', bg), chk = $('#fld-talhao_ids', bg);
@@ -4951,6 +5010,8 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
       if (e.target.closest('[data-wa-ordem]')) { const o = Object.assign({}, rec, { titulo: form.elements.titulo?.value || rec.titulo, data_prevista: form.elements.data_prevista?.value || rec.data_prevista }, ordemDaTela(form)); if (podeEditar()) o.produtos = lerProdutos(bg, rec.produtos); abrirWhats(textoOrdem(o), prodDaFaz(fazIdsOrdem(o)[0])?.telefone); return; }
       if (e.target.closest('[data-wa-visita]')) { const t = get('talhoes', rec.talhao_id); abrirWhats(textoVisita(rec), t && prodDaFaz(t.fazenda_id)?.telefone); return; }
       if (e.target.closest('[data-visita-pdf]')) { visitaPDF(rec); return; }
+      if (e.target.closest('[data-contorno]')) { close(); editarContorno(get('talhoes', rec.id)); return; }
+      if (e.target.closest('[data-kml-baixar]')) { if (window.Contorno) Contorno.baixarKml(get('talhoes', rec.id)); return; }
       if (e.target.closest('[data-mon-ordem]')) { ordemDaVisita(rec); return; }
       if (e.target.closest('[data-abrir-visita]')) { const mv = get('monitoramentos', e.target.closest('[data-abrir-visita]').dataset.abrirVisita); if (mv) { close(); openForm('monitoramentos', mv); } return; }
       if (e.target.closest('[data-sug-abrir]')) { abrirSugestao(bg); return; }
@@ -6406,6 +6467,18 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     for (const c of out) { const rings = c.geometry.type === 'Polygon' ? [c.geometry.coordinates[0]] : c.geometry.coordinates.map(p => p[0]); c.area = Math.round(rings.reduce((a, r) => a + areaGeo(r), 0) * 100) / 100; }
     return out;
   }
+  // Editar o contorno de um talhão já cadastrado (src/contorno.js): abre o mapa já no talhão
+  function editarContorno(t) {
+    if (!t || !window.Contorno) return;
+    if (!podeEditar()) { toast('Seu acesso é só de consulta.'); return; }
+    const ir = () => {
+      S.sel = { produtor: t._prod, fazenda: t.fazenda_id, talhao: t.id }; drawSheet(); renderTree();
+      if (!t.geometry) { const b = boundsOf(S.talPorFaz.get(key(t.fazenda_id)) || []); if (b) map.fitBounds(b, { padding: [40, 40], maxZoom: 17 }); }
+      Contorno.editar(map, t, { aoSair: () => { drawLayers(); styleAll(); drawSheet(); } });
+      drawLayers(); styleAll();
+    };
+    if (location.hash !== '#mapa') { location.hash = 'mapa'; setTimeout(ir, 250); } else ir();
+  }
   function importarContornos() {
     if (!podeEditar()) { toast('Seu acesso é só de consulta.'); return; }
     const bg = document.createElement('div'); bg.className = 'modal-bg';
@@ -6547,6 +6620,8 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
         case 'ndvi': SAT.faz = key(t.fazenda_id); SAT.tal = key(t.id); location.hash = 'satelite'; break;
         case 'close': S.sel.talhao = null; drawSheet(); styleAll(); renderTree(); break;
         case 'edit-tal': openForm('talhoes', t); break;
+        case 'contorno': editarContorno(t); break;
+        case 'kml': if (window.Contorno) Contorno.baixarKml(t); break;
         case 'new-saf': openForm('safras', null, { talhao_id: t.id }); break;
         case 'new-mon': openForm('monitoramentos', null, { talhao_id: t.id, data: today() }); break;
         case 'new-ord': openForm('ordens', null, { fazenda_id: t.fazenda_id, talhao_ids: [t.id], status: 'Planejada', data_prevista: today() }); break;
@@ -6657,7 +6732,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
   // Nome do pluviômetro de uma chuva, mesmo depois de excluído
   const nomePluv = c => { const r = get('pluviometros', c.pluviometro_id); return r ? (r.nome || key(r.id)) : c.pluviometro_nome ? c.pluviometro_nome + ' (excluído)' : '—'; };
   // Ponte para o modo campo (src/campo.js)
-  window.INOVA = { satTalhao: id => { const t = get('talhoes', id); if (!t) return; SAT.faz = key(t.fazenda_id); SAT.tal = key(t.id); if (location.hash === '#satelite') viewSatelite(); else location.hash = 'satelite'; }, updateBadges, climaFaz: id => { CL.faz = key(id); const v = $('#v-clima'); if (v && v.dataset.ready && !v.hidden) viewClima(); }, selectTalhao, selectFazenda, selectProdutor, previsao, atrasada, notificacoes, nomeDe, loadLib, imgDataUrl, custosOrdem, dataCusto, safraPorData, sugerirProdutos, insPorNome, conf, exportar, semaforo, fmtR, fmtHa0, diasDesde, num, safrasLista, ordemDaVisita, ehAdmin: () => S.papel === 'admin' || Store.mode !== 'supabase', COT, excluirPluv, nomePluv, S, VIEWS, KINDS, FIELDS, NOME, ORD_TIPOS, Store, SB, Sync, Off, get, key, rebuild, refresh, route, openForm, toast, esc, fazIdsOrdem, fazNomesOrdem, ordNaFaz, fmtHa, fmtInt, fmtDate, today, newId, nomeTal, culturaAtual, sincronizar, podeEditar, PAPEIS, icon, centroFaz, sair: () => sair() };
+  window.INOVA = { lerContornos, satTalhao: id => { const t = get('talhoes', id); if (!t) return; SAT.faz = key(t.fazenda_id); SAT.tal = key(t.id); if (location.hash === '#satelite') viewSatelite(); else location.hash = 'satelite'; }, updateBadges, climaFaz: id => { CL.faz = key(id); const v = $('#v-clima'); if (v && v.dataset.ready && !v.hidden) viewClima(); }, selectTalhao, selectFazenda, selectProdutor, previsao, atrasada, notificacoes, nomeDe, loadLib, imgDataUrl, custosOrdem, dataCusto, safraPorData, sugerirProdutos, insPorNome, conf, exportar, semaforo, fmtR, fmtHa0, diasDesde, num, safrasLista, ordemDaVisita, ehAdmin: () => S.papel === 'admin' || Store.mode !== 'supabase', COT, excluirPluv, nomePluv, S, VIEWS, KINDS, FIELDS, NOME, ORD_TIPOS, Store, SB, Sync, Off, get, key, rebuild, refresh, route, openForm, toast, esc, fazIdsOrdem, fazNomesOrdem, ordNaFaz, fmtHa, fmtInt, fmtDate, today, newId, nomeTal, culturaAtual, sincronizar, podeEditar, PAPEIS, icon, centroFaz, sair: () => sair() };
 })();
 
 /* INOVAAGRO — Levantamento de pragas, doenças e plantas daninhas da cana-de-açúcar.
@@ -6860,6 +6935,7 @@ window.Campo = (function () {
     navegar: '<path d="M12 3 5 21l7-4 7 4z"/>',
     chuva: '<path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
     inicio: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',
+    contorno: '<path d="M5 8l6-4 8 4-1 10-9 2-5-6z"/><circle cx="5" cy="8" r="1.6" fill="currentColor"/><circle cx="19" cy="8" r="1.6" fill="currentColor"/><circle cx="9" cy="20" r="1.6" fill="currentColor"/>',
     historico: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/>',
     sino: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     feed: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>',
@@ -6910,6 +6986,7 @@ window.Campo = (function () {
     ['Fertilização', [['Ordem de fertilização', 'adubo', t => ordem(t, 'Fertilização')]]],
     ['Controle biológico', [['Liberação de Cotesia', 'cotesia', t => cotesiaNova(t)]]],
     ['Clima', [['Registrar chuva', 'pluv', () => chuva()], ['Pluviômetros', 'pluv', () => pluvLista()]]],
+    ['Talhão', [['Editar contorno do talhão', 'contorno', t => contorno(t)]]],
   ];
 
   // ---------- Utilidades ----------
@@ -7017,7 +7094,7 @@ window.Campo = (function () {
     lyRota = L.layerGroup().addTo(map);
     setBase(pref.base);
     map.on('zoomend moveend', rotulos);
-    map.on('click', e => { const t = talhaoEm(e.latlng); if (t) selecionar(t, false); else { selTal = null; desenharCard(); estilos(); } });
+    map.on('click', e => { if (window.Contorno && Contorno.ativo) return; const t = talhaoEm(e.latlng); if (t) selecionar(t, false); else { selTal = null; desenharCard(); estilos(); } });
     desenhar();
     const f = fazAtual();
     if (f) enquadrarFaz(f); else enquadrarTudo();
@@ -7075,7 +7152,7 @@ window.Campo = (function () {
     // Reaproveita os contornos que não mudaram (antes o mapa inteiro era refeito a cada sincronização).
     const vivos = new Set();
     for (const t of I().S.data.talhoes) {
-      if (!t.geometry) continue;
+      if (!t.geometry || (window.Contorno && Contorno.editando(t.id))) continue;
       const k = String(t.id); vivos.add(k);
       const v = camadaTal.get(k);
       const sg = assinatura(t.geometry);
@@ -7418,6 +7495,17 @@ window.Campo = (function () {
     picker(tt => { fecharSheet(); cb(tt); }, titulo || 'Escolha o talhão');
   }
   const exigeEditar = () => { if (!I().podeEditar()) { I().toast('Seu acesso é só de consulta.'); return false; } return true; };
+  // Editar o contorno do talhão no mapa (src/contorno.js)
+  function contorno(t) {
+    if (!t || !window.Contorno) return;
+    fecharSheet(); fecharMenu(); fecharTelas(); abrirPane('inicio');
+    setTimeout(() => {
+      selTal = t.id; estilos(); topo();
+      root.classList.add('cp-editando');
+      Contorno.editar(map, t, { celular: true, aoSair: () => { root.classList.remove('cp-editando'); desenhar(); } });
+      desenhar();
+    }, 60);
+  }
   function ordem(t, tipo) {
     I().openForm('ordens', null, { tipo, titulo: tipo + ' · ' + t.nome, status: 'Planejada', fazenda_id: t.fazenda_id, talhao_ids: [t.id], data_prevista: I().today(), responsavel: email(), criado_por: email(), criado_em: new Date().toISOString() });
   }
@@ -10363,6 +10451,251 @@ window.EscFaz = (function () {
     return true;
   }
   window.MapaArea = { svg, caixa, caixas, pdf, montar };
+})();
+
+// Editar o contorno de um talhão já cadastrado: mover, criar e apagar pontos no mapa,
+// trocar o desenho por outro arquivo KML/GeoJSON e baixar o contorno em KML.
+// Usado no mapa do site (src/app.js) e no mapa do modo campo (src/campo.js).
+window.Contorno = (function () {
+  const I = () => window.INOVA;
+  const esc = s => I().esc(s);
+  const ha = v => I().fmtHa(v);
+  let E = null; // edição aberta
+
+  // ---------- Geometria ----------
+  // polys: [[anel externo, buracos...], ...]; anel = [L.latLng...] sem repetir o primeiro ponto no fim
+  function paraPolys(g) {
+    if (!g) return [];
+    const ps = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    return ps.map(p => p.map(r => { const a = r.map(([x, y]) => L.latLng(y, x)); if (a.length > 1 && a[0].equals(a[a.length - 1])) a.pop(); return a; }).filter(r => r.length >= 3)).filter(p => p.length);
+  }
+  const fecha = r => { const c = r.map(ll => [Math.round(ll.lng * 1e7) / 1e7, Math.round(ll.lat * 1e7) / 1e7]); c.push(c[0].slice()); return c; };
+  function paraGeo(polys) {
+    const ps = polys.filter(p => p[0] && p[0].length >= 3).map(p => p.filter(r => r.length >= 3).map(fecha));
+    if (!ps.length) return null;
+    return ps.length === 1 ? { type: 'Polygon', coordinates: ps[0] } : { type: 'MultiPolygon', coordinates: ps };
+  }
+  function areaAnel(r) { // hectares, área esférica aproximada (mesma conta da importação)
+    const R = 6378137, rad = x => x * Math.PI / 180; let s = 0;
+    for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; s += rad(b.lng - a.lng) * (2 + Math.sin(rad(a.lat)) + Math.sin(rad(b.lat))); }
+    return Math.abs(s * R * R / 2) / 10000;
+  }
+  const areaPolys = polys => Math.round(polys.reduce((a, p) => a + (p[0] && p[0].length >= 3 ? areaAnel(p[0]) : 0) - p.slice(1).reduce((b, r) => b + areaAnel(r), 0), 0) * 100) / 100;
+  const copia = polys => polys.map(p => p.map(r => r.map(ll => L.latLng(ll.lat, ll.lng))));
+  const nPontos = polys => polys.reduce((a, p) => a + p.reduce((b, r) => b + r.length, 0), 0);
+
+  // ---------- KML ----------
+  function kml(t) {
+    const polys = paraPolys(t.geometry), x = s => String(s ?? '').replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
+    const anel = r => fecha(r).map(c => c[0] + ',' + c[1] + ',0').join(' ');
+    const pg = p => `<Polygon><outerBoundaryIs><LinearRing><coordinates>${anel(p[0])}</coordinates></LinearRing></outerBoundaryIs>${p.slice(1).map(r => `<innerBoundaryIs><LinearRing><coordinates>${anel(r)}</coordinates></LinearRing></innerBoundaryIs>`).join('')}</Polygon>`;
+    const f = I().get('fazendas', t.fazenda_id);
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x(f ? f.nome : 'INOVAAGRO')}</name>`
+      + `<Style id="t"><LineStyle><color>ff43d2b1</color><width>2</width></LineStyle><PolyStyle><color>3343d2b1</color></PolyStyle></Style>`
+      + `<Placemark><name>${x(t.nome)}</name><description>${x((f ? f.nome + ' · ' : '') + ha(t.area_ha) + ' ha')}</description><styleUrl>#t</styleUrl>`
+      + (polys.length === 1 ? pg(polys[0]) : `<MultiGeometry>${polys.map(pg).join('')}</MultiGeometry>`)
+      + `</Placemark></Document></kml>\n`;
+  }
+  function baixarKml(t) {
+    if (!t || !t.geometry) { I().toast('Este talhão ainda não tem contorno.'); return; }
+    const f = I().get('fazendas', t.fazenda_id), nome = ((f ? f.nome + ' - ' : '') + t.nome).replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.kml';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([kml(t)], { type: 'application/vnd.google-earth.kml+xml' })); a.download = nome;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  // ---------- Edição no mapa ----------
+  const IC = {
+    desfazer: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+    apagar: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    arquivo: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M12 11v6M9 14l3 3 3-3"/>',
+    baixar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    ok: '<path d="m5 12 5 5 9-10"/>',
+  };
+  const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+
+  function editar(map, t, opts = {}) {
+    if (!I().podeEditar()) { I().toast('Seu acesso é só de consulta.'); return; }
+    if (E) sair(false);
+    const orig = paraPolys(t.geometry);
+    E = { map, t, opts, polys: copia(orig), orig, desenhando: !orig.length, sel: null, hist: [], mudou: false, marcadores: [], areaOrig: num(t.area_ha) };
+    const cont = map.getContainer();
+    cont.classList.add('ct-on'); document.body.classList.add('ct-editando'); if (opts.celular) cont.classList.add('ct-cel');
+    if (!map.getPane('ctPoly')) { map.createPane('ctPoly'); map.getPane('ctPoly').style.zIndex = 460; map.getPane('ctPoly').style.pointerEvents = 'none'; }
+    if (!map.getPane('ctPts')) { map.createPane('ctPts'); map.getPane('ctPts').style.zIndex = 650; }
+    E.rend = L.svg({ pane: 'ctPoly', padding: 0.5 });
+    E.antigo = orig.length ? L.polygon(orig, { renderer: E.rend, color: '#ffffff', weight: 2, opacity: 0, dashArray: '5 6', fill: false, interactive: false }).addTo(map) : null;
+    E.poly = L.polygon(E.polys, { renderer: E.rend, color: '#b1d243', weight: 3, fillColor: '#b1d243', fillOpacity: 0.22, interactive: false }).addTo(map);
+    E.lyPts = L.layerGroup().addTo(map);
+    // painel
+    const bar = document.createElement('div');
+    bar.className = 'ct-bar' + (opts.celular ? ' cel' : '');
+    bar.innerHTML = `<div class="ct-h"><div class="ct-t"><span class="ct-eb">${orig.length ? 'Editando o contorno' : 'Desenhando o contorno'}</span><b>${esc(I().nomeTal ? I().nomeTal(t) : t.nome)}</b></div><div class="ct-area" aria-live="polite"></div></div>
+      <p class="ct-dica"></p>
+      <div class="ct-lista" hidden></div>
+      <div class="ct-b">
+        <button class="btn" data-ct="desfazer" title="Desfazer a última mudança">${ic('desfazer')}<span>Desfazer</span></button>
+        <button class="btn" data-ct="apagar" title="Apagar o ponto escolhido">${ic('apagar')}<span>Apagar ponto</span></button>
+        <button class="btn" data-ct="arquivo" title="Usar o desenho de um arquivo KML ou GeoJSON">${ic('arquivo')}<span>Trocar por arquivo</span></button>
+        ${orig.length ? `<button class="btn ct-so-pc" data-ct="baixar" title="Baixar o contorno atual em KML (abre no Google Earth)">${ic('baixar')}<span>Baixar KML</span></button>` : ''}
+      </div>
+      <label class="ct-chk"><input type="checkbox" data-ct-area checked><span></span></label>
+      <div class="ct-f"><button class="btn" data-ct="cancelar">Cancelar</button><button class="btn primary" data-ct="salvar">${ic('ok')}<span>Salvar contorno</span></button></div>
+      <input type="file" data-ct-arq accept=".kml,.geojson,.json,application/vnd.google-earth.kml+xml,application/geo+json" hidden>`;
+    cont.appendChild(bar); E.bar = bar;
+    L.DomEvent.disableClickPropagation(bar); L.DomEvent.disableScrollPropagation(bar);
+    bar.addEventListener('click', clique);
+    bar.addEventListener('change', mudou);
+    E.onMapClick = e => { if (!E) return; if (E.desenhando) { guardar(); E.polys[0] = E.polys[0] || [[]]; E.polys[0][0].push(e.latlng); E.mudou = true; redesenhar(); } else if (E.sel) { E.sel = null; redesenhar(); } };
+    E.onKey = e => { if (!E || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if ((e.key === 'Delete' || e.key === 'Backspace') && E.sel) { e.preventDefault(); apagar(); } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); desfazer(); } if (e.key === 'Escape') sair(false); };
+    map.on('click', E.onMapClick); map.on('zoomend', redesenhar);
+    document.addEventListener('keydown', E.onKey);
+    E.hash = location.hash; E.onHash = () => { if (E && location.hash !== E.hash) sair(false); }; window.addEventListener('hashchange', E.onHash);
+    if (E.desenhando) { E.polys = [[[]]]; map.doubleClickZoom.disable(); E.dz = true; }
+    if (orig.length) map.fitBounds(E.poly.getBounds(), enq(opts));
+    redesenhar();
+  }
+  // deixa o talhão fora de baixo do painel (em cima no computador, embaixo no celular)
+  const enq = o => o.celular ? { paddingTopLeft: [24, 90], paddingBottomRight: [24, 330], maxZoom: 18 } : { paddingTopLeft: [60, 320], paddingBottomRight: [60, 50], maxZoom: 18 };
+  const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
+
+  function guardar() { E.hist.push(copia(E.polys)); if (E.hist.length > 60) E.hist.shift(); }
+  function desfazer() { if (!E || !E.hist.length) return; E.polys = E.hist.pop(); E.sel = null; E.mudou = true; redesenhar(); }
+  function apagar() {
+    if (!E || !E.sel) return;
+    const { p, r, i } = E.sel, anel = E.polys[p][r];
+    guardar();
+    if (anel.length > 3) anel.splice(i, 1);
+    else if (r > 0) E.polys[p].splice(r, 1); // buraco com 3 pontos: tira o buraco
+    else if (E.polys.length > 1) E.polys.splice(p, 1); // parte com 3 pontos: tira a parte
+    else { E.hist.pop(); I().toast('O contorno precisa de pelo menos 3 pontos.'); return; }
+    E.sel = null; E.mudou = true; redesenhar();
+  }
+
+  function icone(cls, tam) { return L.divIcon({ className: 'ct-pt ' + cls, iconSize: [tam, tam], iconAnchor: [tam / 2, tam / 2], html: '<i></i>' }); }
+  function redesenhar() {
+    if (!E) return;
+    const { map } = E, cel = E.opts.celular;
+    E.poly.setLatLngs(E.polys);
+    if (E.antigo) E.antigo.setStyle({ opacity: E.mudou ? 0.9 : 0 });
+    E.lyPts.clearLayers();
+    const total = nPontos(E.polys), muitos = total > 600, z = map.getZoom();
+    // muitos pontos e zoom longe: mostra só o desenho; perto, mostra os pontos visíveis
+    const vis = map.getBounds().pad(0.2), mostrar = !muitos || z >= 16;
+    const tamV = cel ? 26 : 18, tamM = cel ? 22 : 14;
+    if (mostrar) E.polys.forEach((poly, p) => poly.forEach((anel, r) => {
+      anel.forEach((ll, i) => {
+        if (muitos && !vis.contains(ll)) return;
+        const s = E.sel && E.sel.p === p && E.sel.r === r && E.sel.i === i;
+        const m = L.marker(ll, { icon: icone('v' + (s ? ' sel' : ''), tamV), draggable: true, pane: 'ctPts', keyboard: false, bubblingMouseEvents: false, zIndexOffset: s ? 1000 : 0 });
+        m.on('dragstart', () => { guardar(); E.sel = { p, r, i }; });
+        m.on('drag', e => { anel[i] = e.target.getLatLng(); E.poly.setLatLngs(E.polys); });
+        m.on('dragend', () => { E.mudou = true; redesenhar(); });
+        m.on('click', e => { L.DomEvent.stop(e); E.sel = s ? null : { p, r, i }; redesenhar(); });
+        m.on('contextmenu', e => { L.DomEvent.stop(e); E.sel = { p, r, i }; apagar(); });
+        m.addTo(E.lyPts);
+      });
+      if (anel.length < 3 && E.desenhando) return;
+      anel.forEach((ll, i) => { // ponto do meio: arraste ou toque para criar um ponto novo
+        const nx = anel[(i + 1) % anel.length]; if (!nx || anel.length < 2) return;
+        const mid = L.latLng((ll.lat + nx.lat) / 2, (ll.lng + nx.lng) / 2);
+        if (muitos && !vis.contains(mid)) return;
+        if (map.latLngToContainerPoint(ll).distanceTo(map.latLngToContainerPoint(nx)) < (cel ? 46 : 30)) return;
+        const m = L.marker(mid, { icon: icone('m', tamM), draggable: true, pane: 'ctPts', keyboard: false, bubblingMouseEvents: false, title: 'Arraste ou toque para criar um ponto' });
+        let j = -1;
+        m.on('dragstart', () => { guardar(); j = i + 1; anel.splice(j, 0, m.getLatLng()); E.sel = { p, r, i: j }; });
+        m.on('drag', e => { anel[j] = e.target.getLatLng(); E.poly.setLatLngs(E.polys); });
+        m.on('dragend', () => { E.mudou = true; redesenhar(); });
+        m.on('click', e => { L.DomEvent.stop(e); guardar(); anel.splice(i + 1, 0, mid); E.sel = { p, r, i: i + 1 }; E.mudou = true; redesenhar(); });
+        m.addTo(E.lyPts);
+      });
+    }));
+    painel(total, mostrar);
+  }
+  function painel(total, mostrar) {
+    const b = E.bar, a = areaPolys(E.polys), ok = E.polys[0] && E.polys[0][0] && E.polys[0][0].length >= 3, d = a - E.areaOrig;
+    $('.ct-area', b).innerHTML = ok ? `<b class="num">${ha(a)} ha</b>${E.mudou && E.areaOrig && Math.abs(d) >= 0.01 ? `<span class="num ${d > 0 ? 'mais' : 'menos'}">${d > 0 ? '+' : '−'}${ha(Math.abs(d))} ha</span>` : ''}<small>${E.areaOrig ? 'antes ' + ha(E.areaOrig) + ' ha' : total + ' pontos'}</small>` : '<small>Sem área ainda</small>';
+    const toque = E.opts.celular ? 'Toque' : 'Clique';
+    $('.ct-dica', b).textContent = E.desenhando && !ok ? `${toque} no mapa, ponto por ponto, em volta do talhão. Com 3 pontos ou mais já dá para salvar.`
+      : !mostrar ? 'Este contorno tem muitos pontos. Chegue mais perto (zoom) para ver e arrastar os pontos.'
+      : E.sel ? `Ponto escolhido. Arraste para mudar o lugar ou use "Apagar ponto".`
+      : E.desenhando ? `${toque} no mapa para continuar o desenho. Arraste os pontos brancos para ajustar.`
+      : `Arraste os pontos brancos para mudar o contorno. ${toque} no "+" entre dois pontos para criar um ponto novo.`;
+    $('[data-ct="desfazer"]', b).disabled = !E.hist.length;
+    $('[data-ct="apagar"]', b).disabled = !E.sel;
+    $('[data-ct="salvar"]', b).disabled = !ok || !E.mudou;
+    const chk = $('.ct-chk', b), mudaArea = ok && E.mudou && Math.abs(a - E.areaOrig) >= 0.01;
+    chk.hidden = !mudaArea;
+    $('span', chk).innerHTML = `Atualizar a área do talhão para <b class="num">${ha(a)} ha</b>${E.areaOrig ? ` (hoje: ${ha(E.areaOrig)} ha)` : ''}`;
+  }
+  const $ = (s, el) => el.querySelector(s);
+
+  function clique(e) {
+    const b = e.target.closest('[data-ct]'); if (!b || !E) return;
+    switch (b.dataset.ct) {
+      case 'desfazer': desfazer(); break;
+      case 'apagar': apagar(); break;
+      case 'baixar': baixarKml(E.t); break;
+      case 'arquivo': $('[data-ct-arq]', E.bar).click(); break;
+      case 'cancelar':
+        if (E.mudou && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Descartar mudanças?'; setTimeout(() => { if (E && b.isConnected) { delete b.dataset.sure; b.textContent = 'Cancelar'; } }, 3500); return; }
+        sair(false); break;
+      case 'salvar': salvar(b); break;
+      case 'usar': usar(Number(b.dataset.i)); break;
+      case 'lista-x': $('.ct-lista', E.bar).hidden = true; break;
+    }
+  }
+  async function mudou(e) {
+    if (!e.target.matches('[data-ct-arq]')) return;
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    let lista = [];
+    try { lista = I().lerContornos(await f.text(), f.name); } catch (err) { I().toast('Não consegui ler o arquivo. Confira se é KML ou GeoJSON.'); return; }
+    if (!lista.length) { I().toast('Nenhum polígono encontrado no arquivo.'); return; }
+    E.arq = lista;
+    if (lista.length === 1) { usar(0); return; }
+    // vários desenhos no arquivo: o de mesmo nome vem primeiro
+    const alvo = String(E.t.nome || '').trim().toLowerCase();
+    const ord = lista.map((c, i) => ({ c, i })).sort((a, b) => (String(b.c.nome).trim().toLowerCase() === alvo) - (String(a.c.nome).trim().toLowerCase() === alvo));
+    const el = $('.ct-lista', E.bar); el.hidden = false;
+    el.innerHTML = `<div class="ct-lh"><b>O arquivo tem ${lista.length} desenhos. Qual é o deste talhão?</b><button class="ct-x" data-ct="lista-x" aria-label="Fechar">×</button></div>
+      <div class="ct-li">${ord.map(({ c, i }) => `<button data-ct="usar" data-i="${i}"><span>${esc(c.nome || 'Sem nome')}${String(c.nome).trim().toLowerCase() === alvo ? ' <em>mesmo nome</em>' : ''}</span><span class="num">${ha(c.area)} ha</span></button>`).join('')}</div>`;
+  }
+  function usar(i) {
+    const c = E.arq && E.arq[i]; if (!c) return;
+    guardar();
+    E.polys = paraPolys(c.geometry); E.desenhando = false; E.sel = null; E.mudou = true;
+    $('.ct-lista', E.bar).hidden = true;
+    if (E.dz) { E.map.doubleClickZoom.enable(); E.dz = false; }
+    E.map.fitBounds(L.polygon(E.polys).getBounds(), enq(E.opts));
+    redesenhar();
+    I().toast('Desenho do arquivo carregado. Confira no mapa e toque em Salvar contorno.');
+  }
+  async function salvar(b) {
+    const geometry = paraGeo(E.polys); if (!geometry) return;
+    const atual = I().get('talhoes', E.t.id); if (!atual) { I().toast('Este talhão não existe mais.'); sair(false); return; }
+    const rec = Object.assign({}, atual, { geometry });
+    const chk = $('[data-ct-area]', E.bar);
+    if (!$('.ct-chk', E.bar).hidden && chk.checked) rec.area_ha = areaPolys(E.polys);
+    delete rec._prod;
+    b.disabled = true;
+    try { await I().Store.save('talhoes', rec); I().toast('Contorno salvo.'); sair(true); }
+    catch (err) { b.disabled = false; }
+  }
+  function sair(salvou) {
+    if (!E) return;
+    const e = E; E = null;
+    e.map.off('click', e.onMapClick); e.map.off('zoomend', redesenhar);
+    document.removeEventListener('keydown', e.onKey); window.removeEventListener('hashchange', e.onHash);
+    if (e.dz) e.map.doubleClickZoom.enable();
+    [e.poly, e.antigo, e.lyPts].forEach(l => l && e.map.removeLayer(l));
+    e.bar.remove(); e.map.getContainer().classList.remove('ct-on', 'ct-cel'); document.body.classList.remove('ct-editando');
+    if (e.opts.aoSair) e.opts.aoSair(salvou, e.t);
+  }
+
+  return {
+    editar, baixarKml, kml, sair: () => sair(false),
+    editando: id => !!E && String(E.t.id) === String(id),
+    get ativo() { return !!E; },
+  };
 })();
 
 /* INOVAAGRO — Relatório mensal por cliente (PDF): visitas, pragas da cana, chuva, aplicações e custos.
