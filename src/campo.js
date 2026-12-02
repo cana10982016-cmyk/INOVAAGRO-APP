@@ -50,6 +50,7 @@ window.Campo = (function () {
     navegar: '<path d="M12 3 5 21l7-4 7 4z"/>',
     chuva: '<path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
     inicio: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',
+    kml: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M12 10v7M8.5 13.5h7"/>',
     contorno: '<path d="M5 8l6-4 8 4-1 10-9 2-5-6z"/><circle cx="5" cy="8" r="1.6" fill="currentColor"/><circle cx="19" cy="8" r="1.6" fill="currentColor"/><circle cx="9" cy="20" r="1.6" fill="currentColor"/>',
     historico: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/>',
     sino: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
@@ -101,7 +102,7 @@ window.Campo = (function () {
     ['Fertilização', [['Ordem de fertilização', 'adubo', t => ordem(t, 'Fertilização')]]],
     ['Controle biológico', [['Liberação de Cotesia', 'cotesia', t => cotesiaNova(t)]]],
     ['Clima', [['Registrar chuva', 'pluv', () => chuva()], ['Pluviômetros', 'pluv', () => pluvLista()]]],
-    ['Talhão', [['Editar contorno do talhão', 'contorno', t => contorno(t)]]],
+    ['Talhão', [['Adicionar talhão por KML', 'kml', () => I().importarContornos(pref.faz)], ['Editar contorno do talhão', 'contorno', t => contorno(t)]]],
   ];
 
   // ---------- Utilidades ----------
@@ -1428,7 +1429,7 @@ window.Campo = (function () {
       case 'filtro-h': filtroH = b.dataset.f; histLim = 40; historico(); break;
       case 'hist-mais': { const el = $('[data-pane="historico"]', root), y = el.scrollTop; histLim += 60; historico(); el.scrollTop = y; break; }
       case 'abrir-reg': { const r = I().get(b.dataset.k, b.dataset.id); if (!r) break; if (b.dataset.k === 'monitoramentos') abrirVisita(r); else I().openForm(b.dataset.k, r); break; }
-      case 'ativ': { const [, , fn] = ATIV[b.dataset.g][1][b.dataset.a]; const tt = b.closest('.cp-tela')._tal; const go = t => fn(t); if (ATIV[b.dataset.g][0] === 'Clima') { fn(); break; } if (!exigeEditar()) break; if (tt) go(tal(tt)); else comTalhao(go); break; }
+      case 'ativ': { const [, , fn] = ATIV[b.dataset.g][1][b.dataset.a]; const tt = b.closest('.cp-tela')._tal; const go = t => fn(t); if (ATIV[b.dataset.g][0] === 'Clima') { fn(); break; } if (!fn.length) { if (exigeEditar()) fn(); break; } if (!exigeEditar()) break; if (tt) go(tal(tt)); else comTalhao(go); break; }
       case 'voltar': if (V && !V.salva && (V.m.pontos.length || V.m.amostras_detalhe.length)) vSalvar(); voltarTela(); break;
       case 'fechar-sheet': fecharSheet(); break;
       case 'sync': sincronizarAgora(); break;

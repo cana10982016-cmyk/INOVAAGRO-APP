@@ -55,6 +55,7 @@ window.Contorno = (function () {
     arquivo: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M12 11v6M9 14l3 3 3-3"/>',
     baixar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     ok: '<path d="m5 12 5 5 9-10"/>',
+    somar: '<path d="M4 6l5-2 5 3-1 6-5 1-4-4z"/><path d="M18 13v8M14 17h8"/>',
   };
   const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 
@@ -81,6 +82,7 @@ window.Contorno = (function () {
         <button class="btn" data-ct="desfazer" title="Desfazer a última mudança">${ic('desfazer')}<span>Desfazer</span></button>
         <button class="btn" data-ct="apagar" title="Apagar o ponto escolhido">${ic('apagar')}<span>Apagar ponto</span></button>
         <button class="btn" data-ct="arquivo" title="Usar o desenho de um arquivo KML ou GeoJSON">${ic('arquivo')}<span>Trocar por arquivo</span></button>
+        ${orig.length ? `<button class="btn" data-ct="somar" title="Juntar ao contorno atual o desenho de um arquivo KML ou GeoJSON, sem apagar o que já existe">${ic('somar')}<span>Somar arquivo</span></button>` : ''}
         ${orig.length ? `<button class="btn ct-so-pc" data-ct="baixar" title="Baixar o contorno atual em KML (abre no Google Earth)">${ic('baixar')}<span>Baixar KML</span></button>` : ''}
       </div>
       <label class="ct-chk"><input type="checkbox" data-ct-area checked><span></span></label>
@@ -180,7 +182,7 @@ window.Contorno = (function () {
       case 'desfazer': desfazer(); break;
       case 'apagar': apagar(); break;
       case 'baixar': baixarKml(E.t); break;
-      case 'arquivo': $('[data-ct-arq]', E.bar).click(); break;
+      case 'arquivo': case 'somar': E.arqModo = b.dataset.ct; $('[data-ct-arq]', E.bar).click(); break;
       case 'cancelar':
         if (E.mudou && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Descartar mudanças?'; setTimeout(() => { if (E && b.isConnected) { delete b.dataset.sure; b.textContent = 'Cancelar'; } }, 3500); return; }
         sair(false); break;
@@ -201,18 +203,19 @@ window.Contorno = (function () {
     const alvo = String(E.t.nome || '').trim().toLowerCase();
     const ord = lista.map((c, i) => ({ c, i })).sort((a, b) => (String(b.c.nome).trim().toLowerCase() === alvo) - (String(a.c.nome).trim().toLowerCase() === alvo));
     const el = $('.ct-lista', E.bar); el.hidden = false;
-    el.innerHTML = `<div class="ct-lh"><b>O arquivo tem ${lista.length} desenhos. Qual é o deste talhão?</b><button class="ct-x" data-ct="lista-x" aria-label="Fechar">×</button></div>
+    el.innerHTML = `<div class="ct-lh"><b>O arquivo tem ${lista.length} desenhos. ${E.arqModo === 'somar' ? 'Qual quer somar a este talhão?' : 'Qual é o deste talhão?'}</b><button class="ct-x" data-ct="lista-x" aria-label="Fechar">×</button></div>
       <div class="ct-li">${ord.map(({ c, i }) => `<button data-ct="usar" data-i="${i}"><span>${esc(c.nome || 'Sem nome')}${String(c.nome).trim().toLowerCase() === alvo ? ' <em>mesmo nome</em>' : ''}</span><span class="num">${ha(c.area)} ha</span></button>`).join('')}</div>`;
   }
   function usar(i) {
     const c = E.arq && E.arq[i]; if (!c) return;
     guardar();
-    E.polys = paraPolys(c.geometry); E.desenhando = false; E.sel = null; E.mudou = true;
+    const novos = paraPolys(c.geometry), somar = E.arqModo === 'somar' && E.polys.some(p => p[0] && p[0].length >= 3);
+    E.polys = somar ? E.polys.filter(p => p[0] && p[0].length >= 3).concat(novos) : novos; E.desenhando = false; E.sel = null; E.mudou = true;
     $('.ct-lista', E.bar).hidden = true;
     if (E.dz) { E.map.doubleClickZoom.enable(); E.dz = false; }
     E.map.fitBounds(L.polygon(E.polys).getBounds(), enq(E.opts));
     redesenhar();
-    I().toast('Desenho do arquivo carregado. Confira no mapa e toque em Salvar contorno.');
+    I().toast(somar ? 'Desenho somado ao contorno. Confira no mapa e toque em Salvar contorno.' : 'Desenho do arquivo carregado. Confira no mapa e toque em Salvar contorno.');
   }
   async function salvar(b) {
     const geometry = paraGeo(E.polys); if (!geometry) return;

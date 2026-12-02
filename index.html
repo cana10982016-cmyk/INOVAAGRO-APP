@@ -3181,6 +3181,35 @@ body.ct-editando .leaflet-container { user-select: none; -webkit-user-select: no
 .cp-editando #cp-card, .cp-editando .cp-tools, .cp-editando .cp-fab, .cp-editando .cp-leg { display: none !important; }
 @media (max-width: 720px) { .ct-bar:not(.cel) { top: auto; bottom: 12px; } .ct-bar:not(.cel) .ct-so-pc { display: none; } }
 
+/* Adicionar talhões por arquivo (importarContornos em src/app.js) */
+.kml-b { padding: 12px 18px; display: grid; gap: 12px; }
+.kml-aviso { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); padding: 10px 12px; border-radius: 8px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--brand) 18%, transparent); }
+.kml-aviso b { color: var(--fg); font-weight: 600; }
+.kml-mapa { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; position: relative; }
+.kml-mapa[hidden] { display: none; }
+#kml-map { height: 260px; background: #2a2f26; }
+.kml-leg { position: absolute; left: 8px; bottom: 8px; z-index: 500; display: flex; gap: 10px; background: rgba(20,24,16,.72); color: #fff; font-size: 12px; padding: 5px 9px; border-radius: 99px; }
+.kml-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.kml-leg i.novo { background: #b1d243; } .kml-leg i.ja { background: rgba(255,255,255,.5); border: 1px solid #fff; }
+.kml-mod tr.off td { opacity: .5; }
+.kml-mod select[data-kml-acao] { width: 100%; }
+.kml-dup { display: block; margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+.kml-mod footer { display: flex; align-items: center; gap: 10px; }
+.kml-resumo { font-size: 12.5px; }
+@media (max-width: 720px) { #kml-map { height: 220px; } .kml-mod .grid2 { grid-template-columns: 1fr; } }
+.kml-b, .kml-b > * { min-width: 0; }
+@media (max-width: 720px) {
+  .kml-mod .table-wrap { overflow: visible; }
+  .kml-mod table, .kml-mod tbody { display: block; width: 100%; }
+  .kml-mod thead { display: none; }
+  .kml-mod tr { display: grid; grid-template-columns: 28px 1fr auto; gap: 6px 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line-2); }
+  .kml-mod td { display: block; padding: 0 !important; border: 0 !important; }
+  .kml-mod td:last-child { grid-column: 2 / -1; }
+  .kml-mod td input[type="text"] { width: 100%; }
+  .kml-mod footer { flex-wrap: wrap; } .kml-mod .kml-resumo { flex: 1 1 100%; }
+}
+.kml-dup { white-space: normal; }
+
 </style>
 <aside class="nav" id="nav" aria-label="Menu principal">
   <div class="nav-brand">
@@ -3232,7 +3261,7 @@ body.ct-editando .leaflet-container { user-select: none; -webkit-user-select: no
           <div class="legend" id="legend"></div>
           <div class="vg-mapa" id="vg-mapa" hidden></div>
         </div>
-        <div class="map-tools"><button class="btn small" data-act="fit-all">Ver tudo</button><button class="btn small" data-act="export">Exportar dados</button><button class="btn small" data-act="gps">Onde estou</button><button class="btn small" data-act="baixar-mapa" title="Guarda a imagem de satélite da área que está na tela para usar sem internet">Salvar mapa offline</button></div>
+        <div class="map-tools"><button class="btn small" data-act="fit-all">Ver tudo</button><button class="btn small so-edita" data-kml>Adicionar talhão (KML)</button><button class="btn small" data-act="export">Exportar dados</button><button class="btn small" data-act="gps">Onde estou</button><button class="btn small" data-act="baixar-mapa" title="Guarda a imagem de satélite da área que está na tela para usar sem internet">Salvar mapa offline</button></div>
         <div class="map-note" id="mapnote" hidden>A imagem de satélite não carregou. Os contornos dos talhões estão corretos; verifique a internet.</div>
         <div class="sheet" id="sheet" hidden></div>
       </div>
@@ -4314,7 +4343,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
   }
   function viewTalhoes() {
     tablePage('talhoes', {
-      kind: 'talhoes', title: 'Talhões', sub: 'Áreas de plantio com contorno no mapa.', extra: '<button class="btn" data-kml>Importar contorno (KML)</button> ',
+      kind: 'talhoes', title: 'Talhões', sub: 'Áreas de plantio com contorno no mapa.', extra: '<button class="btn so-edita" data-kml>Adicionar talhões (KML)</button> ',
       rows: () => S.data.talhoes.slice().sort((a, b) => (get('fazendas', a.fazenda_id)?.nome || '').localeCompare(get('fazendas', b.fazenda_id)?.nome || '', 'pt-BR') || a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true })),
       text: r => r.nome + ' ' + (get('fazendas', r.fazenda_id)?.nome || '') + ' ' + (get('produtores', r._prod)?.nome || ''),
       filter: () => '<option value="">Todas as situações</option>' + Object.entries(SIT).map(([k, s]) => `<option value="${k}">${esc(s.l)}</option>`).join(''),
@@ -6425,7 +6454,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     const VG = window.Vigor;
     SAT.linhas = L.featureGroup(ts.filter(t => t.geometry).map(t => { const sel = key(t.id) === key(SAT.tal), vi = VG && VG.info(t); return L.geoJSON(t.geometry, { style: { color: sel ? '#ffd400' : vi && vi.v ? vi.cl.c : '#ffffff', weight: sel ? 3.5 : vi && vi.alerta ? 3 : vi && vi.v ? 2.2 : 1.5, fill: false, dashArray: vi && vi.alerta && !sel ? '6 4' : null } }).bindTooltip(esc(nomeTal(t)) + (vi && vi.v ? ` · NDVI ${VG.f2(vi.v.ndvi)}${vi.alerta ? ' · precisa de visita' : ''}` : ''), { sticky: true }).on('click', () => { SAT.tal = key(t.id); viewSatelite(); }); })).addTo(SAT.map);
     if (VG) { VG.montar($('#vg-sat'), SAT.faz, { agendar: true, max: 8 }); const fk = SAT.faz; VG.imagem(fk).then(img => { if (SAT.faz !== fk) return; SAT.vgImgDados = img; if (img && !SAT.modoEscolhido) SAT.modo = 'vigor'; desenharSat(); }); }
-    if (!bb) { $('#sat-cenas').innerHTML = '<p class="muted">Esta fazenda não tem contorno de talhão. Importe o contorno em Talhões → Importar contorno (KML).</p>'; return; }
+    if (!bb) { $('#sat-cenas').innerHTML = '<p class="muted">Esta fazenda não tem contorno de talhão. Adicione o contorno em Talhões → Adicionar talhões (KML).</p>'; return; }
     const alvo = SAT.tal && get('talhoes', SAT.tal);
     if (alvo && alvo.geometry) SAT.map.fitBounds(L.geoJSON(alvo.geometry).getBounds(), { maxZoom: 16 }); else SAT.map.fitBounds([[bb[1], bb[0]], [bb[3], bb[2]]], { maxZoom: 16 });
     const chave = bb.map(x => x.toFixed(3)).join(',');
@@ -6492,42 +6521,78 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     };
     if (location.hash !== '#mapa') { location.hash = 'mapa'; setTimeout(ir, 250); } else ir();
   }
-  function importarContornos() {
+  // Juntar dois contornos num só (o talhão passa a ter mais de uma parte)
+  function somarGeo(a, b) {
+    const ps = g => !g ? [] : g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    const t = ps(a).concat(ps(b));
+    return t.length === 1 ? { type: 'Polygon', coordinates: t[0] } : { type: 'MultiPolygon', coordinates: t };
+  }
+  const areaGeom = g => { const ps = g.type === 'Polygon' ? [g.coordinates] : g.coordinates; return Math.round(ps.reduce((a, p) => a + areaGeo(p[0]) - p.slice(1).reduce((b, r) => b + areaGeo(r), 0), 0) * 100) / 100; };
+  // Adicionar talhões por arquivo KML/GeoJSON: nada do que já está cadastrado é apagado
+  function importarContornos(fazId) {
     if (!podeEditar()) { toast('Seu acesso é só de consulta.'); return; }
     const bg = document.createElement('div'); bg.className = 'modal-bg';
     const fz = S.data.fazendas.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-    bg.innerHTML = `<div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="kml-t"><header><h2 id="kml-t">Importar contorno dos talhões</h2><button class="x" data-close aria-label="Fechar">×</button></header>
-      <div style="padding:12px 18px;display:grid;gap:12px"><p class="muted" style="margin:0;font-size:13px">Use um arquivo KML (Google Earth) ou GeoJSON. Cada polígono vira um talhão. Se já existir um talhão com o mesmo nome na fazenda, só o contorno e a área são atualizados.</p>
-        <div class="grid2" style="gap:12px"><label class="field"><span>Fazenda</span><select id="kml-faz">${fz.map(f => `<option value="${esc(f.id)}" ${key(f.id) === key(S.sel.fazenda) ? 'selected' : ''}>${esc(f.nome)}</option>`).join('')}</select></label>
+    const fsel = key(fazId || S.sel.fazenda || '');
+    bg.innerHTML = `<div class="modal wide kml-mod" role="dialog" aria-modal="true" aria-labelledby="kml-t"><header><h2 id="kml-t">Adicionar talhões por arquivo (KML)</h2><button class="x" data-close aria-label="Fechar">×</button></header>
+      <div class="kml-b"><p class="kml-aviso"><b>Os talhões já cadastrados continuam como estão.</b> Cada desenho do arquivo vira um talhão novo nesta fazenda. Se algum desenho tiver o mesmo nome de um talhão que já existe, você escolhe o que fazer com ele.</p>
+        <div class="grid2" style="gap:12px"><label class="field"><span>Fazenda</span><select id="kml-faz">${fz.map(f => `<option value="${esc(f.id)}" ${key(f.id) === fsel ? 'selected' : ''}>${esc(f.nome)}</option>`).join('')}</select></label>
         <label class="field"><span>Arquivo (.kml ou .geojson)</span><input type="file" id="kml-arq" accept=".kml,.geojson,.json,application/vnd.google-earth.kml+xml,application/geo+json"></label></div>
+        <div class="kml-mapa" hidden><div id="kml-map"></div><div class="kml-leg"><span><i class="novo"></i>Do arquivo</span><span><i class="ja"></i>Já cadastrados</span></div></div>
         <div id="kml-prev"></div></div>
-      <footer><div class="right"><button class="btn" data-close>Cancelar</button><button class="btn primary" data-kml-ok disabled>Importar</button></div></footer></div>`;
+      <footer><span class="kml-resumo muted"></span><div class="right"><button class="btn" data-close>Cancelar</button><button class="btn primary" data-kml-ok disabled>Adicionar</button></div></footer></div>`;
     document.body.appendChild(bg);
-    let lista = [];
+    let lista = [], mm = null, lyJa = null, lyNovo = null;
+    const OPC = { novo: 'Criar talhão novo', somar: 'Somar ao contorno de ', trocar: 'Substituir o contorno de ' };
+    const mapa = () => {
+      const box = $('.kml-mapa', bg); if (!window.L || !lista.length) { box.hidden = true; return; }
+      box.hidden = false;
+      if (!mm) {
+        mm = L.map($('#kml-map', bg), { zoomControl: true, attributionControl: false, preferCanvas: true });
+        L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(mm);
+        lyJa = L.featureGroup().addTo(mm); lyNovo = L.featureGroup().addTo(mm);
+      }
+      lyJa.clearLayers(); lyNovo.clearLayers();
+      for (const t of S.talPorFaz.get(key($('#kml-faz', bg).value)) || []) if (t.geometry) L.geoJSON(t.geometry, { style: { color: '#ffffff', weight: 1.5, fillColor: '#ffffff', fillOpacity: 0.12 }, interactive: false }).addTo(lyJa);
+      lista.forEach(c => { if (!c.off) L.geoJSON(c.geometry, { style: { color: '#b1d243', weight: 2.5, fillColor: '#b1d243', fillOpacity: 0.35 } }).bindTooltip(esc(c.nome) + ' · ' + fmtHa(c.area) + ' ha', { sticky: true, className: 'lbl' }).addTo(lyNovo); });
+      setTimeout(() => { mm.invalidateSize(); const b = lyNovo.getLayers().length ? lyNovo.getBounds() : lyJa.getLayers().length ? lyJa.getBounds() : null; if (b) mm.fitBounds(b.pad(0.25), { maxZoom: 17 }); }, 30);
+    };
     const prev = () => {
       const fid = $('#kml-faz', bg).value, ts = S.talPorFaz.get(key(fid)) || [];
-      for (const c of lista) { const n = c.nome.trim().toLowerCase(); c.alvo = ts.find(t => [t.nome, nomeTal(t)].some(x => String(x || '').trim().toLowerCase() === n)) || null; }
-      $('#kml-prev', bg).innerHTML = lista.length ? `<div class="table-wrap"><table><thead><tr><th><input type="checkbox" data-kml-all checked aria-label="Todos"></th><th>Nome no arquivo</th><th class="r">Área (ha)</th><th>O que acontece</th></tr></thead><tbody>${lista.map((c, i) => `<tr><td><input type="checkbox" data-kml="${i}" ${c.off ? '' : 'checked'}></td><td><input type="text" data-kml-nome="${i}" value="${esc(c.nome)}" aria-label="Nome do talhão" style="width:100%"></td><td class="r">${fmtHa(c.area)}</td><td>${c.alvo ? '<span class="pill info">Atualiza contorno de ' + esc(c.alvo.nome) + '</span>' : '<span class="pill ok">Cria talhão novo</span>'}</td></tr>`).join('')}</tbody></table></div>` : '';
-      $('[data-kml-ok]', bg).disabled = !lista.some(c => !c.off);
+      for (const c of lista) { const n = c.nome.trim().toLowerCase(); c.alvo = ts.find(t => [t.nome, nomeTal(t)].some(x => String(x || '').trim().toLowerCase() === n)) || null; if (!c.alvo || !c.acao) c.acao = 'novo'; }
+      $('#kml-prev', bg).innerHTML = lista.length ? `<div class="table-wrap"><table><thead><tr><th><input type="checkbox" data-kml-all ${lista.every(c => !c.off) ? 'checked' : ''} aria-label="Todos"></th><th>Nome do talhão</th><th class="r">Área (ha)</th><th>O que acontece</th></tr></thead><tbody>${lista.map((c, i) => `<tr class="${c.off ? 'off' : ''}"><td><input type="checkbox" data-kml="${i}" ${c.off ? '' : 'checked'}></td><td><input type="text" data-kml-nome="${i}" value="${esc(c.nome)}" aria-label="Nome do talhão" style="width:100%"></td><td class="r num">${fmtHa(c.area)}</td><td>${c.alvo ? `<select data-kml-acao="${i}" aria-label="O que fazer">${Object.entries(OPC).map(([k, l]) => `<option value="${k}" ${c.acao === k ? 'selected' : ''}>${esc(l + (k === 'novo' ? '' : c.alvo.nome))}</option>`).join('')}</select>${c.acao === 'novo' ? '<small class="kml-dup">Já existe um talhão com este nome. Os dois ficam cadastrados.</small>' : c.acao === 'somar' ? `<small class="kml-dup">O talhão fica com ${fmtHa(num(c.alvo.area_ha) + c.area)} ha.</small>` : ''}` : '<span class="pill ok">Cria talhão novo</span>'}</td></tr>`).join('')}</tbody></table></div>` : '';
+      const on = lista.filter(c => !c.off), nn = on.filter(c => c.acao === 'novo').length;
+      $('.kml-resumo', bg).textContent = on.length ? [nn ? nn + (nn > 1 ? ' talhões novos' : ' talhão novo') : '', on.length - nn ? (on.length - nn) + ' contorno(s) alterado(s)' : ''].filter(Boolean).join(' · ') + ' · ' + fmtHa(on.reduce((a, c) => a + c.area, 0)) + ' ha' : '';
+      $('[data-kml-ok]', bg).disabled = !on.length;
+      mapa();
     };
     bg.addEventListener('change', async e => {
       if (e.target.id === 'kml-arq') { const f = e.target.files[0]; if (!f) return; try { lista = lerContornos(await f.text(), f.name); if (!lista.length) toast('Nenhum polígono encontrado no arquivo.'); lista.forEach((c, i) => { if (!c.nome) c.nome = 'Talhão ' + (i + 1); }); } catch (err) { toast('Não consegui ler o arquivo. Confira se é KML ou GeoJSON.'); lista = []; } prev(); }
       if (e.target.id === 'kml-faz') prev();
       if (e.target.matches('[data-kml]')) { lista[e.target.dataset.kml].off = !e.target.checked; prev(); }
       if (e.target.matches('[data-kml-all]')) { lista.forEach(c => c.off = !e.target.checked); prev(); }
-      if (e.target.matches('[data-kml-nome]')) { lista[e.target.dataset.kmlNome].nome = e.target.value.trim(); prev(); }
+      if (e.target.matches('[data-kml-nome]')) { lista[e.target.dataset.kmlNome].nome = e.target.value.trim(); lista[e.target.dataset.kmlNome].acao = null; prev(); }
+      if (e.target.matches('[data-kml-acao]')) { lista[e.target.dataset.kmlAcao].acao = e.target.value; prev(); }
     });
+    const fechar = () => { if (mm) mm.remove(); bg.remove(); };
     bg.addEventListener('click', async e => {
-      if (e.target === bg || e.target.closest('[data-close]')) return bg.remove();
-      if (!e.target.closest('[data-kml-ok]')) return;
-      const fid = $('#kml-faz', bg).value, faz = get('fazendas', fid); let n = 0;
+      if (e.target === bg || e.target.closest('[data-close]')) return fechar();
+      const ok = e.target.closest('[data-kml-ok]'); if (!ok) return;
+      const fid = $('#kml-faz', bg).value, faz = get('fazendas', fid); let n = 0; const ids = [];
+      ok.disabled = true;
       try {
         for (const c of lista.filter(x => !x.off)) {
-          const rec = c.alvo ? Object.assign({}, get('talhoes', c.alvo.id), { geometry: c.geometry, area_ha: c.area }) : { id: newId(), nome: c.nome, fazenda_id: faz.id, area_ha: c.area, geometry: c.geometry };
-          delete rec._prod; await Store.save('talhoes', rec); n++;
+          let rec;
+          if (c.alvo && c.acao === 'trocar') rec = Object.assign({}, get('talhoes', c.alvo.id), { geometry: c.geometry, area_ha: c.area });
+          else if (c.alvo && c.acao === 'somar') { const at = get('talhoes', c.alvo.id), g = somarGeo(at.geometry, c.geometry); rec = Object.assign({}, at, { geometry: g, area_ha: at.geometry ? Math.round((num(at.area_ha) + c.area) * 100) / 100 : c.area }); }
+          else rec = { id: newId(), nome: c.nome || 'Talhão novo', fazenda_id: faz.id, area_ha: c.area, geometry: c.geometry };
+          delete rec._prod; await Store.save('talhoes', rec); ids.push(rec.id); n++;
         }
-        toast(n + ' talhão(ões) importado(s).'); bg.remove();
-      } catch (err) { toast('Erro ao salvar: ' + (err.message || err)); }
+        toast(n === 1 ? 'Pronto: 1 talhão adicionado.' : 'Pronto: ' + n + ' talhões adicionados.'); fechar();
+        // mostra no mapa o que entrou
+        location.hash = 'mapa';
+        setTimeout(() => { if (ids.length === 1) selectTalhao(ids[0], true); else { S.sel = { produtor: faz.produtor_id, fazenda: faz.id, talhao: null }; afterSel(false); const b = boundsOf(ids.map(id => get('talhoes', id)).filter(Boolean)); if (b) map.fitBounds(b, { padding: [40, 40], maxZoom: 17 }); } }, 400);
+      } catch (err) { ok.disabled = false; toast('Erro ao salvar: ' + (err.message || err)); }
     });
   }
 
@@ -6614,7 +6679,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
 
   document.addEventListener('click', e => {
     const lg = e.target.closest('[data-leg]'); if (lg) { const n = lg.dataset.leg; if (S.ocultos.has(n)) S.ocultos.delete(n); else S.ocultos.add(n); styleAll(); drawLegend(); return; }
-    if (e.target.closest('[data-kml]')) { importarContornos(); return; }
+    if (e.target.closest('[data-kml]')) { importarContornos(S.sel.fazenda); return; }
     const ce = e.target.closest('[data-cfg-edit]'); if (ce) { const id = ce.dataset.cfgEdit; openForm('config', Object.assign({ id }, conf(id)), null, { fields: CFG_FIELDS[id] }); return; }
     const no = e.target.closest('[data-new-ord]'); if (no) { openForm('ordens', null, { status: 'Planejada', tipo: no.dataset.newOrd || undefined, data_prevista: today(), data_emissao: today(), vazao_l_ha: conf('preferencias').vazao_padrao ?? undefined, carencia_dias: conf('preferencias').carencia_padrao ?? undefined }); return; }
     const n = e.target.closest('[data-new]'); if (n) { openForm(n.dataset.new, null, n.dataset.new === 'monitoramentos' ? { data: today() } : n.dataset.new === 'ordens' ? { status: 'Planejada' } : {}); return; }
@@ -6745,7 +6810,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
   // Nome do pluviômetro de uma chuva, mesmo depois de excluído
   const nomePluv = c => { const r = get('pluviometros', c.pluviometro_id); return r ? (r.nome || key(r.id)) : c.pluviometro_nome ? c.pluviometro_nome + ' (excluído)' : '—'; };
   // Ponte para o modo campo (src/campo.js)
-  window.INOVA = { lerContornos, satTalhao: id => { const t = get('talhoes', id); if (!t) return; SAT.faz = key(t.fazenda_id); SAT.tal = key(t.id); if (location.hash === '#satelite') viewSatelite(); else location.hash = 'satelite'; }, updateBadges, climaFaz: id => { CL.faz = key(id); const v = $('#v-clima'); if (v && v.dataset.ready && !v.hidden) viewClima(); }, selectTalhao, selectFazenda, selectProdutor, previsao, atrasada, notificacoes, nomeDe, loadLib, imgDataUrl, custosOrdem, dataCusto, safraPorData, sugerirProdutos, insPorNome, conf, exportar, semaforo, fmtR, fmtHa0, diasDesde, num, safrasLista, ordemDaVisita, ehAdmin: () => S.papel === 'admin' || Store.mode !== 'supabase', COT, excluirPluv, nomePluv, S, VIEWS, KINDS, FIELDS, NOME, ORD_TIPOS, Store, SB, Sync, Off, get, key, rebuild, refresh, route, openForm, toast, esc, fazIdsOrdem, fazNomesOrdem, ordNaFaz, fmtHa, fmtInt, fmtDate, today, newId, nomeTal, culturaAtual, sincronizar, podeEditar, PAPEIS, icon, centroFaz, sair: () => sair() };
+  window.INOVA = { lerContornos, importarContornos, somarGeo, satTalhao: id => { const t = get('talhoes', id); if (!t) return; SAT.faz = key(t.fazenda_id); SAT.tal = key(t.id); if (location.hash === '#satelite') viewSatelite(); else location.hash = 'satelite'; }, updateBadges, climaFaz: id => { CL.faz = key(id); const v = $('#v-clima'); if (v && v.dataset.ready && !v.hidden) viewClima(); }, selectTalhao, selectFazenda, selectProdutor, previsao, atrasada, notificacoes, nomeDe, loadLib, imgDataUrl, custosOrdem, dataCusto, safraPorData, sugerirProdutos, insPorNome, conf, exportar, semaforo, fmtR, fmtHa0, diasDesde, num, safrasLista, ordemDaVisita, ehAdmin: () => S.papel === 'admin' || Store.mode !== 'supabase', COT, excluirPluv, nomePluv, S, VIEWS, KINDS, FIELDS, NOME, ORD_TIPOS, Store, SB, Sync, Off, get, key, rebuild, refresh, route, openForm, toast, esc, fazIdsOrdem, fazNomesOrdem, ordNaFaz, fmtHa, fmtInt, fmtDate, today, newId, nomeTal, culturaAtual, sincronizar, podeEditar, PAPEIS, icon, centroFaz, sair: () => sair() };
 })();
 
 /* INOVAAGRO — Levantamento de pragas, doenças e plantas daninhas da cana-de-açúcar.
@@ -6948,6 +7013,7 @@ window.Campo = (function () {
     navegar: '<path d="M12 3 5 21l7-4 7 4z"/>',
     chuva: '<path d="M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
     inicio: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',
+    kml: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M12 10v7M8.5 13.5h7"/>',
     contorno: '<path d="M5 8l6-4 8 4-1 10-9 2-5-6z"/><circle cx="5" cy="8" r="1.6" fill="currentColor"/><circle cx="19" cy="8" r="1.6" fill="currentColor"/><circle cx="9" cy="20" r="1.6" fill="currentColor"/>',
     historico: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4l3 2"/>',
     sino: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
@@ -6999,7 +7065,7 @@ window.Campo = (function () {
     ['Fertilização', [['Ordem de fertilização', 'adubo', t => ordem(t, 'Fertilização')]]],
     ['Controle biológico', [['Liberação de Cotesia', 'cotesia', t => cotesiaNova(t)]]],
     ['Clima', [['Registrar chuva', 'pluv', () => chuva()], ['Pluviômetros', 'pluv', () => pluvLista()]]],
-    ['Talhão', [['Editar contorno do talhão', 'contorno', t => contorno(t)]]],
+    ['Talhão', [['Adicionar talhão por KML', 'kml', () => I().importarContornos(pref.faz)], ['Editar contorno do talhão', 'contorno', t => contorno(t)]]],
   ];
 
   // ---------- Utilidades ----------
@@ -8326,7 +8392,7 @@ window.Campo = (function () {
       case 'filtro-h': filtroH = b.dataset.f; histLim = 40; historico(); break;
       case 'hist-mais': { const el = $('[data-pane="historico"]', root), y = el.scrollTop; histLim += 60; historico(); el.scrollTop = y; break; }
       case 'abrir-reg': { const r = I().get(b.dataset.k, b.dataset.id); if (!r) break; if (b.dataset.k === 'monitoramentos') abrirVisita(r); else I().openForm(b.dataset.k, r); break; }
-      case 'ativ': { const [, , fn] = ATIV[b.dataset.g][1][b.dataset.a]; const tt = b.closest('.cp-tela')._tal; const go = t => fn(t); if (ATIV[b.dataset.g][0] === 'Clima') { fn(); break; } if (!exigeEditar()) break; if (tt) go(tal(tt)); else comTalhao(go); break; }
+      case 'ativ': { const [, , fn] = ATIV[b.dataset.g][1][b.dataset.a]; const tt = b.closest('.cp-tela')._tal; const go = t => fn(t); if (ATIV[b.dataset.g][0] === 'Clima') { fn(); break; } if (!fn.length) { if (exigeEditar()) fn(); break; } if (!exigeEditar()) break; if (tt) go(tal(tt)); else comTalhao(go); break; }
       case 'voltar': if (V && !V.salva && (V.m.pontos.length || V.m.amostras_detalhe.length)) vSalvar(); voltarTela(); break;
       case 'fechar-sheet': fecharSheet(); break;
       case 'sync': sincronizarAgora(); break;
@@ -10523,6 +10589,7 @@ window.Contorno = (function () {
     arquivo: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M12 11v6M9 14l3 3 3-3"/>',
     baixar: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     ok: '<path d="m5 12 5 5 9-10"/>',
+    somar: '<path d="M4 6l5-2 5 3-1 6-5 1-4-4z"/><path d="M18 13v8M14 17h8"/>',
   };
   const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 
@@ -10549,6 +10616,7 @@ window.Contorno = (function () {
         <button class="btn" data-ct="desfazer" title="Desfazer a última mudança">${ic('desfazer')}<span>Desfazer</span></button>
         <button class="btn" data-ct="apagar" title="Apagar o ponto escolhido">${ic('apagar')}<span>Apagar ponto</span></button>
         <button class="btn" data-ct="arquivo" title="Usar o desenho de um arquivo KML ou GeoJSON">${ic('arquivo')}<span>Trocar por arquivo</span></button>
+        ${orig.length ? `<button class="btn" data-ct="somar" title="Juntar ao contorno atual o desenho de um arquivo KML ou GeoJSON, sem apagar o que já existe">${ic('somar')}<span>Somar arquivo</span></button>` : ''}
         ${orig.length ? `<button class="btn ct-so-pc" data-ct="baixar" title="Baixar o contorno atual em KML (abre no Google Earth)">${ic('baixar')}<span>Baixar KML</span></button>` : ''}
       </div>
       <label class="ct-chk"><input type="checkbox" data-ct-area checked><span></span></label>
@@ -10648,7 +10716,7 @@ window.Contorno = (function () {
       case 'desfazer': desfazer(); break;
       case 'apagar': apagar(); break;
       case 'baixar': baixarKml(E.t); break;
-      case 'arquivo': $('[data-ct-arq]', E.bar).click(); break;
+      case 'arquivo': case 'somar': E.arqModo = b.dataset.ct; $('[data-ct-arq]', E.bar).click(); break;
       case 'cancelar':
         if (E.mudou && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Descartar mudanças?'; setTimeout(() => { if (E && b.isConnected) { delete b.dataset.sure; b.textContent = 'Cancelar'; } }, 3500); return; }
         sair(false); break;
@@ -10669,18 +10737,19 @@ window.Contorno = (function () {
     const alvo = String(E.t.nome || '').trim().toLowerCase();
     const ord = lista.map((c, i) => ({ c, i })).sort((a, b) => (String(b.c.nome).trim().toLowerCase() === alvo) - (String(a.c.nome).trim().toLowerCase() === alvo));
     const el = $('.ct-lista', E.bar); el.hidden = false;
-    el.innerHTML = `<div class="ct-lh"><b>O arquivo tem ${lista.length} desenhos. Qual é o deste talhão?</b><button class="ct-x" data-ct="lista-x" aria-label="Fechar">×</button></div>
+    el.innerHTML = `<div class="ct-lh"><b>O arquivo tem ${lista.length} desenhos. ${E.arqModo === 'somar' ? 'Qual quer somar a este talhão?' : 'Qual é o deste talhão?'}</b><button class="ct-x" data-ct="lista-x" aria-label="Fechar">×</button></div>
       <div class="ct-li">${ord.map(({ c, i }) => `<button data-ct="usar" data-i="${i}"><span>${esc(c.nome || 'Sem nome')}${String(c.nome).trim().toLowerCase() === alvo ? ' <em>mesmo nome</em>' : ''}</span><span class="num">${ha(c.area)} ha</span></button>`).join('')}</div>`;
   }
   function usar(i) {
     const c = E.arq && E.arq[i]; if (!c) return;
     guardar();
-    E.polys = paraPolys(c.geometry); E.desenhando = false; E.sel = null; E.mudou = true;
+    const novos = paraPolys(c.geometry), somar = E.arqModo === 'somar' && E.polys.some(p => p[0] && p[0].length >= 3);
+    E.polys = somar ? E.polys.filter(p => p[0] && p[0].length >= 3).concat(novos) : novos; E.desenhando = false; E.sel = null; E.mudou = true;
     $('.ct-lista', E.bar).hidden = true;
     if (E.dz) { E.map.doubleClickZoom.enable(); E.dz = false; }
     E.map.fitBounds(L.polygon(E.polys).getBounds(), enq(E.opts));
     redesenhar();
-    I().toast('Desenho do arquivo carregado. Confira no mapa e toque em Salvar contorno.');
+    I().toast(somar ? 'Desenho somado ao contorno. Confira no mapa e toque em Salvar contorno.' : 'Desenho do arquivo carregado. Confira no mapa e toque em Salvar contorno.');
   }
   async function salvar(b) {
     const geometry = paraGeo(E.polys); if (!geometry) return;
