@@ -87,9 +87,9 @@
     const alvos = (ids || []).map(id => N.get('talhoes', id)).filter(Boolean), area = alvos.reduce((a, t) => a + (+t.area_ha || 0), 0);
     const um = [...porF.entries()].map(([f, tids]) => {
       const fa = N.get('fazendas', f), nm = esc(fa ? fa.nome : 'Fazenda');
-      if (!tids.length) { const m = svg([], Object.assign({}, opts, { fazIds: [f], largura: 420, alto: 240 })); return `<div class="ma-fz ma-fz-vazia"><div class="ma-fz-h"><b>${nm}</b><span>nenhum talhão marcado</span></div>${m || '<div class="ma-vazio"><span>Fazenda sem contorno no mapa.</span></div>'}${m && opts.clicavel ? '<em class="ma-fz-dica">Toque nos talhões para incluir</em>' : ''}</div>`; }
+      if (!tids.length) { const m = svg([], Object.assign({}, opts, { fazIds: [f], largura: 420, alto: 240 })); return `<div class="ma-fz ma-fz-vazia"><div class="ma-fz-h"><b title="${nm}">${nm}</b><span>nenhum talhão marcado</span></div>${m || '<div class="ma-vazio"><span>Fazenda sem contorno no mapa.</span></div>'}${m && opts.clicavel ? '<em class="ma-fz-dica">Toque nos talhões para incluir</em>' : ''}</div>`; }
       const ar = tids.reduce((a, id) => a + (+(N.get('talhoes', id) || {}).area_ha || 0), 0), m = svg(tids, Object.assign({}, opts, { largura: 420, alto: 240 }));
-      return `<div class="ma-fz"><div class="ma-fz-h"><b>${nm}</b><span>${tids.length} talhão(ões) · ${N.fmtHa(ar)} ha</span></div>${m || '<div class="ma-vazio"><span>Talhões sem contorno no mapa.</span></div>'}</div>`;
+      return `<div class="ma-fz"><div class="ma-fz-h"><b title="${nm}">${nm}</b><span>${tids.length} talhão(ões) · ${N.fmtHa(ar)} ha</span></div>${m || '<div class="ma-vazio"><span>Talhões sem contorno no mapa.</span></div>'}</div>`;
     }).join('');
     return `<div class="ma-box ma-multi"><div class="ma-h"><b>${opts.titulo || 'Mapa da área'}</b><span>${porF.size} fazendas · ${alvos.length} talhão(ões) · ${N.fmtHa(area)} ha</span></div><div class="ma-grade">${um}</div><div class="ma-leg"><span><i class="ma-l-alvo"></i>${opts.legAlvo || 'Área da recomendação'}</span><span><i class="ma-l-viz"></i>Demais talhões da fazenda</span>${opts.clicavel ? '<em>Toque no talhão para marcar ou desmarcar</em>' : ''}</div></div>`;
   }
