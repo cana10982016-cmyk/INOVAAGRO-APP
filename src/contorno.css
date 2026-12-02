@@ -56,3 +56,32 @@ body.ct-editando .leaflet-container { user-select: none; -webkit-user-select: no
 .ct-cel .ct-pt.v i { width: 16px; height: 16px; border-width: 3px; } .ct-cel .ct-pt.v.sel i { width: 20px; height: 20px; } .ct-cel .ct-pt.m i { width: 14px; height: 14px; }
 .cp-editando #cp-card, .cp-editando .cp-tools, .cp-editando .cp-fab, .cp-editando .cp-leg { display: none !important; }
 @media (max-width: 720px) { .ct-bar:not(.cel) { top: auto; bottom: 12px; } .ct-bar:not(.cel) .ct-so-pc { display: none; } }
+
+/* Adicionar talhões por arquivo (importarContornos em src/app.js) */
+.kml-b { padding: 12px 18px; display: grid; gap: 12px; }
+.kml-aviso { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); padding: 10px 12px; border-radius: 8px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--brand) 18%, transparent); }
+.kml-aviso b { color: var(--fg); font-weight: 600; }
+.kml-mapa { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; position: relative; }
+.kml-mapa[hidden] { display: none; }
+#kml-map { height: 260px; background: #2a2f26; }
+.kml-leg { position: absolute; left: 8px; bottom: 8px; z-index: 500; display: flex; gap: 10px; background: rgba(20,24,16,.72); color: #fff; font-size: 12px; padding: 5px 9px; border-radius: 99px; }
+.kml-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.kml-leg i.novo { background: #b1d243; } .kml-leg i.ja { background: rgba(255,255,255,.5); border: 1px solid #fff; }
+.kml-mod tr.off td { opacity: .5; }
+.kml-mod select[data-kml-acao] { width: 100%; }
+.kml-dup { display: block; margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+.kml-mod footer { display: flex; align-items: center; gap: 10px; }
+.kml-resumo { font-size: 12.5px; }
+@media (max-width: 720px) { #kml-map { height: 220px; } .kml-mod .grid2 { grid-template-columns: 1fr; } }
+.kml-b, .kml-b > * { min-width: 0; }
+@media (max-width: 720px) {
+  .kml-mod .table-wrap { overflow: visible; }
+  .kml-mod table, .kml-mod tbody { display: block; width: 100%; }
+  .kml-mod thead { display: none; }
+  .kml-mod tr { display: grid; grid-template-columns: 28px 1fr auto; gap: 6px 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line-2); }
+  .kml-mod td { display: block; padding: 0 !important; border: 0 !important; }
+  .kml-mod td:last-child { grid-column: 2 / -1; }
+  .kml-mod td input[type="text"] { width: 100%; }
+  .kml-mod footer { flex-wrap: wrap; } .kml-mod .kml-resumo { flex: 1 1 100%; }
+}
+.kml-dup { white-space: normal; }
