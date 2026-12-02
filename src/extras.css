@@ -109,3 +109,8 @@
 .lt-pr { display: flex; gap: 6px; flex-wrap: wrap; } .lt-pr .pill { white-space: normal; display: inline-block; height: auto; border-radius: 10px; line-height: 1.4; padding: 3px 10px; }
 .lt-rc { color: var(--fg); background: var(--surface-2); border-radius: 8px; padding: 6px 9px; }
 @media (max-width: 760px) { .lt-sfh { grid-template-columns: 1fr 22px; } .lt-chips { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; } .lt-chips span { min-width: 54px; } }
+
+/* Ordem: condição com sinal (< 30 °C, > 55 %) */
+.cond-in { display: flex; min-width: 0; }
+.cond-in select { flex: none; width: 58px; padding: 0 22px 0 12px; border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-width: 0; font-weight: 600; color: var(--brand); background-color: color-mix(in srgb, var(--brand) 6%, var(--surface)); background-position: right 6px center; }
+.cond-in input { flex: 1; min-width: 0; color: var(--fg); border-top-left-radius: 0; border-bottom-left-radius: 0; }
