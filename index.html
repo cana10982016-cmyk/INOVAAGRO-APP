@@ -2259,6 +2259,11 @@ body.campo-on .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); ma
 .lt-rc { color: var(--fg); background: var(--surface-2); border-radius: 8px; padding: 6px 9px; }
 @media (max-width: 760px) { .lt-sfh { grid-template-columns: 1fr 22px; } .lt-chips { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; } .lt-chips span { min-width: 54px; } }
 
+/* Ordem: condição com sinal (< 30 °C, > 55 %) */
+.cond-in { display: flex; min-width: 0; }
+.cond-in select { flex: none; width: 58px; padding: 0 22px 0 12px; border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-width: 0; font-weight: 600; color: var(--brand); background-color: color-mix(in srgb, var(--brand) 6%, var(--surface)); background-position: right 6px center; }
+.cond-in input { flex: 1; min-width: 0; color: var(--fg); border-top-left-radius: 0; border-bottom-left-radius: 0; }
+
 /* ===== Agenda da equipe — src/agenda.js ===== */
 .agd .head-acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .agd-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -3427,9 +3432,9 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
       { k: 'aplicador_id', l: 'Aplicador', t: 'ref', kind: 'aplicadores' },
       { k: 'maquina_id', l: 'Máquina', t: 'ref', kind: 'maquinas' },
       { k: 'vazao_l_ha', l: 'Vazão (L/ha)', t: 'number' },
-      { k: 'temperatura_c', l: 'Temperatura (°C)', t: 'number' },
-      { k: 'umidade_pct', l: 'Umidade (%)', t: 'number' },
-      { k: 'vento_kmh', l: 'Vento (km/h)', t: 'number' },
+      { k: 'temperatura_c', l: 'Temperatura (°C)', t: 'cond', op: '<' },
+      { k: 'umidade_pct', l: 'Umidade (%)', t: 'cond', op: '>' },
+      { k: 'vento_kmh', l: 'Vento (km/h)', t: 'cond', op: '<' },
       { k: 'direcao_vento', l: 'Direção do vento', t: 'select', opts: ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'] },
       { k: 'carencia_dias', l: 'Carência (dias)', t: 'number' },
       { k: 'bico', l: 'Bico' },
@@ -4892,12 +4897,17 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
       g.classList.toggle('ofz-g-on', on.length > 0);
     }
   }
+  // Condições da aplicação com sinal: temperatura < 30, umidade > 55, vento < 10
+  const COND_OPS = [['<', 'menor que'], ['≤', 'até'], ['=', 'igual a'], ['≥', 'pelo menos'], ['>', 'maior que']];
+  const COND_ANTIGO = { temperatura_c: '', umidade_pct: '>', vento_kmh: '' }; // como as ordens antigas eram mostradas
+  function condTxt(o, k, un, pdf) { const v = o[k]; if (v == null || v === '') return ''; let op = o[k + '_op'] ?? COND_ANTIGO[k] ?? ''; if (pdf) op = op.replace('≤', '<=').replace('≥', '>='); return (op ? op + ' ' : '') + Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + un; }
   function fieldHtml(f, v) {
     const id = 'fld-' + f.k, req = f.req ? ' required' : '', ph = f.ph ? ` placeholder="${esc(f.ph)}"` : '';
     let input;
     switch (f.t) {
       case 'textarea': input = `<textarea id="${id}" name="${f.k}"${ph}${req}>${esc(v)}</textarea>`; break;
       case 'number': input = `<input type="number" step="any" id="${id}" name="${f.k}" value="${esc(v)}"${req}>`; break;
+      case 'cond': { const op = f.opAtual || f.op; input = `<span class="cond-in"><select name="${f.k}_op" aria-label="${esc(f.l)}: menor ou maior">${COND_OPS.map(([o, d]) => `<option value="${o}" ${o === op ? 'selected' : ''} title="${d}">${o}</option>`).join('')}</select><input type="number" step="any" inputmode="decimal" id="${id}" name="${f.k}" value="${esc(v)}" placeholder="${f.op === '>' ? 'mínimo' : 'máximo'}"${req}></span>`; break; }
       case 'date': input = `<input type="date" id="${id}" name="${f.k}" value="${esc(v)}"${req}>`; break;
       case 'select': input = `<select id="${id}" name="${f.k}"${req}><option value="">Selecione…</option>${f.opts.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}${v && !f.opts.includes(v) ? `<option selected>${esc(v)}</option>` : ''}</select>`; break;
       case 'produtor': input = `<select id="${id}" name="${f.k}"${req}><option value="">Selecione…</option>${S.data.produtores.map(p => `<option value="${esc(p.id)}" ${key(p.id) === key(v) ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>`; break;
@@ -4968,7 +4978,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     const bg = document.createElement('div');
     bg.className = 'modal-bg';
     bg.innerHTML = `<div class="modal ${(kind === 'monitoramentos' && rec.pontos) || kind === 'controles' || kind === 'ordens' || kind === 'silobolsas' ? 'wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="mtitle"><header><h2 id="mtitle">${kind === 'controles' && rec.tipo === COT ? (isNew ? 'Nova liberação de Cotesia' : 'Liberação de Cotesia') : `${isNew ? (NOVA[kind] ? 'Nova ' : 'Novo ') : podeEditar() ? 'Editar ' : ''}${esc(NOME[kind])}`}</h2><button class="x" data-close aria-label="Fechar">×</button></header>
-      <form novalidate>${fields.map(f => fieldHtml(f, f.t === 'talhoes' ? (f.porFaz ? talChecksFazs(fazIdsOrdem(rec), rec.talhao_ids) : talChecks(rec.fazenda_id, rec.talhao_ids)) : f.t === 'fazendas' ? fazIdsOrdem(rec) : rec[f.k])).join('')}</form>
+      <form novalidate>${fields.map(f => fieldHtml(f.t === 'cond' ? Object.assign({}, f, { opAtual: rec[f.k + '_op'] || (rec[f.k] != null && COND_ANTIGO[f.k]) || f.op }) : f, f.t === 'talhoes' ? (f.porFaz ? talChecksFazs(fazIdsOrdem(rec), rec.talhao_ids) : talChecks(rec.fazenda_id, rec.talhao_ids)) : f.t === 'fazendas' ? fazIdsOrdem(rec) : rec[f.k])).join('')}</form>
       ${detalhes(kind, rec)}
       <footer>${isNew ? '' : '<button class="btn danger" data-del>Excluir</button>'}${kind === 'talhoes' && !isNew ? `${podeEditar() ? `<button class="btn" data-contorno>${rec.geometry ? 'Editar contorno no mapa' : 'Desenhar contorno no mapa'}</button>` : ''}${rec.geometry ? '<button class="btn" data-kml-baixar>Baixar KML</button>' : ''}` : ''}${kind === 'ordens' && !isNew ? `<button class="btn" data-receita>${icon('pdf')} Receita PDF</button>` : ''}${kind === 'ordens' ? `<button class="btn" data-wa-ordem>${icon('whats')} WhatsApp</button>` : ''}${kind === 'monitoramentos' && !isNew ? `<button class="btn" data-visita-pdf>${icon('pdf')} Relatório PDF</button><button class="btn" data-wa-visita>${icon('whats')} WhatsApp</button>${podeEditar() || rec.ordem_id ? `<button class="btn" data-mon-ordem>${icon('sugestao')} ${rec.ordem_id && get('ordens', rec.ordem_id) ? 'Ver ordem gerada' : rec.recomendacao && (rec.recomendacao.produtos || []).length ? 'Gerar ordem da recomendação' : 'Criar ordem'}</button>` : ''}` : ''}<div class="right"><button class="btn" data-close>${podeEditar() ? 'Cancelar' : 'Fechar'}</button><button class="btn primary" data-save>Salvar</button></div></footer></div>`;
     document.body.appendChild(bg);
@@ -5040,7 +5050,8 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
           if (f.t === 'talhoes') { out[f.k] = [...form.querySelectorAll('input[name="talhao_ids"]:checked')].map(i => { const t = get('talhoes', i.value); return t ? t.id : i.value; }); continue; }
           let v = form.elements[f.k].value.trim();
           if (f.req && !v) { missing = missing || f; continue; }
-          if (f.t === 'number') v = v === '' ? null : Number(v);
+          if (f.t === 'cond') { out[f.k + '_op'] = v === '' ? null : form.elements[f.k + '_op'].value; v = v === '' ? null : Number(v); }
+          else if (f.t === 'number') v = v === '' ? null : Number(v);
           else if (['produtor', 'fazenda', 'talhao', 'ref'].includes(f.t)) { const k2 = f.t === 'ref' ? f.kind : { produtor: 'produtores', fazenda: 'fazendas', talhao: 'talhoes' }[f.t]; const r = get(k2, v); v = r ? r.id : (v || null); }
           else v = v || null;
           out[f.k] = v;
@@ -5809,7 +5820,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     const gerais = [['Nome da aplicação', o.titulo], ['Dia da emissão', fmtDate(o.data_emissao || o.criado_em || o.data_prevista)], ['Data prevista', fmtDate(o.data_prevista)], ['Estado', o.status || 'Planejada'], ['Aplicador', o.aplicador_id ? nomeRef('aplicadores', o.aplicador_id) : ''], ['Máquina', o.maquina_id ? nomeRef('maquinas', o.maquina_id) : ''], ['Bico', o.bico], ['Tipo de trabalho', o.tipo], ['Responsável', o.responsavel], ['Etiquetas', (o.etiquetas || []).join(', ')], ['Observações', o.obs]].map(([a, b]) => [a + ':', b || '']);
     doc.autoTable({ startY: 40, margin: { left: M }, tableWidth: COL, head: [[{ content: 'Dados gerais', colSpan: 2 }]], body: gerais, theme: 'plain', headStyles: headSt, styles: { fontSize: 8.5, cellPadding: { top: 1.6, bottom: 1.6, left: 2.5, right: 1.5 }, textColor: TINTA }, columnStyles: { 0: { fontStyle: 'bold', cellWidth: 34 } } });
     const yG = doc.lastAutoTable.finalY;
-    const cond = [['Taxa:', (o.vazao_l_ha ?? 0) + ' L/ha', 'Umidade:', '> ' + (o.umidade_pct ?? 0) + ' %'], ['Temperatura:', (o.temperatura_c ?? 0) + ' °C', 'Carência:', (o.carencia_dias ?? 0) + ' dias'], ['Direção do vento:', o.direcao_vento || '', 'Vel. do vento:', (o.vento_kmh ?? 0) + ' km/h']];
+    const cond = [['Taxa:', (o.vazao_l_ha ?? 0) + ' L/ha', 'Umidade:', condTxt(o, 'umidade_pct', ' %', 1) || '—'], ['Temperatura:', condTxt(o, 'temperatura_c', ' °C', 1) || '—', 'Carência:', (o.carencia_dias ?? 0) + ' dias'], ['Direção do vento:', o.direcao_vento || '', 'Vel. do vento:', condTxt(o, 'vento_kmh', ' km/h', 1) || '—']];
     doc.autoTable({ startY: 40, margin: { left: X2 }, tableWidth: COL, head: [[{ content: 'Condições recomendadas', colSpan: 4 }]], body: cond, theme: 'plain', headStyles: headSt, styles: { fontSize: 8.5, cellPadding: 1.8, textColor: TINTA }, columnStyles: { 0: { fontStyle: 'bold', halign: 'right', cellWidth: 29 }, 1: { cellWidth: 15 }, 2: { fontStyle: 'bold', halign: 'right', cellWidth: 23 } } });
     let y = Math.max(yG, doc.lastAutoTable.finalY) + 8;
     // Talhões e insumos: lado a lado; com várias fazendas ou muitos talhões, um embaixo do outro
@@ -5908,7 +5919,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     const ps = o.produtos || [];
     if (ps.length) { L.push('', '*Produtos (na ordem do tanque):*'); ps.forEach((p, i) => L.push(`${i + 1}. ${p.produto} — ${n3(p.dose)} ${p.unidade || ''}${num(o.area_ha) && p.dose != null ? ` (total ${n3(Math.round(p.dose * o.area_ha * 100) / 100)} ${String(p.unidade || '').split('/')[0]})` : ''}`)); }
     else if (o.insumos) L.push('', o.insumos);
-    const c = [o.vazao_l_ha != null && `vazão ${n3(o.vazao_l_ha)} L/ha`, o.carencia_dias != null && `carência ${o.carencia_dias} dias`, o.bico && `bico ${o.bico}`].filter(Boolean);
+    const c = [o.vazao_l_ha != null && `vazão ${n3(o.vazao_l_ha)} L/ha`, condTxt(o, 'temperatura_c', ' °C') && 'temperatura ' + condTxt(o, 'temperatura_c', ' °C'), condTxt(o, 'umidade_pct', '%') && 'umidade ' + condTxt(o, 'umidade_pct', '%'), condTxt(o, 'vento_kmh', ' km/h') && 'vento ' + condTxt(o, 'vento_kmh', ' km/h'), o.carencia_dias != null && `carência ${o.carencia_dias} dias`, o.bico && `bico ${o.bico}`].filter(Boolean);
     if (c.length) L.push('', 'Condições: ' + c.join(' · '));
     if (o.obs) L.push('', o.obs);
     L.push('', assinatura());
