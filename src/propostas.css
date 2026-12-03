@@ -160,3 +160,26 @@
 .pp-tag { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--info); background: color-mix(in srgb, var(--info) 12%, transparent); border-radius: 4px; padding: 1px 6px; margin-right: 6px; vertical-align: 1px; }
 .pp-form textarea.pp-trat { font-variant-numeric: tabular-nums; line-height: 1.55; min-height: 120px; }
 .field > span small { font-weight: 400; }
+/* Busca de produto nos tratamentos */
+.pp-prod { display: grid; gap: 8px; margin-top: -4px; }
+.pp-prod-busca { position: relative; }
+.pp-prod-busca svg { position: absolute; left: 11px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.pp-prod-busca input { width: 100%; padding-left: 34px !important; }
+.pp-prod-res { border: 1px solid var(--line, #e2e2dc); border-radius: 10px; background: var(--surface, #fff); overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.06); }
+.pp-prod-res[hidden] { display: none; }
+.pp-res-i { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--line, #eeeee8); }
+.pp-res-i > div:first-child { display: grid; gap: 1px; min-width: 0; }
+.pp-res-i b { font-size: 14px; }
+.pp-res-i span, .pp-prod-i span { font-size: 12.5px; color: var(--muted); }
+.pp-res-b { display: flex; gap: 6px; flex-shrink: 0; }
+.pp-res-v { margin: 0; padding: 10px 12px; font-size: 13px; color: var(--muted); }
+.pp-res-web { display: block; padding: 9px 12px; font-size: 13px; color: var(--brand, #4f7a3a); font-weight: 500; text-decoration: none; background: var(--bg, #f7f7f3); }
+.pp-res-web:hover { text-decoration: underline; }
+.pp-prods:empty { display: none; }
+.pp-prods { display: grid; gap: 4px; }
+.pp-prods-t { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 2px; }
+.pp-prod-i { display: grid; gap: 1px; padding: 7px 10px 7px 12px; border-left: 3px solid #d9d9d2; background: var(--bg, #f7f7f3); border-radius: 0 8px 8px 0; }
+.pp-prod-i.ok { border-left-color: var(--brand, #4f7a3a); }
+.pp-prod-i b { font-size: 13.5px; }
+.pp-prod-i a { color: var(--brand, #4f7a3a); }
+@media (max-width: 640px) { .pp-res-i { flex-direction: column; align-items: stretch; } .pp-res-b .btn { flex: 1; } }
