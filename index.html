@@ -10066,6 +10066,34 @@ window.Propostas = (function () {
     if (p.avaliacoes) L.push('Avaliações: ' + p.avaliacoes);
     return L.join('\n');
   }
+  // Formatação para o PDF: CNPJ/CPF, telefone, CREA e textos que vieram todos em maiúsculas
+  const digitos = x => String(x || '').replace(/\D/g, '');
+  const fmtDoc = x => { const d = digitos(x); return d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : d.length === 11 && !/[./-]/.test(x) ? d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : String(x || '').trim(); };
+  const fmtFone = x => { let d = digitos(x); if (d.length > 11 && d.startsWith('55')) d = d.slice(2); return d.length === 11 ? d.replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3') : d.length === 10 ? d.replace(/^(\d{2})(\d{4})(\d{4})$/, '($1) $2-$3') : String(x || '').trim(); };
+  const MIN = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'a', 'o']), SIGLAS = /^(?!AV$|NO$|NA$|AO$|OU$)(LTDA|ME|EPP|EIRELI|S\/A|SA|KM|CEP|[A-Z]{2})$/;
+  const cap = x => { const t = String(x || '').trim(); if (!t || /[a-zà-ú]/.test(t)) return t; return t.split(/(\s+)/).map((w, i) => /^\s+$/.test(w) ? w : SIGLAS.test(w.replace(/[.,;:)]+$/, '')) && !MIN.has(w.toLowerCase()) ? w : i && MIN.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0) + w.slice(1).toLowerCase()).join(''); };
+  const fraseCap = x => { const t = String(x || '').trim(); return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; };
+  const creaFmt = x => { const t = String(x || '').trim(), m = t.match(/^([\d.\-\/]+)\s*CREA\s*[-/]?\s*([A-Z]{2})$/i) || t.match(/^CREA\s*[-/]?\s*([A-Z]{2})\s*[:nº°.]*\s*([\d.\-\/]+)$/i); if (!m) return t; return /^CREA/i.test(t) ? 'CREA-' + m[1].toUpperCase() + ' ' + m[2] : 'CREA-' + m[2].toUpperCase() + ' ' + m[1]; };
+  // Dados do cliente: campos próprios ou, se vierem colados de uma consulta de CNPJ, extrai o que importa
+  function dadosCli(p) {
+    const lin = String(p.cliente_dados || '').split('\n').map(x => x.replace(/^[\s•·*-]+/, '').trim()).filter(Boolean);
+    let cnpj = p.cliente_cnpj || '', ie = p.cliente_ie || '', end = p.cliente_end || '', cid = p.cliente_cidade || '';
+    const extra = []; let cep = '';
+    for (const l of lin) {
+      const doc = l.match(/\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}/), kv = l.match(/^([^:]{2,30}):\s*(.+)$/), k = kv ? norm(kv[1]) : '';
+      if (/raz[aã]o social|nome fantasia|situa[cç][aã]o|data de abertura|atividade|cnae|natureza|porte|capital|abertura/i.test(k)) continue;
+      if (/^(inscri[cç][aã]o estadual|ie)$/.test(k)) { ie = ie || kv[2]; continue; }
+      if (/^(endereco|logradouro)$/.test(k)) { end = end || kv[2]; continue; }
+      if (/^(cidade|municipio)$/.test(k)) { cid = cid || kv[2]; continue; }
+      if (k === 'cep') { cep = kv[2]; continue; }
+      if (/^(telefone|e-?mail|email)$/.test(k)) continue;
+      if (doc) { cnpj = cnpj || doc[0]; const ie2 = l.match(/(?:IE|Inscri[cç][aã]o Estadual)[:\s]*([\w.\-\/]+)/i); if (ie2) ie = ie || ie2[1]; const resto = l.replace(/^.*?(CNPJ[:\s]*)?\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}.*?(\(matriz\)|\(filial\))?\.?\s*/i, '').replace(/(?:·\s*)?(?:IE|Inscri[cç][aã]o Estadual)[:\s]*[\w.\-\/]+/i, '').trim(); if (resto.length > 8) extra.push(resto); continue; }
+      extra.push(kv ? kv[1] + ': ' + kv[2] : l);
+    }
+    if (cep && !/cep|\d{5}-?\d{3}/i.test(cid)) cid = (cid ? cid + ', ' : '') + 'CEP ' + cep;
+    return { cnpj: cnpj ? fmtDoc(cnpj) : '', ie, end: cap(end), cid: cap(cid), extra: extra.slice(0, 2) };
+  }
+  const TIT_EXP = 'Proposta de trabalho – ensaio em cana-de-açúcar';
   const extenso = d => new Date((d || hoje()) + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
   const APRES = 'Apresentamos nossa proposta de assistência técnica para a sua lavoura de cana-de-açúcar. O trabalho reúne visitas de campo regulares, monitoramento de pragas com níveis de controle, recomendações técnicas e relatórios com mapas, para apoiar decisões rápidas e reduzir perdas de produtividade.';
 
@@ -10203,7 +10231,7 @@ window.Propostas = (function () {
   function virarExp(p) {
     const vazio = !(p.itens || []).some(i => i.descricao || n(i.valor_unit));
     Object.assign(p, { tipo: 'Experimental' });
-    if (!p.titulo || p.titulo === 'Assistência técnica em cana-de-açúcar') p.titulo = 'Proposta de trabalho – ensaio em cana-de-açúcar';
+    if (!p.titulo || p.titulo === 'Assistência técnica em cana-de-açúcar') p.titulo = '';
     if (p.apresentacao === APRES) p.apresentacao = '';
     if (!p.cultura) p.cultura = 'Cana-de-açúcar';
     if (!p.delineamento) p.delineamento = DELIN[0];
@@ -10216,7 +10244,7 @@ window.Propostas = (function () {
   }
   function virarCons(p) {
     p.tipo = 'Consultoria';
-    if (!p.titulo || /^Proposta de trabalho – ensaio/.test(p.titulo)) p.titulo = 'Assistência técnica em cana-de-açúcar';
+    if (!p.titulo || p.titulo === TIT_EXP) p.titulo = 'Assistência técnica em cana-de-açúcar';
     if (!p.apresentacao) p.apresentacao = APRES;
     if (p.pagamento_txt === PAG_EXP) p.pagamento_txt = '';
   }
@@ -10262,7 +10290,12 @@ window.Propostas = (function () {
       const pr = p.produtor_id ? I().get('produtores', p.produtor_id) : null;
       return `<section><h3><i>1</i>Empresa contratante</h3><div class="pp-g">
         ${campo('Empresa (cliente)', `<input type="text" name="cliente_nome" list="pp-cli" value="${esc(pr ? pr.nome : p.cliente_nome || '')}" placeholder="Ex.: nome da empresa de insumos" autocomplete="off">`, 'full')}
-        ${campo('Dados da empresa para o PDF', `<textarea name="cliente_dados" rows="3" placeholder="CNPJ, inscrição estadual e endereço completo">${esc(p.cliente_dados || '')}</textarea>`, 'full')}
+        ${campo('CNPJ', `<input type="text" name="cliente_cnpj" inputmode="numeric" value="${esc(p.cliente_cnpj || '')}" placeholder="00.000.000/0000-00">`)}
+        ${campo('Inscrição estadual', `<input type="text" name="cliente_ie" value="${esc(p.cliente_ie || '')}" placeholder="Ou Isento">`)}
+        ${campo('Endereço', `<input type="text" name="cliente_end" value="${esc(p.cliente_end || '')}" placeholder="Rua, número, bairro">`, 'full')}
+        ${campo('Cidade / UF / CEP', `<input type="text" name="cliente_cidade" value="${esc(p.cliente_cidade || '')}" placeholder="Ex.: Barueri - SP, CEP 06460-000">`, 'full')}
+        ${p.cliente_dados ? campo('Outros dados (colados antes)', `<textarea name="cliente_dados" rows="2">${esc(p.cliente_dados || '')}</textarea>`, 'full') : ''}
+        <p class="full pp-ajuda">Dica: cole no campo CNPJ o texto de uma consulta de CNPJ; o app separa CNPJ, endereço e cidade sozinho.</p>
         ${campo('Contato (nome)', `<input type="text" name="contato" value="${esc(p.contato || '')}" placeholder="Quem recebe a proposta">`)}
         ${campo('Telefone (WhatsApp)', `<input type="text" name="telefone" inputmode="tel" value="${esc(p.telefone || (pr && pr.telefone) || '')}" placeholder="(34) 99999-9999">`)}
       </div></section>
@@ -10366,6 +10399,11 @@ window.Propostas = (function () {
         const r = e.target.closest('.pp-it'), k = +r.dataset.k, i = p.itens[k], m = [...MODELOS, ...MODELOS_EXP].find(x => norm(x.descricao) === norm(i.descricao)), u = precos.get(norm(i.descricao));
         if ((m || u) && !n(i.valor_unit)) { Object.assign(i, { unidade: (u || m).unidade, cobranca: (u || m).cobranca }, u ? { valor_unit: u.valor_unit } : {}); if (i.unidade === 'ha' && p.area_ha && (!i.qtd || i.qtd === 1)) i.qtd = p.area_ha; if (i.unidade === 'tratamento' && tratLista(p).length && (!i.qtd || i.qtd === 1)) i.qtd = tratLista(p).length; $('[name=unidade]', r).value = i.unidade; $('[name=cobranca]', r).value = i.cobranca; $('[name=qtd]', r).value = i.qtd ?? ''; if (u) $('[name=valor_unit]', r).value = i.valor_unit; }
       }
+      if (e.target.name === 'cliente_cnpj' && /\n|endere|:/i.test(e.target.value)) {
+        const d = dadosCli({ cliente_dados: e.target.value });
+        Object.assign(p, { cliente_cnpj: d.cnpj, cliente_ie: p.cliente_ie || d.ie, cliente_end: p.cliente_end || d.end, cliente_cidade: p.cliente_cidade || d.cid });
+        for (const k of ['cliente_cnpj', 'cliente_ie', 'cliente_end', 'cliente_cidade']) { const el = $(`[name=${k}]`, bg); if (el) el.value = p[k] || ''; }
+      }
       if (e.target.name === 'tratamentos') { // itens por tratamento acompanham o número de tratamentos
         const nt = tratLista(p).length, ant = p._ntAnt;
         $$('.pp-it', bg).forEach((r, k) => { const i = p.itens[k]; if (i.unidade === 'tratamento' && nt && (!i.qtd || i.qtd === ant || ant == null)) { i.qtd = nt; $('[name=qtd]', r).value = nt; } });
@@ -10376,6 +10414,14 @@ window.Propostas = (function () {
         p._areaAnt = p.area_ha;
       }
       atualizaResumo();
+    });
+    bg.addEventListener('paste', e => { // colar consulta de CNPJ (várias linhas) no campo CNPJ: separa os dados
+      if (e.target.name !== 'cliente_cnpj') return;
+      const t = (e.clipboardData || window.clipboardData).getData('text') || '';
+      if (!/\n|endere|:/i.test(t)) return;
+      e.preventDefault(); const d = dadosCli({ cliente_dados: t });
+      Object.assign(p, { cliente_cnpj: d.cnpj, cliente_ie: p.cliente_ie || d.ie, cliente_end: p.cliente_end || d.end, cliente_cidade: p.cliente_cidade || d.cid });
+      for (const k of ['cliente_cnpj', 'cliente_ie', 'cliente_end', 'cliente_cidade']) { const el = $(`[name=${k}]`, bg); if (el) el.value = p[k] || ''; }
     });
     bg.addEventListener('change', e => {
       if (e.target.name === 'faz') { ler(); const ant = p.area_ha; p.area_ha = areaDasFaz(); for (const i of p.itens) if (i.unidade === 'ha' && (!i.qtd || i.qtd === ant || i.qtd === 1)) i.qtd = p.area_ha; desenhar(); }
@@ -10506,12 +10552,14 @@ window.Propostas = (function () {
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...CINZA); doc.text(fd(p.data) + ' · válida até ' + fd(validadeAte(p)), W - M, 27.5, { align: 'right' });
     let y = 40;
     doc.setFont('helvetica', 'bold'); doc.setFontSize(19); doc.setTextColor(...TINTA);
-    const tl = doc.splitTextToSize(p.titulo || (ehExp(p) ? 'Proposta de trabalho – ' + nomeCli(p) : 'Proposta de prestação de serviços'), W - 2 * M); doc.text(tl, M, y); y += tl.length * 7.5;
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...CINZA); doc.text(ehExp(p) ? 'Experimentação agrícola' + (p.cultura ? ' · ' + p.cultura : '') : 'Proposta de prestação de serviços técnicos', M, y - 1.5); y += 5;
+    const titulo = ehExp(p) && (!p.titulo || p.titulo === TIT_EXP) ? 'Proposta de trabalho – ' + nomeCli(p).replace(/[\s,]+(ltda|me|epp|eireli|s\.?\/?a)\.?$/i, '') : p.titulo || 'Proposta de prestação de serviços';
+    const tl = doc.splitTextToSize(titulo, W - 2 * M); doc.text(tl, M, y); y += tl.length * 7.5;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...CINZA); doc.text(ehExp(p) ? ['Experimentação agrícola', p.cultura, 'ensaio de campo'].filter(Boolean).join(' · ') : 'Proposta de prestação de serviços técnicos', M, y - 1.5); y += 5;
     // Para / De
     const CW = (W - 2 * M - 6) / 2;
-    const cx = [['PARA', ehExp(p) ? [nomeCli(p), ...String(p.cliente_dados || '').split('\n').map(x => x.trim()).filter(Boolean), [p.contato && 'A/C ' + p.contato, p.telefone].filter(Boolean).join(' · ')].filter(Boolean) : [nomeCli(p), fz.length ? [...new Set(fz.map(x => x.nome))].join(', ') : p.fazendas_txt, t.area ? ha(t.area) + ' ha atendidos' : '', p.telefone || (cliente(p) || {}).telefone].filter(Boolean)],
-      ['DE', [SOC.nome || 'InovaAgro Consultoria Agrícola', [SOC.cnpj && 'CNPJ ' + SOC.cnpj, SOC.ie && 'IE ' + SOC.ie].filter(Boolean).join(' · '), [SOC.endereco, SOC.cidade].filter(Boolean).join(' · '), [SOC.telefone, SOC.email].filter(Boolean).join(' · '), (p.resp || SOC.resp_tecnico) ? 'Resp. técnico: ' + (p.resp || SOC.resp_tecnico) + (SOC.crea ? ' · ' + SOC.crea : '') : ''].filter(Boolean)]];
+    const DC = dadosCli(p), RESP = p.resp || SOC.resp_tecnico;
+    const cx = [['PARA', ehExp(p) ? [nomeCli(p), [DC.cnpj && 'CNPJ ' + DC.cnpj, DC.ie && 'IE ' + DC.ie].filter(Boolean).join(' · '), DC.end, DC.cid, ...DC.extra, [p.contato && 'A/C ' + cap(p.contato), fmtFone(p.telefone)].filter(Boolean).join(' · ')].filter(Boolean) : [nomeCli(p), fz.length ? [...new Set(fz.map(x => x.nome))].join(', ') : p.fazendas_txt, t.area ? ha(t.area) + ' ha atendidos' : '', p.telefone || (cliente(p) || {}).telefone].filter(Boolean)],
+      ['DE', [SOC.nome || 'InovaAgro Consultoria Agrícola', [SOC.cnpj && 'CNPJ ' + fmtDoc(SOC.cnpj), SOC.ie && 'IE ' + cap(SOC.ie)].filter(Boolean).join(' · '), [cap(SOC.endereco), cap(SOC.cidade)].filter(Boolean).join(' · '), [fmtFone(SOC.telefone), SOC.email && SOC.email.toLowerCase()].filter(Boolean).join(' · '), RESP ? 'Resp. técnico: ' + RESP + (SOC.crea ? ' · ' + creaFmt(SOC.crea) : '') : ''].filter(Boolean)]];
     const hBox = Math.max(...cx.map(([, l]) => l.reduce((a, s, i) => a + doc.splitTextToSize(s, CW - 10).length * (i ? 4.3 : 5), 0))) + 13;
     cx.forEach(([rot, l], k) => {
       const x = M + k * (CW + 6);
@@ -10523,12 +10571,65 @@ window.Propostas = (function () {
     y += hBox + 8;
     const tit = s => { if (y > 262) { doc.addPage(); y = 20; } doc.setFont('helvetica', 'bold'); doc.setFontSize(11.5); doc.setTextColor(...TINTA); doc.text(s, M, y); doc.setDrawColor(...VERDE2); doc.setLineWidth(0.6); doc.line(M, y + 2, M + 12, y + 2); y += 7.5; };
     const par = (s, tam = 9.5) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(tam); doc.setTextColor(...TINTA); const ln = doc.splitTextToSize(s, W - 2 * M); doc.setLineHeightFactor(1.45); doc.text(ln, M, y); doc.setLineHeightFactor(1.15); y += ln.length * (tam * 0.515) + 6; };
-    if (ehExp(p) && p.objetivo) { tit('Objetivo do trabalho'); par(p.objetivo); }
+    const un = i => (i.unidade || '').replace('unid.', 'unid.');
+    const pl = (q, u) => u + (n(q) > 1 && /[aeiou]$/.test(u) ? 's' : '');
+    if (ehExp(p)) { // ---------- Proposta de trabalho da parte experimental ----------
+      if (p.objetivo) { tit('Objetivo do trabalho'); par(fraseCap(p.objetivo)); }
+      // Protocolo em números
+      tit('Protocolo experimental');
+      const tr = tratLista(p), rp = Math.round(n(p.repeticoes)), sig = /DBC/.test(p.delineamento || '') ? 'DBC' : /DIC/.test(p.delineamento || '') ? 'DIC' : (p.delineamento || '—').split(' ')[0];
+      const cards = [['Delineamento', sig, delinCurto(p.delineamento).replace(/\s*\(.*\)$/, '')], ['Tratamentos', String(tr.length || '—'), 'incluindo a testemunha'], ['Repetições', rp ? String(rp) : '—', 'blocos'], ['Parcelas', tr.length && rp ? String(tr.length * rp) : '—', 'no ensaio']];
+      const CG = 4, CWc = (W - 2 * M - CG * 3) / 4;
+      cards.forEach(([l, v, s], k) => {
+        const x = M + k * (CWc + CG);
+        doc.setFillColor(...(k ? [248, 248, 246] : CLARO)); doc.roundedRect(x, y, CWc, 19, 2, 2, 'F');
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(6.8); doc.setTextColor(...VERDE); doc.text(l.toUpperCase(), x + 4, y + 5.5);
+        doc.setFontSize(14); doc.setTextColor(...TINTA); doc.text(v, x + 4, y + 12.5);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(...CINZA); doc.text(doc.splitTextToSize(s, CWc - 8)[0], x + 4, y + 16.5);
+      });
+      y += 24;
+      const info = [p.fazendas_txt && ['Local', p.fazendas_txt], p.cultura && ['Cultura', p.cultura], p.aplicacoes && ['Aplicações', p.aplicacoes], p.avaliacoes && ['Avaliações', p.avaliacoes]].filter(Boolean);
+      if (info.length) { doc.autoTable({ startY: y, margin: { left: M, right: M }, body: info, theme: 'plain', styles: { fontSize: 8.8, textColor: TINTA, cellPadding: { top: 1, bottom: 1, left: 0, right: 2 } }, columnStyles: { 0: { fontStyle: 'bold', cellWidth: 26, textColor: CINZA } } }); y = doc.lastAutoTable.finalY + 4; }
+      if (tr.length) {
+        doc.autoTable({ startY: y, margin: { left: M, right: M }, head: [['Trat.', 'Descrição do tratamento']],
+          body: tr.map(x => { const m = x.match(/^(T\s*\d+)\s*[-–:.]?\s*(.*)$/i); return m ? [m[1].replace(/\s+/g, '').toUpperCase(), m[2] || '—'] : ['', x]; }),
+          theme: 'striped', headStyles: { fillColor: VERDE, textColor: 255, fontStyle: 'bold', fontSize: 8.2, cellPadding: { top: 2, bottom: 2, left: 3, right: 3 } },
+          alternateRowStyles: { fillColor: [247, 249, 244] }, bodyStyles: { fillColor: [255, 255, 255] },
+          styles: { fontSize: 8.6, textColor: TINTA, cellPadding: { top: 1.7, bottom: 1.7, left: 3, right: 3 } },
+          columnStyles: { 0: { cellWidth: 16, fontStyle: 'bold', textColor: VERDE } } });
+        y = doc.lastAutoTable.finalY + 8;
+      }
+      // Investimento + condições + assinaturas ficam juntos (se não couberem, começam na página seguinte)
+      const condE = [['Pagamento', (p.pagamento_txt || PAG_EXP).replace(/\.?\s*$/, '.') + (p.forma ? ' Forma: ' + p.forma + '.' : '')], p.laudo && ['Laudo', p.laudo], ['Validade', 'Esta proposta vale até ' + fd(validadeAte(p)) + '.']].filter(Boolean);
+      const altCond = condE.reduce((a, [, v]) => a + doc.splitTextToSize(v, W - 2 * M - 30).length * 4.2 + 2.6, 0);
+      const precisa = 12 + 12 + t.its.length * 9 + 26 + 10 + altCond + (p.obs ? doc.splitTextToSize(p.obs, W - 2 * M).length * 4.8 + 12 : 0) + 34;
+      if (y + precisa > 282) { doc.addPage(); y = 22; }
+      tit('Investimento');
+      doc.autoTable({ startY: y, margin: { left: M, right: M }, head: [['Qtd.', 'Serviço', 'Valor unitário', 'Total']],
+        body: t.its.map(i => [dec(i.qtd, n(i.qtd) % 1 ? 1 : 0) + ' ' + pl(i.qtd, un(i)), i.descricao, R$(i.valor_unit) + ' / ' + un(i), R$(t.sub(i) * f)]),
+        theme: 'plain', headStyles: { fillColor: VERDE, textColor: 255, fontStyle: 'bold', fontSize: 8.5, cellPadding: { top: 2.4, bottom: 2.4, left: 3, right: 3 } },
+        styles: { fontSize: 9, textColor: TINTA, cellPadding: { top: 2.8, bottom: 2.8, left: 3, right: 3 }, lineColor: LINHA, lineWidth: { bottom: 0.2 } },
+        columnStyles: { 0: { cellWidth: 30 }, 1: { cellWidth: 'auto', fontStyle: 'bold' }, 2: { halign: 'right', cellWidth: 48 }, 3: { halign: 'right', fontStyle: 'bold', cellWidth: 32 } } });
+      y = doc.lastAutoTable.finalY + 4;
+      // Faixa do valor líquido
+      const temDesc = t.descV > 0.004, hV = temDesc ? 22 : 16;
+      doc.setFillColor(...CLARO); doc.roundedRect(M, y, W - 2 * M, hV, 2.5, 2.5, 'F'); doc.setFillColor(...VERDE); doc.rect(M, y, 1.4, hV, 'F');
+      let yv = y + 6.5;
+      if (temDesc) { doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...CINZA); doc.text('Total ' + R$(t.total + t.descV) + '  ·  desconto de ' + dec(n(p.desconto), n(p.desconto) % 1 ? 1 : 0) + '% (- ' + R$(t.descV) + ')', M + 6, yv); yv += 6; }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...VERDE); doc.text('VALOR LÍQUIDO', M + 6, yv + 3);
+      const porT = tr.length ? R$(t.total / tr.length) + ' por tratamento' : '';
+      if (porT && t.its.length > 1) { doc.setFont('helvetica', 'normal'); doc.setFontSize(7.8); doc.setTextColor(...CINZA); doc.text('equivale a ' + porT, M + 36, yv + 3); }
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(...TINTA); doc.text(R$(t.total), W - M - 6, yv + 4, { align: 'right' });
+      y += hV + 9;
+      tit('Condições');
+      doc.autoTable({ startY: y, margin: { left: M, right: M }, body: condE, theme: 'plain', styles: { fontSize: 9, textColor: TINTA, cellPadding: { top: 1.3, bottom: 1.3, left: 0, right: 2 } }, columnStyles: { 0: { fontStyle: 'bold', cellWidth: 30, textColor: CINZA } } });
+      y = doc.lastAutoTable.finalY + 5;
+      if (p.obs) { tit('Observações'); par(p.obs, 9); }
+      y += 2;
+    } else {
     if (p.apresentacao) { tit('Apresentação'); doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...TINTA); const ln = doc.splitTextToSize(p.apresentacao, W - 2 * M); doc.setLineHeightFactor(1.45); doc.text(ln, M, y); doc.setLineHeightFactor(1.15); y += ln.length * 4.9 + 6; }
     // Escopo
     tit(ehExp(p) ? 'Protocolo e valores' : 'Escopo e valores');
-    const un = i => (i.unidade || '').replace('unid.', 'unid.');
-    const pl = (q, u) => u + (n(q) > 1 && /[aeiouo]$/.test(u) ? 's' : '');
     if (ehExp(p)) {
       let det = false;
       doc.autoTable({ startY: y, margin: { left: M, right: M }, head: [['Qtd.', 'Produto / serviço', 'Detalhe do item', 'Valor', 'Total']],
@@ -10572,21 +10673,24 @@ window.Propostas = (function () {
     doc.autoTable({ startY: y, margin: { left: M, right: M }, body: cond, theme: 'plain', styles: { fontSize: 9, textColor: TINTA, cellPadding: { top: 1.3, bottom: 1.3, left: 0, right: 2 } }, columnStyles: { 0: { fontStyle: 'bold', cellWidth: 30, textColor: CINZA } } });
     y = doc.lastAutoTable.finalY + 7;
     }
-    // Local e data por extenso
+    } // fim da consultoria
+    // Local e data por extenso (fica junto com as assinaturas)
+    if (y + 30 > 284) { doc.addPage(); y = 30; }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...TINTA);
-    doc.text([String(SOC.cidade || '').split(/[\/-]/)[0].trim(), extenso(p.data)].filter(Boolean).join(', ') + '.', W - M, y, { align: 'right' });
-    y += 15;
+    doc.text([cap(String(SOC.cidade || '').split(/[\/-]/)[0].trim()), extenso(p.data)].filter(Boolean).join(', ') + '.', W - M, y, { align: 'right' });
+    y += 16;
     // Assinaturas
-    if (y > 272) { doc.addPage(); y = 40; }
     const SW = (W - 2 * M - 20) / 2;
     doc.setDrawColor(150); doc.setLineWidth(0.3); doc.line(M, y, M + SW, y); doc.line(M + SW + 20, y, W - M, y);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(8.8); doc.setTextColor(...TINTA);
-    doc.text(p.resp || SOC.resp_tecnico || 'Responsável técnico', M, y + 4.5); doc.text(nomeCli(p), M + SW + 20, y + 4.5);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.8); doc.setTextColor(...CINZA);
-    doc.text([SOC.crea, SOC.nome || 'InovaAgro'].filter(Boolean).join(' · '), M, y + 8.5); doc.text('De acordo em ____/____/________', M + SW + 20, y + 8.5);
+    doc.text(doc.splitTextToSize(RESP || 'Responsável técnico', SW)[0], M, y + 4.5); doc.text(doc.splitTextToSize(nomeCli(p), SW)[0], M + SW + 20, y + 4.5);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.6); doc.setTextColor(...CINZA);
+    const subE = [SOC.crea ? creaFmt(SOC.crea) : 'Responsável técnico', ...doc.splitTextToSize(SOC.nome || 'InovaAgro Consultoria Agrícola', SW)];
+    const subD = [ehExp(p) && DC.cnpj ? 'CNPJ ' + DC.cnpj : 'Contratante', 'De acordo em ____/____/________'];
+    subE.forEach((l, i) => doc.text(l, M, y + 8.6 + i * 3.6)); subD.forEach((l, i) => doc.text(l, M + SW + 20, y + 8.6 + i * 3.6));
     // Rodapé
     const np = doc.getNumberOfPages();
-    for (let i = 1; i <= np; i++) { doc.setPage(i); doc.setDrawColor(...LINHA); doc.setLineWidth(0.3); doc.line(M, 285, W - M, 285); doc.setFontSize(7); doc.setTextColor(150); doc.text([SOC.nome || 'InovaAgro Consultoria Agrícola', SOC.site, SOC.telefone].filter(Boolean).join(' · '), M, 289.5); doc.text('Proposta ' + (p.numero || '') + ' · ' + i + '/' + np, W - M, 289.5, { align: 'right' }); }
+    for (let i = 1; i <= np; i++) { doc.setPage(i); doc.setDrawColor(...LINHA); doc.setLineWidth(0.3); doc.line(M, 285, W - M, 285); doc.setFontSize(7); doc.setTextColor(150); doc.text([SOC.nome || 'InovaAgro Consultoria Agrícola', SOC.site, fmtFone(SOC.telefone), SOC.email && SOC.email.toLowerCase()].filter(Boolean).join(' · '), M, 289.5); doc.text('Proposta ' + (p.numero || '') + ' · ' + i + '/' + np, W - M, 289.5, { align: 'right' }); }
     doc.save(('proposta-' + (p.numero || '') + '-' + nomeCli(p)).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '-').replace(/-+/g, '-').toLowerCase() + '.pdf');
   }
 
