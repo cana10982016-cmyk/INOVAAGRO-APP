@@ -607,7 +607,7 @@ window.Propostas = (function () {
       // Investimento + condições + assinaturas ficam juntos (se não couberem, começam na página seguinte)
       const condE = [['Pagamento', (p.pagamento_txt || PAG_EXP).replace(/\.?\s*$/, '.') + (p.forma ? ' Forma: ' + p.forma + '.' : '')], p.laudo && ['Laudo', p.laudo], ['Validade', 'Esta proposta vale até ' + fd(validadeAte(p)) + '.']].filter(Boolean);
       const altCond = condE.reduce((a, [, v]) => a + doc.splitTextToSize(v, W - 2 * M - 30).length * 4.2 + 2.6, 0);
-      const precisa = 12 + 12 + t.its.length * 9 + 26 + 10 + altCond + (p.obs ? doc.splitTextToSize(p.obs, W - 2 * M).length * 4.8 + 12 : 0) + 34;
+      const precisa = 12 + 12 + t.its.length * 9 + 26 + 10 + altCond + (p.obs ? doc.splitTextToSize(p.obs, W - 2 * M).length * 4.8 + 12 : 0) + (window.Assinatura && Assinatura.img() ? 40 : 34);
       if (y + precisa > 282) { doc.addPage(); y = 22; }
       tit('Investimento');
       doc.autoTable({ startY: y, margin: { left: M, right: M }, head: [['Qtd.', 'Serviço', 'Valor unitário', 'Total']],
@@ -680,12 +680,16 @@ window.Propostas = (function () {
     }
     } // fim da consultoria
     // Local e data por extenso (fica junto com as assinaturas)
-    if (y + 30 > 284) { doc.addPage(); y = 30; }
+    if (y + 36 > 284) { doc.addPage(); y = 30; }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...TINTA);
     doc.text([cap(String(SOC.cidade || '').split(/[\/-]/)[0].trim()), extenso(p.data)].filter(Boolean).join(', ') + '.', W - M, y, { align: 'right' });
-    y += 16;
+    const ASS = window.Assinatura ? Assinatura.img() : '';
+    y += ASS ? 22 : 16;
     // Assinaturas
     const SW = (W - 2 * M - 20) / 2;
+    if (ASS) { // assinatura padrão cadastrada em Sociedade, em cima da linha do responsável técnico
+      try { const pr = doc.getImageProperties(ASS), hI = Math.min(17, (SW - 6) * pr.height / pr.width), wI = hI * pr.width / pr.height; doc.addImage(ASS, "PNG", M + Math.max(0, (SW - wI) / 2 - 8), y - hI + 1, wI, hI); } catch (e) { /* imagem inválida: segue sem */ }
+    }
     doc.setDrawColor(150); doc.setLineWidth(0.3); doc.line(M, y, M + SW, y); doc.line(M + SW + 20, y, W - M, y);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(8.8); doc.setTextColor(...TINTA);
     doc.text(doc.splitTextToSize(RESP || 'Responsável técnico', SW)[0], M, y + 4.5); doc.text(doc.splitTextToSize(nomeCli(p), SW)[0], M + SW + 20, y + 4.5);
