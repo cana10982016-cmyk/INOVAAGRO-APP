@@ -62,7 +62,7 @@ window.Financeiro = (function () {
   const veiculos = () => (S().data.veiculos || []).slice().sort((a, b) => String(a.placa || '').localeCompare(String(b.placa || '')));
   const despesas = () => S().data.despesas || [];
   // Contratos dos clientes ficam na mesma tabela 'contas' (só o administrador lê), marcados com kind: 'contrato'
-  const contas = () => (S().data.contas || []).filter(c => c.kind !== 'contrato');
+  const contas = () => (S().data.contas || []).filter(c => c.kind !== 'contrato' && c.kind !== 'proposta'); // propostas: src/propostas.js
   const contratos = () => (S().data.contas || []).filter(c => c.kind === 'contrato');
   const veic = id => I().get('veiculos', id);
   const meuEmail = () => (I().SB.user && I().SB.user.email) || 'local';
