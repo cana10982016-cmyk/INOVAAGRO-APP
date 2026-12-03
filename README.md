@@ -27,6 +27,7 @@ Para ativar, rode uma vez `supabase/02_atualizacao.sql` no editor SQL do Supabas
 - Gera PDF com a marca, o responsável técnico (Administração → Sociedade) e espaço para o "de acordo" do cliente; envia resumo pelo WhatsApp.
 - Situação: Rascunho, Enviada, Aceita, Recusada (com motivo) e Vencida. Aviso nas Notificações quando a validade de uma enviada está acabando.
 - "Cliente aceitou" cria o contrato (Financeiro → Contratos, cobranças mensais automáticas) e lança os valores únicos em Contas a receber; cliente novo entra em Produtores.
+- **Experimentação (ensaio)**: tipo de proposta para empresas de insumos, com dados da empresa (CNPJ, IE, endereço), objetivo, cultura, delineamento, repetições, tratamentos (um por linha), aplicações, local e entrega do laudo. Cobrança por tratamento; o detalhe do protocolo entra sozinho no PDF. No aceite, "50% na assinatura + 50% no laudo" lança as duas metades em Contas a receber.
 - Fica na tabela `contas` (marcada `kind: 'proposta'`), então não precisa de SQL novo.
 
 ## Melhorias da cana (produtividade, recomendação, mapas offline, backup, relatórios)
