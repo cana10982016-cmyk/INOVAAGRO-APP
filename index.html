@@ -6145,7 +6145,9 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
       if (MapaArea.pdf(doc, M, y + 2.5, W - 2 * M, MH, o.talhao_ids, { legenda: 'Talhões da ordem em verde · demais talhões da fazenda em branco' })) y += MH + 2.5;
     }
     y += 6;
+    const temAss = !!(window.Assinatura && Assinatura.img()); if (temAss) y += 6;
     if (y > 262) { doc.addPage(); y = 30; }
+    assinarPDF(doc, M, y + 10, 80);
     doc.setDrawColor(150); doc.setLineWidth(0.3); doc.line(M, y + 10, M + 80, y + 10); doc.line(W - M - 80, y + 10, W - M, y + 10);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...CINZA); doc.text(SOC.resp_tecnico ? SOC.resp_tecnico + (SOC.crea ? ' · ' + SOC.crea : '') : 'Responsável técnico', M, y + 14); if (SOC.resp_tecnico) doc.text('Responsável técnico', M, y + 18); const prefR = conf('preferencias'); if (prefR.rodape_receita) { doc.setFontSize(7.5); doc.text(doc.splitTextToSize(prefR.rodape_receita, W - 2 * M), M, y + 26); doc.setFontSize(8); } doc.text('Operador / aplicador', W - M - 80, y + 14);
     const np = doc.getNumberOfPages();
@@ -6495,7 +6497,10 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
       links = links.concat(fotos.slice(24));
       if (links.length) { y += 2; doc.setFontSize(8.5); doc.setTextColor(...CINZA); doc.text('Fotos disponíveis on-line (clique para abrir):', M, y); y += 4.5; doc.setTextColor(42, 120, 214); for (const q of links) { if (y > 285) { doc.addPage(); y = 18; } doc.textWithLink('Foto do ponto ' + q.n + (q.data ? ' · ' + fmtDate(q.data) : ''), M, y, { url: q.foto }); y += 4.5; } }
     }
-    y += 14; if (y > 270) { doc.addPage(); y = 40; }
+    const nomes = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z]+/).filter(w => w.length > 3 && !['agro', 'agron'].includes(w));
+    const assVis = !!(window.Assinatura && Assinatura.img()) && (!m.responsavel || nomes(m.responsavel).some(w => nomes(SOC.resp_tecnico).includes(w)));
+    y += assVis ? 20 : 14; if (y > 270) { doc.addPage(); y = 40; }
+    if (assVis) assinarPDF(doc, M, y, 80); // só quando a visita é do responsável técnico
     doc.setDrawColor(150); doc.setLineWidth(0.3); doc.line(M, y, M + 80, y);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...CINZA); doc.text((m.responsavel || SOC.resp_tecnico || 'Responsável técnico') + (SOC.crea && !m.responsavel ? ' · ' + SOC.crea : ''), M, y + 4.5);
     const np = doc.getNumberOfPages();
@@ -6503,6 +6508,11 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     doc.save('visita-' + (nomeTal(t) + '-' + (m.data || '')).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '-').toLowerCase() + '.pdf');
   }
 
+  // Assinatura padrão (Administração → Sociedade) em cima da linha de assinatura: x = início da linha, yL = altura da linha, w = largura
+  function assinarPDF(doc, x, yL, w) {
+    const img = window.Assinatura ? Assinatura.img() : ''; if (!img) return false;
+    try { const p = doc.getImageProperties(img), h = Math.min(15, (w - 4) * p.height / p.width), iw = h * p.width / p.height; doc.addImage(img, 'PNG', x + Math.max(0, (w - iw) / 2 - 6), yL - h + 1, iw, h); return true; } catch (e) { return false; }
+  }
   // ---------- Sociedade e Configuração (registro único na tabela config) ----------
   const CFG_FIELDS = {
     sociedade: [
