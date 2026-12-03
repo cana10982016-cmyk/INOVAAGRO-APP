@@ -1,0 +1,27 @@
+/* Assinatura padrão (Sociedade) */
+.as-card { margin-top: 14px; }
+.as-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.as-cab h3 { font-size: 15px; margin: 0 0 2px; }
+.as-cab p { margin: 0; color: var(--muted); font-size: 13px; }
+.as-bts { display: flex; gap: 8px; }
+.as-ver { margin-top: 12px; padding: 14px 18px 10px; border: 1px dashed var(--line, #dcdcd6); border-radius: 10px; max-width: 360px; background: #fff; }
+.as-ver img { display: block; max-width: 100%; max-height: 80px; margin: 0 auto; }
+.as-ver::after { content: ''; display: block; border-top: 1px solid #9a9a94; margin-top: 4px; }
+.modal.as-modal { width: min(640px, 100%); }
+.as-corpo { padding: 6px 18px 0; }
+.as-abas { display: inline-flex; background: var(--bg, #f3f3ef); border-radius: 9px; padding: 3px; gap: 2px; margin-bottom: 12px; }
+.as-abas button { border: 0; background: transparent; padding: 7px 14px; border-radius: 7px; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
+.as-abas button.on { background: var(--surface, #fff); color: var(--text, #1b1b18); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.as-area { position: relative; height: 200px; border: 1px solid var(--line, #dcdcd6); border-radius: 10px; background: #fff; overflow: hidden; }
+.as-area[hidden] { display: none; }
+.as-tela { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.as-linha { position: absolute; left: 28px; right: 28px; bottom: 46px; border-top: 1px solid #c9c9c2; pointer-events: none; }
+.as-dica { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font-size: 12px; color: #9a9a94; pointer-events: none; }
+.as-dica[hidden] { display: none; }
+.as-foto { display: grid; place-items: center; }
+.as-envio { display: grid; gap: 6px; text-align: center; padding: 20px 28px; cursor: pointer; color: var(--muted); font-size: 13px; }
+.as-envio b { color: var(--brand, #4f7a3a); font-size: 14px; }
+.as-foto img { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); object-fit: contain; background: #fff; }
+.as-foto img[hidden] { display: none; }
+.as-ajuda { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
+@media (max-width: 640px) { .as-area { height: 180px; } .as-abas button { padding: 7px 10px; } }

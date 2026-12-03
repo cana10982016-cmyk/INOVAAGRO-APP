@@ -3373,6 +3373,34 @@ body.ct-editando .leaflet-container { user-select: none; -webkit-user-select: no
 .pp-form textarea.pp-trat { font-variant-numeric: tabular-nums; line-height: 1.55; min-height: 120px; }
 .field > span small { font-weight: 400; }
 
+/* Assinatura padrão (Sociedade) */
+.as-card { margin-top: 14px; }
+.as-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.as-cab h3 { font-size: 15px; margin: 0 0 2px; }
+.as-cab p { margin: 0; color: var(--muted); font-size: 13px; }
+.as-bts { display: flex; gap: 8px; }
+.as-ver { margin-top: 12px; padding: 14px 18px 10px; border: 1px dashed var(--line, #dcdcd6); border-radius: 10px; max-width: 360px; background: #fff; }
+.as-ver img { display: block; max-width: 100%; max-height: 80px; margin: 0 auto; }
+.as-ver::after { content: ''; display: block; border-top: 1px solid #9a9a94; margin-top: 4px; }
+.modal.as-modal { width: min(640px, 100%); }
+.as-corpo { padding: 6px 18px 0; }
+.as-abas { display: inline-flex; background: var(--bg, #f3f3ef); border-radius: 9px; padding: 3px; gap: 2px; margin-bottom: 12px; }
+.as-abas button { border: 0; background: transparent; padding: 7px 14px; border-radius: 7px; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
+.as-abas button.on { background: var(--surface, #fff); color: var(--text, #1b1b18); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.as-area { position: relative; height: 200px; border: 1px solid var(--line, #dcdcd6); border-radius: 10px; background: #fff; overflow: hidden; }
+.as-area[hidden] { display: none; }
+.as-tela { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.as-linha { position: absolute; left: 28px; right: 28px; bottom: 46px; border-top: 1px solid #c9c9c2; pointer-events: none; }
+.as-dica { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; font-size: 12px; color: #9a9a94; pointer-events: none; }
+.as-dica[hidden] { display: none; }
+.as-foto { display: grid; place-items: center; }
+.as-envio { display: grid; gap: 6px; text-align: center; padding: 20px 28px; cursor: pointer; color: var(--muted); font-size: 13px; }
+.as-envio b { color: var(--brand, #4f7a3a); font-size: 14px; }
+.as-foto img { position: absolute; inset: 12px; width: calc(100% - 24px); height: calc(100% - 24px); object-fit: contain; background: #fff; }
+.as-foto img[hidden] { display: none; }
+.as-ajuda { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
+@media (max-width: 640px) { .as-area { height: 180px; } .as-abas button { padding: 7px 10px; } }
+
 </style>
 <aside class="nav" id="nav" aria-label="Menu principal">
   <div class="nav-brand">
@@ -6501,6 +6529,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     root.innerHTML = `<div class="page"><div class="page-head"><div><h2>${tit[0]}</h2><p>${tit[1]}</p></div>${podeEditar() && (S.papel === 'admin' || Store.mode !== 'supabase') ? `<button class="btn primary" data-cfg-edit="${id}">Editar</button>` : ''}</div>
       ${S.faltaTabela ? avisoBanco() : ''}
       <section class="card-box"><dl class="facts">${F.map(f => `<dt>${f.l}</dt><dd>${r[f.k] != null && r[f.k] !== '' ? esc(String(r[f.k])) : '<span class="muted">—</span>'}</dd>`).join('')}</dl></section>
+      ${id === 'sociedade' && window.Assinatura ? Assinatura.card() : ''}
       ${id === 'sociedade' ? '<p class="muted" style="font-size:13px">O logotipo usado nos PDFs é o mesmo do sistema.</p>' : ''}</div>`;
   }
   function viewSociedade() { viewCfg('sociedade'); }
@@ -10602,7 +10631,7 @@ window.Propostas = (function () {
       // Investimento + condições + assinaturas ficam juntos (se não couberem, começam na página seguinte)
       const condE = [['Pagamento', (p.pagamento_txt || PAG_EXP).replace(/\.?\s*$/, '.') + (p.forma ? ' Forma: ' + p.forma + '.' : '')], p.laudo && ['Laudo', p.laudo], ['Validade', 'Esta proposta vale até ' + fd(validadeAte(p)) + '.']].filter(Boolean);
       const altCond = condE.reduce((a, [, v]) => a + doc.splitTextToSize(v, W - 2 * M - 30).length * 4.2 + 2.6, 0);
-      const precisa = 12 + 12 + t.its.length * 9 + 26 + 10 + altCond + (p.obs ? doc.splitTextToSize(p.obs, W - 2 * M).length * 4.8 + 12 : 0) + 34;
+      const precisa = 12 + 12 + t.its.length * 9 + 26 + 10 + altCond + (p.obs ? doc.splitTextToSize(p.obs, W - 2 * M).length * 4.8 + 12 : 0) + (window.Assinatura && Assinatura.img() ? 40 : 34);
       if (y + precisa > 282) { doc.addPage(); y = 22; }
       tit('Investimento');
       doc.autoTable({ startY: y, margin: { left: M, right: M }, head: [['Qtd.', 'Serviço', 'Valor unitário', 'Total']],
@@ -10675,12 +10704,16 @@ window.Propostas = (function () {
     }
     } // fim da consultoria
     // Local e data por extenso (fica junto com as assinaturas)
-    if (y + 30 > 284) { doc.addPage(); y = 30; }
+    if (y + 36 > 284) { doc.addPage(); y = 30; }
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...TINTA);
     doc.text([cap(String(SOC.cidade || '').split(/[\/-]/)[0].trim()), extenso(p.data)].filter(Boolean).join(', ') + '.', W - M, y, { align: 'right' });
-    y += 16;
+    const ASS = window.Assinatura ? Assinatura.img() : '';
+    y += ASS ? 22 : 16;
     // Assinaturas
     const SW = (W - 2 * M - 20) / 2;
+    if (ASS) { // assinatura padrão cadastrada em Sociedade, em cima da linha do responsável técnico
+      try { const pr = doc.getImageProperties(ASS), hI = Math.min(17, (SW - 6) * pr.height / pr.width), wI = hI * pr.width / pr.height; doc.addImage(ASS, "PNG", M + Math.max(0, (SW - wI) / 2 - 8), y - hI + 1, wI, hI); } catch (e) { /* imagem inválida: segue sem */ }
+    }
     doc.setDrawColor(150); doc.setLineWidth(0.3); doc.line(M, y, M + SW, y); doc.line(M + SW + 20, y, W - M, y);
     doc.setFont('helvetica', 'bold'); doc.setFontSize(8.8); doc.setTextColor(...TINTA);
     doc.text(doc.splitTextToSize(RESP || 'Responsável técnico', SW)[0], M, y + 4.5); doc.text(doc.splitTextToSize(nomeCli(p), SW)[0], M + SW + 20, y + 4.5);
@@ -10731,6 +10764,112 @@ window.Propostas = (function () {
     document.addEventListener('inova:dados', () => { if (ativo() && !document.querySelector('.pp-bg')) render(); });
   }
   return { view, avisos, abrir, celular, fecharCelular, pdf, totais, situacao };
+})();
+
+/* INOVAAGRO — Assinatura padrão do responsável técnico.
+   Cadastrada uma vez em Administração → Sociedade (desenhando na tela ou com a foto de uma assinatura no papel)
+   e colocada sozinha nos PDFs das propostas. Fica na tabela config, registro id 'assinatura' (imagem PNG pequena).
+   A foto é limpa no aparelho: fundo branco vira transparente, a tinta fica escura e as sobras são cortadas. */
+window.Assinatura = (function () {
+  'use strict';
+  const I = () => window.INOVA;
+  const $ = (s, el = document) => el.querySelector(s);
+  const ID = 'assinatura';
+  const atual = () => (I().get('config', ID) || {}).img || '';
+  const podeEditar = () => I().ehAdmin();
+
+  // Recorta o desenho (pixels com tinta), deixa fundo transparente e limita o tamanho
+  function limpar(src, ehFoto) {
+    const w = src.width, h = src.height, cx = src.getContext('2d');
+    const d = cx.getImageData(0, 0, w, h), px = d.data;
+    let lum = null;
+    if (ehFoto) { // limiar automático: média do papel menos uma margem
+      let s = 0, k = 0; for (let i = 0; i < px.length; i += 16) { s += (px[i] + px[i + 1] + px[i + 2]) / 3; k++; }
+      lum = Math.min(200, s / k - 45);
+    }
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      let a;
+      if (ehFoto) { const l = (px[i] + px[i + 1] + px[i + 2]) / 3; a = l < lum ? Math.min(255, Math.round((lum - l) / Math.max(20, lum * 0.35) * 255)) : 0; px[i] = 18; px[i + 1] = 32; px[i + 2] = 72; px[i + 3] = a; }
+      else a = px[i + 3];
+      if (a > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (x1 < 0) return '';
+    cx.putImageData(d, 0, 0);
+    const pad = 6; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+    const cw = x1 - x0 + 1, ch = y1 - y0 + 1, esc = Math.min(1, 600 / cw, 220 / ch);
+    const out = document.createElement('canvas'); out.width = Math.round(cw * esc); out.height = Math.round(ch * esc);
+    out.getContext('2d').drawImage(src, x0, y0, cw, ch, 0, 0, out.width, out.height);
+    return out.toDataURL('image/png');
+  }
+
+  function editor() {
+    const bg = document.createElement('div'); bg.className = 'modal-bg';
+    bg.innerHTML = `<div class="modal as-modal" role="dialog" aria-modal="true" aria-labelledby="as-t"><header><h2 id="as-t">Assinatura padrão</h2><button class="x" data-close aria-label="Fechar">×</button></header>
+      <div class="as-corpo">
+        <div class="as-abas" role="tablist"><button type="button" class="on" data-aba="des">Desenhar na tela</button><button type="button" data-aba="foto">Usar foto da assinatura</button></div>
+        <div class="as-area" data-p="des"><canvas class="as-tela" aria-label="Assine aqui com o dedo ou o mouse"></canvas><span class="as-linha"></span><span class="as-dica">Assine aqui com o dedo ou o mouse</span></div>
+        <div class="as-area as-foto" data-p="foto" hidden><label class="as-envio"><input type="file" accept="image/*" hidden><b>Escolher foto</b><span>Assine numa folha branca com caneta azul ou preta e tire uma foto bem de perto, com boa luz.</span></label><img alt="Prévia da assinatura" hidden></div>
+        <p class="as-ajuda">A assinatura sai sozinha no PDF das propostas, em cima da linha do responsável técnico.</p>
+      </div>
+      <footer><button class="btn" data-limpar>Limpar</button><div class="right"><button class="btn" data-close>Cancelar</button><button class="btn primary" data-ok>Salvar assinatura</button></div></footer></div>`;
+    document.body.appendChild(bg);
+    const cv = $('.as-tela', bg), ctx = cv.getContext('2d');
+    let aba = 'des', riscou = false, foto = '';
+    const ajustar = () => { const r = cv.getBoundingClientRect(), k = 2; cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k); ctx.setTransform(k, 0, 0, k, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#122048'; };
+    requestAnimationFrame(ajustar);
+    let ult = null, larg = 2.4;
+    const pt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; };
+    cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.setPointerCapture(e.pointerId); ult = pt(e); larg = 2.4; riscou = true; $('.as-dica', bg).hidden = true; ctx.beginPath(); ctx.arc(ult.x, ult.y, 1.1, 0, Math.PI * 2); ctx.fillStyle = '#122048'; ctx.fill(); });
+    cv.addEventListener('pointermove', e => {
+      if (!ult) return; const p = pt(e), dist = Math.hypot(p.x - ult.x, p.y - ult.y), vel = dist / Math.max(1, p.t - ult.t);
+      larg = larg * 0.7 + Math.max(1.1, Math.min(3.2, 3.4 - vel * 1.6)) * 0.3; // traço mais fino quando rápido, como caneta
+      ctx.lineWidth = larg; ctx.beginPath(); ctx.moveTo(ult.x, ult.y); ctx.lineTo(p.x, p.y); ctx.stroke(); ult = p;
+    });
+    const fim = () => { ult = null; }; cv.addEventListener('pointerup', fim); cv.addEventListener('pointercancel', fim);
+    $('input[type=file]', bg).addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      const img = new Image(), url = URL.createObjectURL(f);
+      img.onload = () => {
+        const esc = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * esc); c.height = Math.round(img.height * esc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); foto = limpar(c, true);
+        const pv = $('.as-foto img', bg); if (foto) { pv.src = foto; pv.hidden = false; } else I().toast('Não encontrei a assinatura na foto. Tente com mais luz e mais de perto.');
+      };
+      img.src = url;
+    });
+    bg.addEventListener('click', async e => {
+      if (e.target === bg || e.target.closest('[data-close]')) return bg.remove();
+      const a = e.target.closest('[data-aba]');
+      if (a) { aba = a.dataset.aba; bg.querySelectorAll('[data-aba]').forEach(b => b.classList.toggle('on', b === a)); bg.querySelectorAll('[data-p]').forEach(p => { p.hidden = p.dataset.p !== aba; }); if (aba === 'des') requestAnimationFrame(ajustar); return; }
+      if (e.target.closest('[data-limpar]')) { if (aba === 'des') { ctx.clearRect(0, 0, cv.width, cv.height); riscou = false; $('.as-dica', bg).hidden = false; } else { foto = ''; const pv = $('.as-foto img', bg); pv.hidden = true; $('input[type=file]', bg).value = ''; } return; }
+      if (!e.target.closest('[data-ok]')) return;
+      const img = aba === 'des' ? (riscou ? limpar(cv, false) : '') : foto;
+      if (!img) return I().toast(aba === 'des' ? 'Assine no quadro antes de salvar.' : 'Escolha a foto da assinatura.');
+      const b = e.target.closest('[data-ok]'); b.disabled = true;
+      try { await I().Store.save('config', { id: ID, img, atualizado: I().today() }); bg.remove(); I().toast('Assinatura salva. Ela já sai no PDF das propostas.'); atualizarCard(); }
+      catch (er) { b.disabled = false; I().toast('Não consegui salvar: ' + (er.message || er)); }
+    });
+  }
+
+  async function remover() {
+    if (!atual()) return;
+    try { await I().Store.save('config', { id: ID, img: '', atualizado: I().today() }); I().toast('Assinatura removida dos PDFs.'); atualizarCard(); }
+    catch (er) { I().toast('Não consegui remover: ' + (er.message || er)); }
+  }
+
+  // Quadro na tela Sociedade
+  function card() {
+    const img = atual(), ed = podeEditar();
+    return `<section class="card-box as-card" data-as-card><div class="as-cab"><div><h3>Assinatura padrão</h3><p>${img ? 'Sai sozinha no PDF das propostas, em cima do nome do responsável técnico.' : 'Cadastre uma vez e ela sai sozinha no PDF das propostas.'}</p></div>
+      ${ed ? `<div class="as-bts">${img ? '<button class="btn small" data-as="remover">Remover</button>' : ''}<button class="btn small ${img ? '' : 'primary'}" data-as="editar">${img ? 'Trocar' : 'Cadastrar assinatura'}</button></div>` : ''}</div>
+      ${img ? `<div class="as-ver"><img src="${img}" alt="Assinatura cadastrada"></div>` : ''}</section>`;
+  }
+  function atualizarCard() { const c = document.querySelector('[data-as-card]'); if (c) c.outerHTML = card(); }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-as]'); if (!b) return; if (b.dataset.as === 'editar') editor(); else if (b.dataset.as === 'remover') remover(); });
+
+  return { card, img: atual, editor };
 })();
 
 /* INOVAAGRO — Produtividade da cana: TCH (t de cana/ha) e ATR (kg de açúcar/t) por talhão, safra a safra.
