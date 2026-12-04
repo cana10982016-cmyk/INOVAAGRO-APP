@@ -107,7 +107,7 @@ window.Acab = (function () {
     const fazCampo = emCampo() && C() && C().fazAtual ? C().fazAtual() : null;
     const noEscopo = t => !fazCampo || (t && String(t.fazenda_id) === String(fazCampo.id));
     // visitas de hoje
-    const vis = S.data.monitoramentos.filter(m => m.data === hoje && noEscopo(I().get('talhoes', m.talhao_id)));
+    const vis = S.data.monitoramentos.filter(m => m.data === hoje && (!fazCampo || String(I().fazMon(m)) === String(fazCampo.id)));
     const minhas = eu ? vis.filter(m => m.criado_por === eu).length : 0;
     // alertas de praga: última visita de cada talhão nos últimos 15 dias em vermelho ou amarelo
     const alertas = [];
@@ -156,8 +156,7 @@ window.Acab = (function () {
   function fazPrevisao(D) {
     if (D.fazCampo) return D.fazCampo;
     let m = null; for (const x of I().S.data.monitoramentos) if (x.data && (!m || x.data > m.data)) m = x;
-    const t = m && I().get('talhoes', m.talhao_id);
-    return (t && I().get('fazendas', t.fazenda_id)) || I().S.data.fazendas[0] || null;
+    return (m && I().get('fazendas', I().fazMon(m))) || I().S.data.fazendas[0] || null;
   }
   async function previsaoHoje(f) {
     const k = 'inovaagro.prev.' + f.id;
@@ -203,7 +202,7 @@ window.Acab = (function () {
       <div class="acab-hoje-h"><div><span class="acab-kick">Resumo do dia</span><h3>${esc(saudacao())}</h3><p>${esc(dataLonga())}</p></div></div>
       <div class="acab-hgrid ${D.contas ? 'c4' : 'c3'}">
         ${card(IC.visita, 'Visitas', `<div class="acab-big"><b class="num">${D.vis.length}</b><span>${D.vis.length === 1 ? 'visita hoje' : 'visitas hoje'}</span></div>
-          <ul class="acab-mini">${D.vis.slice(0, 2).map(m => `<li><button data-acab-vis="${esc(m.id)}"><span>${esc(I().nomeTal(I().get('talhoes', m.talhao_id)) || 'Talhão')}</span><small>${esc(nomeFaz((I().get('talhoes', m.talhao_id) || {}).fazenda_id))}</small></button></li>`).join('')}
+          <ul class="acab-mini">${D.vis.slice(0, 2).map(m => `<li><button data-acab-vis="${esc(m.id)}"><span>${esc(I().nomeTalMon(m) || 'Talhão')}</span><small>${esc(nomeFaz(I().fazMon(m)))}</small></button></li>`).join('')}
           ${D.agenda && (D.agenda.h || D.agenda.atr) ? `<li class="acab-nota">${svg(IC.agenda)}<span>Agenda: <b>${D.agenda.feitas} de ${D.agenda.h}</b> feitas hoje${D.agenda.atr ? ` · <b class="acab-v">${D.agenda.atr}</b> ${D.agenda.atr === 1 ? 'atrasada' : 'atrasadas'}` : ''} · <a href="#agenda">abrir</a></span></li>` : ''}
           ${D.semVisita ? `<li class="acab-nota">${svg(IC.relogio)}<span><b>${D.semVisita}</b> talhões com cana sem visita há mais de 15 dias</span></li>` : ''}</ul>`)}
         ${card(IC.alerta, 'Alertas de praga', D.alertas.length ? `<div class="acab-big"><b class="num">${D.alertas.length}</b><span>talhões em alerta${nv ? ` · <em class="acab-v">${nv} no vermelho</em>` : ''}</span></div>
@@ -269,7 +268,7 @@ window.Acab = (function () {
     for (const p of S.data.produtores) out.push({ k: 'prod', id: p.id, t: p.nome, s: (S.fazPorProd.get(String(p.id)) || []).length + ' fazendas' });
     for (const f of S.data.fazendas) { const ts = S.talPorFaz.get(String(f.id)) || []; out.push({ k: 'faz', id: f.id, t: f.nome, s: ((I().get('produtores', f.produtor_id) || {}).nome || '') + ' · ' + ts.length + ' talhões' }); }
     for (const t of S.data.talhoes) { const c = I().culturaAtual(t); out.push({ k: 'tal', id: t.id, t: t.nome, s: nomeFaz(t.fazenda_id) + ' · ' + I().fmtHa(t.area_ha) + ' ha' + (c && c.variedade ? ' · ' + c.variedade : ''), x: c && c.variedade }); }
-    for (const m of S.data.monitoramentos) { const t = I().get('talhoes', m.talhao_id); out.push({ k: 'vis', id: m.id, t: 'Visita ' + I().fmtDate(m.data) + (t ? ' · ' + t.nome : ''), s: (t ? nomeFaz(t.fazenda_id) : '') + (m.alvo ? ' · ' + m.alvo : m.tipo ? ' · ' + m.tipo : ''), x: [m.obs, m.alvo, m.estadio].filter(Boolean).join(' '), d: m.data }); }
+    for (const m of S.data.monitoramentos) { const t = I().get('talhoes', m.talhao_id), fi = I().fazInteira(m); out.push({ k: 'vis', id: m.id, t: 'Visita ' + I().fmtDate(m.data) + (t ? ' · ' + t.nome : fi ? ' · fazenda inteira' : ''), s: (t || fi ? nomeFaz(I().fazMon(m)) : '') + (m.alvo ? ' · ' + m.alvo : m.tipo ? ' · ' + m.tipo : ''), x: [m.obs, m.alvo, m.estadio].filter(Boolean).join(' '), d: m.data }); }
     for (const o of S.data.ordens) out.push({ k: 'ord', id: o.id, t: o.titulo || o.tipo || 'Ordem', s: (I().fazNomesOrdem ? I().fazNomesOrdem(o, 2) : nomeFaz(o.fazenda_id)) + (o.status ? ' · ' + o.status : '') + (o.data_prevista ? ' · ' + I().fmtDate(o.data_prevista) : ''), d: o.data_prevista });
     for (const r of out) { r.n = norm(r.t); r.a = norm(r.t + ' ' + r.s + ' ' + (r.x || '')); }
     idxVer = ver; return idx = out;

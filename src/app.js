@@ -70,7 +70,7 @@
     monitoramentos: [
       { k: 'data', l: 'Data', t: 'date', req: 1 },
       { k: 'responsavel', l: 'Responsável' },
-      { k: 'talhao_id', l: 'Talhão', t: 'talhao', req: 1, full: 1 },
+      { k: 'talhao_id', l: 'Talhão ou fazenda inteira', t: 'talhaoFaz', req: 1, full: 1 },
       { k: 'tipo', l: 'Tipo', t: 'select', opts: ['Praga', 'Doença', 'Planta daninha', 'Estádio fenológico', 'Falha de estande', 'Outro'], req: 1 },
       { k: 'alvo', l: 'Praga / doença / alvo', ph: 'Ex.: cigarrinha-das-raízes' },
       { k: 'nivel', l: 'Nível', t: 'select', opts: ['Baixo', 'Médio', 'Alto'] },
@@ -291,7 +291,9 @@
     S.fazPorProd = by(S.data.fazendas, 'produtor_id');
     S.talPorFaz = by(S.data.talhoes, 'fazenda_id');
     S.safPorTal = by(S.data.safras, 'talhao_id');
-    S.monPorTal = by(S.data.monitoramentos, 'talhao_id');
+    // Visita da fazenda inteira (sem talhão) conta como visita em cada talhão da fazenda
+    S.monPorTal = new Map();
+    for (const m of S.data.monitoramentos) for (const id of talsMon(m)) { const k = key(id); if (!S.monPorTal.has(k)) S.monPorTal.set(k, []); S.monPorTal.get(k).push(m); }
     S.ordPorFaz = new Map();
     for (const o of S.data.ordens) for (const f of fazIdsOrdem(o)) { if (!S.ordPorFaz.has(f)) S.ordPorFaz.set(f, []); S.ordPorFaz.get(f).push(o); }
     S.ordPorTal = new Map();
@@ -308,6 +310,22 @@
   }
   const get = (k, id) => id == null ? null : S.idx[k]?.get(key(id)) || null;
   const nomeTal = t => t ? (/^\d+$/.test(t.nome) ? 'Talhão ' + t.nome : t.nome) : '—';
+  // ---------- Visita de um talhão ou da fazenda inteira ----------
+  // A visita da fazenda inteira guarda fazenda_id e fica sem talhao_id (fazenda_inteira: true).
+  const fazInteira = m => !!m && !m.talhao_id && m.fazenda_id != null && m.fazenda_id !== '';
+  const fazMon = m => { if (!m) return null; const t = m.talhao_id ? get('talhoes', m.talhao_id) : null; return t ? t.fazenda_id : (m.fazenda_id ?? null); };
+  const talsMon = m => fazInteira(m) ? (S.talPorFaz.get(key(m.fazenda_id)) || []).map(t => t.id) : m && m.talhao_id != null ? [m.talhao_id] : [];
+  const monEm = (m, tset) => fazInteira(m) ? talsMon(m).some(id => tset.has(key(id))) : tset.has(key(m.talhao_id));
+  const nomeTalMon = m => fazInteira(m) ? 'Fazenda inteira' : nomeTal(get('talhoes', m.talhao_id));
+  const areaMon = m => fazInteira(m) ? (S.talPorFaz.get(key(m.fazenda_id)) || []).reduce((a, t) => a + num(t.area_ha), 0) : num(get('talhoes', m.talhao_id)?.area_ha);
+  // Talhão onde caiu um ponto da visita da fazenda inteira (guardado no ponto ou achado pelo GPS)
+  function dentroGeo(g, lng, lat) {
+    const polys = !g ? [] : g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    const anel = r => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c; } return c; };
+    return polys.some(p => p[0] && anel(p[0]) && !p.slice(1).some(anel));
+  }
+  const talDoPonto = (m, p) => { if (!p) return null; if (p.talhao_id) return get('talhoes', p.talhao_id); if (!fazInteira(m) || p.lat == null || p.lng == null) return null; return (S.talPorFaz.get(key(m.fazenda_id)) || []).find(t => t.geometry && dentroGeo(t.geometry, +p.lng, +p.lat)) || null; };
+  const lugarMon = m => { const f = get('fazendas', fazMon(m)); return fazInteira(m) ? (f ? f.nome + ' · fazenda inteira' : 'Fazenda inteira') : nomeTal(get('talhoes', m.talhao_id)) + (f ? ' · ' + f.nome : ''); };
   const culturaAtual = (t, safra) => {
     const s = (S.safPorTal.get(key(t.id)) || []).filter(x => !safra || x.safra === safra).sort((a, b) => (b.safra || '').localeCompare(a.safra || '') || (b.data_plantio || '').localeCompare(a.data_plantio || ''));
     return s[0] || null;
@@ -759,8 +777,8 @@
     const ico = ICO_FOTO(L);
     for (const m of S.data.monitoramentos) for (const p of m.pontos || []) {
       if (p.lat == null) continue;
-      const t = get('talhoes', m.talhao_id);
-      L.marker([p.lat, p.lng], { icon: ico, keyboard: false }).bindPopup(`<div class="pop"><b>${esc(fmtDate(m.data))} · ${esc(nomeTal(t))}</b>${p.foto ? `<a href="${esc(p.foto)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(p.foto)}" alt=""></a>` : ''}${p.obs ? `<p>${esc(p.obs)}</p>` : ''}<button class="btn small" data-edit="monitoramentos:${esc(m.id)}">Abrir monitoramento</button></div>`, { maxWidth: 260 }).addTo(layerPts);
+      const t = get('talhoes', m.talhao_id || p.talhao_id);
+      L.marker([p.lat, p.lng], { icon: ico, keyboard: false }).bindPopup(`<div class="pop"><b>${esc(fmtDate(m.data))} · ${esc(t ? nomeTal(t) : nomeTalMon(m))}</b>${p.foto ? `<a href="${esc(p.foto)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(p.foto)}" alt=""></a>` : ''}${p.obs ? `<p>${esc(p.obs)}</p>` : ''}<button class="btn small" data-edit="monitoramentos:${esc(m.id)}">Abrir monitoramento</button></div>`, { maxWidth: 260 }).addTo(layerPts);
     }
     for (const pv of S.data.pluviometros) {
       if (pv.lat == null) continue;
@@ -905,7 +923,7 @@
         <section class="mini"><div class="sec-title">Safras <button class="btn small so-edita" data-act="new-saf">+ Plantio</button></div>
           ${saf.length ? saf.map(s => `<div class="it" data-edit="safras:${esc(s.id)}"><div class="top"><b>${esc(s.cultura)}</b><span class="muted">${esc(s.safra)}</span></div><span class="muted">${esc(s.variedade || '')}${s.data_plantio ? ' · plantio ' + fmtDate(s.data_plantio) : ''}${s.produtividade ? ' · ' + esc(s.produtividade) : ''}</span></div>`).join('') : '<p class="empty">Nenhum plantio cadastrado.</p>'}</section>
         <section class="mini"><div class="sec-title">Monitoramentos <button class="btn small so-edita" data-act="new-mon">+ Registrar</button></div>
-          ${mon.length ? mon.map(m => `<div class="it" data-edit="monitoramentos:${esc(m.id)}"><div class="top"><b>${esc(m.alvo || m.tipo)}</b><span class="muted">${fmtDate(m.data)}</span></div><span>${m.nivel ? `<span class="pill ${NIVEL_CLS[m.nivel] || ''}">${esc(m.nivel)}</span> ` : ''}<span class="muted">${esc(m.tipo || '')}${m.estadio ? ' · ' + esc(m.estadio) : ''}</span></span></div>`).join('') : '<p class="empty">Nenhum monitoramento.</p>'}</section>
+          ${mon.length ? mon.map(m => `<div class="it" data-edit="monitoramentos:${esc(m.id)}"><div class="top"><b>${esc(m.alvo || m.tipo)}${fazInteira(m) ? ' <span class="pill faz-int">Fazenda inteira</span>' : ''}</b><span class="muted">${fmtDate(m.data)}</span></div><span>${m.nivel ? `<span class="pill ${NIVEL_CLS[m.nivel] || ''}">${esc(m.nivel)}</span> ` : ''}<span class="muted">${esc(m.tipo || '')}${m.estadio ? ' · ' + esc(m.estadio) : ''}</span></span></div>`).join('') : '<p class="empty">Nenhum monitoramento.</p>'}</section>
         <section class="mini"><div class="sec-title">Ordens de trabalho <button class="btn small so-edita" data-act="new-ord">+ Nova</button></div>
           ${ords.length ? ords.map(o => `<div class="it" data-edit="ordens:${esc(o.id)}"><div class="top"><b>${esc(o.titulo)}</b>${atrasada(o) ? '<span class="pill bad">Atrasada</span>' : `<span class="pill ${STATUS_CLS[o.status] || ''}">${esc(o.status)}</span>`}</div><span class="muted">${esc(o.tipo || '')} · ${fmtDate(o.data_prevista)}</span></div>`).join('') : '<p class="empty">Nenhuma ordem.</p>'}</section>
       </div>`;
@@ -1030,13 +1048,13 @@
     tablePage('monitoramentos', {
       kind: 'monitoramentos', title: 'Visitas (monitoramentos)', sub: 'Visitas de campo: pragas, doenças, estádio e condição da cultura. Para ver com fotos, use o Feed.',
       rows: () => S.data.monitoramentos.slice().sort((a, b) => (b.data || '').localeCompare(a.data || '')),
-      text: r => [r.tipo, r.alvo, r.responsavel, r.obs, nomeTal(get('talhoes', r.talhao_id)), get('fazendas', get('talhoes', r.talhao_id)?.fazenda_id)?.nome].join(' '),
+      text: r => [r.tipo, r.alvo, r.responsavel, r.obs, nomeTalMon(r), get('fazendas', fazMon(r))?.nome].join(' '),
       filter: () => '<option value="">Todos os níveis</option><option>Alto</option><option>Médio</option><option>Baixo</option>',
       match: (r, v) => r.nivel === v,
       cols: [
         { l: 'Data', v: r => fmtDate(r.data) },
-        { l: 'Talhão', v: r => esc(nomeTal(get('talhoes', r.talhao_id))) },
-        { l: 'Fazenda', v: r => esc(get('fazendas', get('talhoes', r.talhao_id)?.fazenda_id)?.nome || '—') },
+        { l: 'Talhão', v: r => fazInteira(r) ? '<span class="pill faz-int">Fazenda inteira</span>' : esc(nomeTal(get('talhoes', r.talhao_id))) },
+        { l: 'Fazenda', v: r => esc(get('fazendas', fazMon(r))?.nome || '—') },
         { l: 'Tipo', v: r => esc(r.tipo || '—') },
         { l: 'Alvo', v: r => esc(r.alvo || '—') },
         { l: 'Nível', v: r => r.nivel ? `<span class="pill ${NIVEL_CLS[r.nivel] || ''}">${esc(r.nivel)}</span>` : '—' },
@@ -1305,8 +1323,8 @@
         produtos: (o.produtos && o.produtos.length ? o.produtos.map(x => `${x.produto} ${x.dose != null ? String(x.dose).replace('.', ',') : ''} ${x.unidade || ''}`.replace(/\s+/g, ' ').trim()) : String(o.insumos || '').split(/\r?\n/).filter(Boolean)).join('; '),
         responsavel: o.responsavel || '', obs: o.obs || '', _o: o,
       }; });
-      const mons = S.data.monitoramentos.filter(m => tset.has(key(m.talhao_id)) && noPeriodo(m.data)).sort((a, b) => (b.data || '').localeCompare(a.data || '')).map(m => ({
-        data: m.data || '', talhao: nomeTal(get('talhoes', m.talhao_id)), tipo: m.tipo || '', alvo: m.alvo || '', nivel: m.nivel || '', estadio: m.estadio || '', condicao: m.estado_talhao || '', responsavel: m.responsavel || '', obs: m.obs || '',
+      const mons = S.data.monitoramentos.filter(m => monEm(m, tset) && noPeriodo(m.data)).sort((a, b) => (b.data || '').localeCompare(a.data || '')).map(m => ({
+        data: m.data || '', talhao: nomeTalMon(m), tipo: m.tipo || '', alvo: m.alvo || '', nivel: m.nivel || '', estadio: m.estadio || '', condicao: m.estado_talhao || '', responsavel: m.responsavel || '', obs: m.obs || '',
       }));
       const area = ts.reduce((s, t) => s + num(t.area_ha), 0);
       tot.faz++; tot.tal += ts.length; tot.area += area; tot.mon += mons.length;
@@ -1544,10 +1562,11 @@
   function fazOptions(sel) {
     return '<option value="">Selecione…</option>' + S.data.produtores.map(p => `<optgroup label="${esc(p.nome)}">${(S.fazPorProd.get(key(p.id)) || []).slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(f => `<option value="${esc(f.id)}" ${key(f.id) === key(sel) ? 'selected' : ''}>${esc(f.nome)}</option>`).join('')}</optgroup>`).join('');
   }
-  function talOptions(sel) {
+  function talOptions(sel, comFaz) {
     return '<option value="">Selecione…</option>' + S.data.fazendas.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(f => {
       const ts = (S.talPorFaz.get(key(f.id)) || []).slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }));
-      return ts.length ? `<optgroup label="${esc(f.nome)}">${ts.map(t => `<option value="${esc(t.id)}" ${key(t.id) === key(sel) ? 'selected' : ''}>${esc(nomeTal(t))} · ${fmtHa(t.area_ha)} ha</option>`).join('')}</optgroup>` : '';
+      const fi = comFaz ? `<option value="faz:${esc(f.id)}" ${'faz:' + key(f.id) === String(sel) ? 'selected' : ''}>▣ Fazenda inteira (${esc(f.nome)}) · ${fmtInt(ts.length)} talhões · ${fmtHa(ts.reduce((a, t) => a + num(t.area_ha), 0))} ha</option>` : '';
+      return ts.length || comFaz ? `<optgroup label="${esc(f.nome)}">${fi}${ts.map(t => `<option value="${esc(t.id)}" ${key(t.id) === key(sel) ? 'selected' : ''}>${esc(nomeTal(t))} · ${fmtHa(t.area_ha)} ha</option>`).join('')}</optgroup>` : '';
     }).join('');
   }
   function talChecks(fazId, sel) {
@@ -1589,6 +1608,7 @@
       case 'produtor': input = `<select id="${id}" name="${f.k}"${req}><option value="">Selecione…</option>${S.data.produtores.map(p => `<option value="${esc(p.id)}" ${key(p.id) === key(v) ? 'selected' : ''}>${esc(p.nome)}</option>`).join('')}</select>`; break;
       case 'fazenda': input = `<select id="${id}" name="${f.k}"${req}>${fazOptions(v)}</select>`; break;
       case 'talhao': input = `<select id="${id}" name="${f.k}"${req}>${talOptions(v)}</select>`; break;
+      case 'talhaoFaz': input = `<select id="${id}" name="${f.k}"${req}>${talOptions(v, true)}</select><small class="muted fld-dica">Escolha um talhão ou, no começo de cada fazenda, <b>Fazenda inteira</b> para registrar a visita na fazenda toda.</small>`; break;
       case 'fazlivre': input = `<input type="text" list="dl-${id}" id="${id}" name="${f.k}" value="${esc(v)}" autocomplete="off"${ph}${req}><datalist id="dl-${id}">${S.data.fazendas.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(x => `<option value="${esc(x.nome)}"></option>`).join('')}</datalist>`; break;
       case 'tallivre': input = `<input type="text" list="dl-${id}" id="${id}" name="${f.k}" value="${esc(v)}" autocomplete="off"${ph}${req}><datalist id="dl-${id}"></datalist>`; break;
       case 'ref': input = `<select id="${id}" name="${f.k}"${req}><option value="">Selecione…</option>${(S.data[f.kind] || []).slice().sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR')).map(r => `<option value="${esc(r.id)}" ${key(r.id) === key(v) ? 'selected' : ''}>${esc(r.nome || r.codigo || r.id)}</option>`).join('')}</select>`; break;
@@ -1624,7 +1644,7 @@
       if (r.aplicacoes) rows.push(['Aplicado no campo', tabela(['Data', 'Talhão', 'Produto', 'Dose', 'Área (ha)', 'Total'], r.aplicacoes.map(a => [fmtDate(a.data), esc(nomeTal(get('talhoes', a.talhao_id))), esc(a.produto || ''), esc(String(a.dose ?? '—').replace('.', ',')) + ' ' + esc(a.unidade || ''), fmtHa(a.area), esc(String(a.total ?? '—').replace('.', ',')) + ' ' + esc(a.unidade_total || '')]))]);
     }
     let fotos = '';
-    if (kind === 'monitoramentos' && r.pontos) fotos = `<div style="padding:12px 18px 0;display:grid;gap:8px"><div class="sec-title">Pontos e fotos do campo (${r.pontos.length})${r.pontos.some(p => p.lat) ? `<button class="btn small" data-mapa-mon="${esc(r.id)}">Ver no mapa</button>` : ''}</div><div class="fotos">${r.pontos.map(p => `<figure>${p.foto ? `<a href="${esc(p.foto)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(p.foto)}" alt="Foto do monitoramento ${esc(fmtDate(p.data))}"></a>` : (p.midia_id && (p.tipo === 'foto' || !p.tipo) ? '<div class="semfoto">Foto ainda não enviada pelo celular</div>' : '<div class="semfoto">Ponto GPS sem foto</div>')}<figcaption>${p.obs ? esc(p.obs) + '<br>' : ''}<span class="muted">${p.data ? esc(fmtDate(p.data) + ' ' + p.data.slice(11, 16)) : ''}${p.lat ? ` · ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}` : ''}</span></figcaption></figure>`).join('')}</div></div>`;
+    if (kind === 'monitoramentos' && r.pontos) fotos = `<div style="padding:12px 18px 0;display:grid;gap:8px"><div class="sec-title">Pontos e fotos do campo (${r.pontos.length})${r.pontos.some(p => p.lat) ? `<button class="btn small" data-mapa-mon="${esc(r.id)}">Ver no mapa</button>` : ''}</div><div class="fotos">${r.pontos.map(p => `<figure>${p.foto ? `<a href="${esc(p.foto)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(p.foto)}" alt="Foto do monitoramento ${esc(fmtDate(p.data))}"></a>` : (p.midia_id && (p.tipo === 'foto' || !p.tipo) ? '<div class="semfoto">Foto ainda não enviada pelo celular</div>' : '<div class="semfoto">Ponto GPS sem foto</div>')}<figcaption>${fazInteira(r) && talDoPonto(r, p) ? `<b>${esc(nomeTal(talDoPonto(r, p)))}</b><br>` : ''}${p.obs ? esc(p.obs) + '<br>' : ''}<span class="muted">${p.data ? esc(fmtDate(p.data) + ' ' + p.data.slice(11, 16)) : ''}${p.lat ? ` · ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}` : ''}</span></figcaption></figure>`).join('')}</div></div>`;
     fotos = blocoRecomendacao(kind, r) + fotos;
     if (!rows.length) return fotos;
     return fotos + `<div style="padding:12px 18px 0;display:grid;gap:8px"><div class="sec-title">Detalhes importados do SIMA</div><dl class="facts" style="font-size:13px">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>`;
@@ -1632,9 +1652,9 @@
   // Recomendação técnica feita na visita (celular) e vínculo visita -> ordem de aplicação
   const fmtDose = v => v == null || v === '' ? '—' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
   function blocoRecomendacao(kind, r) {
-    if (kind === 'ordens' && r.origem_visita) { const m = get('monitoramentos', r.origem_visita), t = m && get('talhoes', m.talhao_id); return `<div class="rec-orig"><span>${icon('sugestao')}</span><p>Ordem gerada a partir da recomendação da visita ${m ? `de <b>${fmtDate(m.data)}</b> em <b>${esc(nomeTal(t))}</b>${m.responsavel ? ' (' + esc(nomeDeEmail(m.responsavel)) + ')' : ''}` : '(visita excluída)'}.</p>${m ? `<button class="btn small" data-abrir-visita="${esc(m.id)}">Abrir visita</button>` : ''}</div>`; }
+    if (kind === 'ordens' && r.origem_visita) { const m = get('monitoramentos', r.origem_visita); return `<div class="rec-orig"><span>${icon('sugestao')}</span><p>Ordem gerada a partir da recomendação da visita ${m ? `de <b>${fmtDate(m.data)}</b> em <b>${esc(lugarMon(m))}</b>${m.responsavel ? ' (' + esc(nomeDeEmail(m.responsavel)) + ')' : ''}` : '(visita excluída)'}.</p>${m ? `<button class="btn small" data-abrir-visita="${esc(m.id)}">Abrir visita</button>` : ''}</div>`; }
     const rc = kind === 'monitoramentos' && r.recomendacao; if (!rc || !(rc.produtos || []).length) return '';
-    const tals = (rc.talhao_ids || [r.talhao_id]).map(id => get('talhoes', id)).filter(Boolean), area = tals.reduce((a, t) => a + num(t.area_ha), 0), o = r.ordem_id && get('ordens', r.ordem_id);
+    const tals = (rc.talhao_ids && rc.talhao_ids.length ? rc.talhao_ids : talsMon(r)).map(id => get('talhoes', id)).filter(Boolean), area = tals.reduce((a, t) => a + num(t.area_ha), 0), o = r.ordem_id && get('ordens', r.ordem_id);
     return `<div class="rec-box"><div class="rec-h"><div><b>Recomendação técnica</b><span>${fmtInt(tals.length)} talhão(ões) · ${fmtHa(area)} ha${rc.prazo ? ' · aplicar até ' + fmtDate(rc.prazo) : ''}</span></div>${o ? `<span class="pill ok">Ordem gerada · ${esc(o.status || 'Planejada')}</span>` : '<span class="pill warn">Aguardando ordem</span>'}</div>
       <table class="rec-t"><thead><tr><th>Produto</th><th class="r">Dose/ha</th><th class="r">Total</th></tr></thead><tbody>${rc.produtos.map(p => `<tr><td>${esc(p.produto)}${p.classe ? `<small>${esc(p.classe)}</small>` : ''}</td><td class="r num">${fmtDose(p.dose)} ${esc(p.unidade || '')}</td><td class="r num">${p.dose != null && area ? fmtDose(Math.round(num(p.dose) * area * 100) / 100) + ' ' + esc(String(p.unidade || '').split('/')[0]) : '—'}</td></tr>`).join('')}</tbody></table>
       <p class="rec-tal">${tals.map(t => esc(nomeTal(t))).join(', ')}${rc.obs ? `<br><span class="muted">${esc(rc.obs)}</span>` : ''}</p>${window.MapaArea ? MapaArea.caixa(tals.map(t => t.id), { vazio: false, titulo: 'Mapa da área recomendada', alto: 260 }) : ''}</div>`;
@@ -1661,7 +1681,7 @@
     const bg = document.createElement('div');
     bg.className = 'modal-bg';
     bg.innerHTML = `<div class="modal ${(kind === 'monitoramentos' && rec.pontos) || kind === 'controles' || kind === 'ordens' || kind === 'silobolsas' ? 'wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="mtitle"><header><h2 id="mtitle">${kind === 'controles' && rec.tipo === COT ? (isNew ? 'Nova liberação de Cotesia' : 'Liberação de Cotesia') : `${isNew ? (NOVA[kind] ? 'Nova ' : 'Novo ') : podeEditar() ? 'Editar ' : ''}${esc(NOME[kind])}`}</h2><button class="x" data-close aria-label="Fechar">×</button></header>
-      <form novalidate>${fields.map(f => fieldHtml(f.t === 'cond' ? Object.assign({}, f, { opAtual: rec[f.k + '_op'] || (rec[f.k] != null && COND_ANTIGO[f.k]) || f.op }) : f, f.t === 'talhoes' ? (f.porFaz ? talChecksFazs(fazIdsOrdem(rec), rec.talhao_ids) : talChecks(rec.fazenda_id, rec.talhao_ids)) : f.t === 'fazendas' ? fazIdsOrdem(rec) : rec[f.k])).join('')}</form>
+      <form novalidate>${fields.map(f => fieldHtml(f.t === 'cond' ? Object.assign({}, f, { opAtual: rec[f.k + '_op'] || (rec[f.k] != null && COND_ANTIGO[f.k]) || f.op }) : f, f.t === 'talhoes' ? (f.porFaz ? talChecksFazs(fazIdsOrdem(rec), rec.talhao_ids) : talChecks(rec.fazenda_id, rec.talhao_ids)) : f.t === 'fazendas' ? fazIdsOrdem(rec) : f.t === 'talhaoFaz' ? (fazInteira(rec) ? 'faz:' + rec.fazenda_id : rec.talhao_id) : rec[f.k])).join('')}</form>
       ${detalhes(kind, rec)}
       <footer>${isNew ? '' : '<button class="btn danger" data-del>Excluir</button>'}${kind === 'talhoes' && !isNew ? `${podeEditar() ? `<button class="btn" data-contorno>${rec.geometry ? 'Editar contorno no mapa' : 'Desenhar contorno no mapa'}</button>` : ''}${rec.geometry ? '<button class="btn" data-kml-baixar>Baixar KML</button>' : ''}` : ''}${kind === 'ordens' && !isNew ? `<button class="btn" data-receita>${icon('pdf')} Receita PDF</button>` : ''}${kind === 'ordens' ? `<button class="btn" data-wa-ordem>${icon('whats')} WhatsApp</button>` : ''}${kind === 'monitoramentos' && !isNew ? `<button class="btn" data-visita-pdf>${icon('pdf')} Relatório PDF</button><button class="btn" data-wa-visita>${icon('whats')} WhatsApp</button>${podeEditar() || rec.ordem_id ? `<button class="btn" data-mon-ordem>${icon('sugestao')} ${rec.ordem_id && get('ordens', rec.ordem_id) ? 'Ver ordem gerada' : rec.recomendacao && (rec.recomendacao.produtos || []).length ? 'Gerar ordem da recomendação' : 'Criar ordem'}</button>` : ''}` : ''}<div class="right"><button class="btn" data-close>${podeEditar() ? 'Cancelar' : 'Fechar'}</button><button class="btn primary" data-save>Salvar</button></div></footer></div>`;
     document.body.appendChild(bg);
@@ -1710,7 +1730,7 @@
     bg.addEventListener('click', async e => {
       if (e.target === bg || e.target.closest('[data-close]')) return close();
       if (e.target.closest('[data-wa-ordem]')) { const o = Object.assign({}, rec, { titulo: form.elements.titulo?.value || rec.titulo, data_prevista: form.elements.data_prevista?.value || rec.data_prevista }, ordemDaTela(form)); if (podeEditar()) o.produtos = lerProdutos(bg, rec.produtos); abrirWhats(textoOrdem(o), prodDaFaz(fazIdsOrdem(o)[0])?.telefone); return; }
-      if (e.target.closest('[data-wa-visita]')) { const t = get('talhoes', rec.talhao_id); abrirWhats(textoVisita(rec), t && prodDaFaz(t.fazenda_id)?.telefone); return; }
+      if (e.target.closest('[data-wa-visita]')) { abrirWhats(textoVisita(rec), prodDaFaz(fazMon(rec))?.telefone); return; }
       if (e.target.closest('[data-visita-pdf]')) { visitaPDF(rec); return; }
       if (e.target.closest('[data-contorno]')) { close(); editarContorno(get('talhoes', rec.id)); return; }
       if (e.target.closest('[data-kml-baixar]')) { if (window.Contorno) Contorno.baixarKml(get('talhoes', rec.id)); return; }
@@ -1742,6 +1762,10 @@
           if (f.req && !v) { missing = missing || f; continue; }
           if (f.t === 'cond') { out[f.k + '_op'] = v === '' ? null : form.elements[f.k + '_op'].value; v = v === '' ? null : Number(v); }
           else if (f.t === 'number') v = v === '' ? null : Number(v);
+          else if (f.t === 'talhaoFaz') {
+            if (v.startsWith('faz:')) { const fz = get('fazendas', v.slice(4)); out.fazenda_id = fz ? fz.id : v.slice(4); out.fazenda_inteira = true; v = null; }
+            else { const r = get('talhoes', v); v = r ? r.id : (v || null); out.fazenda_id = r ? r.fazenda_id : (out.fazenda_id ?? null); delete out.fazenda_inteira; }
+          }
           else if (['produtor', 'fazenda', 'talhao', 'ref'].includes(f.t)) { const k2 = f.t === 'ref' ? f.kind : { produtor: 'produtores', fazenda: 'fazendas', talhao: 'talhoes' }[f.t]; const r = get(k2, v); v = r ? r.id : (v || null); }
           else v = v || null;
           out[f.k] = v;
@@ -1929,7 +1953,7 @@
     // resumo e gráficos
     const ords = S.data.ordens.filter(o => ordNaFaz(o, fset));
     const pend = ords.filter(pendente), atr = pend.filter(atrasada);
-    const mons = S.data.monitoramentos.filter(m => tset.has(key(m.talhao_id)));
+    const mons = S.data.monitoramentos.filter(m => monEm(m, tset));
     const mon30 = mons.filter(m => diasDesde(m.data) <= 30);
     $('#pn-tiles').innerHTML = [
       ['Ordens pendentes', fmtInt(pend.length), atr.length ? fmtInt(atr.length) + ' atrasadas' : 'Nenhuma atrasada', atr.length, '#ordens'],
@@ -2020,11 +2044,11 @@
     const fset = f.faz ? new Set([key(f.faz)]) : f.prod ? new Set(fz.map(x => key(x.id))) : null;
     const rows = S.data.monitoramentos.filter(m => {
       const t = get('talhoes', m.talhao_id);
-      if (fset && (!t || !fset.has(key(t.fazenda_id)))) return false;
+      if (fset && !fset.has(key(fazMon(m)))) return false;
       if (f.de && (m.data || '') < f.de) return false;
       if (f.ate && (m.data || '').slice(0, 10) > f.ate) return false;
       if (f.tag && !(m.etiquetas || []).includes(f.tag)) return false;
-      if (f.cult) { const c = t && culturaNaData(t, m.data); if (!c || c.cultura !== f.cult) return false; }
+      if (f.cult) { const ts = t ? [t] : talsMon(m).map(id => get('talhoes', id)).filter(Boolean); if (!ts.some(x => culturaNaData(x, m.data)?.cultura === f.cult)) return false; }
       if (FD.aba === 'minhas' && m.criado_por !== eu() && (m.responsavel || '').toLowerCase() !== eu().toLowerCase()) return false;
       return true;
     }).sort((a, b) => (b.data || '').localeCompare(a.data || ''));
@@ -2036,7 +2060,7 @@
     return s.find(x => (!x.data_plantio || x.data_plantio <= (d || '9')) && (!x.data_colheita || x.data_colheita >= (d || ''))) || s[0] || null;
   }
   function cardFeed(m) {
-    const t = get('talhoes', m.talhao_id), fz = t && get('fazendas', t.fazenda_id), p = fz && get('produtores', fz.produtor_id);
+    const t = get('talhoes', m.talhao_id), fz = get('fazendas', fazMon(m)), p = fz && get('produtores', fz.produtor_id);
     const c = t && culturaNaData(t, m.data), sem = semaforo(m), fotos = fotosMon(m), i = FD.idx[m.id] || 0;
     const autor = nomeDe(m.responsavel) || (m.criado_por && m.criado_por !== 'local' ? nomeDe(m.criado_por) : 'Equipe InovaAgro');
     const cur = m.curtidas || {}, up = Object.values(cur).filter(v => v > 0).length, down = Object.values(cur).filter(v => v < 0).length, meu = cur[eu()] || 0;
@@ -2044,8 +2068,8 @@
     return `<article class="card-box post" data-mon="${esc(m.id)}">
       <header class="post-h"><span class="avatar" aria-hidden="true">${esc(iniciais(autor))}</span><div><small class="muted">${fmtDate(m.data)}${m.data && m.data.length > 10 ? ' ' + esc(m.data.slice(11, 16)) : ''}</small><b>${esc(autor)}</b> <span class="muted">· ${esc(p?.nome || '')} | ${esc(fz?.nome || '')}</span></div></header>
       <div class="post-b">
-        <div class="carrossel">${fotos.length ? `<img loading="lazy" src="${esc(fotos[i % fotos.length].foto)}" alt="Foto da visita em ${esc(nomeTal(t))}" data-zoom="${esc(fotos[i % fotos.length].foto)}">${fotos.length > 1 ? `<button class="nav-f prev" data-fd-foto="-1" aria-label="Foto anterior">‹</button><button class="nav-f next" data-fd-foto="1" aria-label="Próxima foto">›</button><div class="dots">${fotos.map((_, k) => `<i class="${k === i % fotos.length ? 'on' : ''}"></i>`).join('')}</div>` : ''}` : `<div class="semfoto"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg><span>Visita sem fotos</span></div>`}</div>
-        <div class="post-info"><div class="post-t"><h3>Visita <span>· ${esc(nomeTal(t))}</span></h3><span class="sem" style="--c:${ATV[sem].c}" title="Semáforo: ${esc(sem)}"></span></div>
+        <div class="carrossel">${fotos.length ? `<img loading="lazy" src="${esc(fotos[i % fotos.length].foto)}" alt="Foto da visita em ${esc(nomeTalMon(m))}" data-zoom="${esc(fotos[i % fotos.length].foto)}">${fotos.length > 1 ? `<button class="nav-f prev" data-fd-foto="-1" aria-label="Foto anterior">‹</button><button class="nav-f next" data-fd-foto="1" aria-label="Próxima foto">›</button><div class="dots">${fotos.map((_, k) => `<i class="${k === i % fotos.length ? 'on' : ''}"></i>`).join('')}</div>` : ''}` : `<div class="semfoto"><svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg><span>Visita sem fotos</span></div>`}</div>
+        <div class="post-info"><div class="post-t"><h3>Visita <span>· ${esc(nomeTalMon(m))}</span></h3><span class="sem" style="--c:${ATV[sem].c}" title="Semáforo: ${esc(sem)}"></span></div>
           <dl class="facts"><dt>Safra</dt><dd>${c ? esc([c.cultura, c.safra, c.epoca].filter(Boolean).join(' | ')) : '—'}</dd>
           <dt>Pontos registrados</dt><dd>${(m.pontos || []).length ? `${fmtInt((m.pontos || []).length)} ${fotos.length ? `· ${fotos.length} foto${fotos.length > 1 ? 's' : ''}` : ''} ${(m.pontos || []).some(x => x.lat != null) ? `<button class="lnk" data-mapa-mon="${esc(m.id)}">ver no mapa</button>` : ''}` : '—'}</dd>
           <dt>Estado geral</dt><dd>${m.estado_talhao ? `<i class="dot" style="background:${COND[m.estado_talhao] || OUTROS}"></i> ${esc(m.estado_talhao)}` : '—'}</dd>
@@ -2102,7 +2126,7 @@
     if (!S.data.monitoramentos) return [];
     const out = [];
     for (const m of S.data.monitoramentos) {
-      const t = get('talhoes', m.talhao_id), lugar = nomeTal(t) + ' · ' + (get('fazendas', t?.fazenda_id)?.nome || '');
+      const lugar = lugarMon(m);
       const sem = semaforo(m);
       if (diasDesde(m.data) <= 30 && (sem === 'vermelho' || sem === 'amarelo')) out.push({ id: 'mon-' + m.id, tipo: 'feed', data: m.data, cor: ATV[sem].c, t: `Visita em ${sem} em ${lugar}`, d: m.alvo || m.estadio || m.obs || '', go: 'monitoramentos:' + m.id });
       for (const c of m.comentarios || []) if (c.autor !== eu() && diasDesde(c.data) <= 60) out.push({ id: 'cmt-' + m.id + '-' + c.data, tipo: 'feed', data: c.data, cor: '#2a78d6', t: `${nomeDe(c.autor)} comentou a visita em ${lugar}`, d: c.texto, go: 'monitoramentos:' + m.id });
@@ -2328,8 +2352,8 @@
         <div class="grid2">${box('Área por cultura', AN.safra, barras(cult, { colorFill: 1 }))}${box('Área por variedade', 'maiores 12', barras(vari))}${box('Área por época de plantio', '', barras(epo))}
         ${box('Planejado, plantado e colhido por fazenda', 'hectares', tabela(['Fazenda', 'Planejado', 'Plantado', 'Colhido', '% plantado'], porFaz.map(([f, a, p, c]) => [esc(f.nome), fmtHa(a), fmtHa(p), fmtHa(c), a ? Math.round(p / a * 100) + '%' : '—'])), 'span2')}</div>`;
     } else if (AN.aba === 'visitas') {
-      const mons = S.data.monitoramentos.filter(m => tset.has(key(m.talhao_id)));
-      const ult = new Map(); for (const m of mons) { const k = key(m.talhao_id); if (!ult.has(k) || (m.data || '') > ult.get(k)) ult.set(k, m.data || ''); }
+      const mons = S.data.monitoramentos.filter(m => monEm(m, tset));
+      const ult = new Map(); for (const m of mons) for (const id of talsMon(m)) { const k = key(id); if (!ult.has(k) || (m.data || '') > ult.get(k)) ult.set(k, m.data || ''); }
       const faixas = [['Até 7 dias', 0, 7, '#0ca30c'], ['8 a 15 dias', 8, 15, '#6cc04a'], ['16 a 30 dias', 16, 30, '#eda100'], ['31 a 60 dias', 31, 60, '#ec835a'], ['Mais de 60 dias', 61, 1e8, '#d03b3b']];
       const fx = faixas.map(([n, a, b, c]) => { const ts = tals.filter(t => ult.has(key(t.id)) && diasDesde(ult.get(key(t.id))) >= a && diasDesde(ult.get(key(t.id))) <= b); return { n, c, v: areaTal(ts), lbl: fmtInt(ts.length) + ' talhões · ' + fmtHa0(areaTal(ts)) + ' ha' }; });
       const nunca = tals.filter(t => !ult.has(key(t.id))); fx.push({ n: 'Nunca visitados', c: OUTROS, v: areaTal(nunca), lbl: fmtInt(nunca.length) + ' talhões · ' + fmtHa0(areaTal(nunca)) + ' ha' });
@@ -2369,8 +2393,8 @@
         return { Fazenda: get('fazendas', t.fazenda_id)?.nome, Talhão: nomeTal(t), 'Área (ha)': num(t.area_ha), Safra: c?.safra || '', Cultura: c?.cultura || '', Visitas: ms.length, 'Frequência média (dias)': gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : null, 'Última visita': ms.length ? fmtDate(ms[ms.length - 1].data) : 'Nunca', 'Dias desde a última': ms.length ? diasDesde(ms[ms.length - 1].data) : null, Responsáveis: [...new Set(ms.map(m => m.responsavel).filter(Boolean))].join(', ') }; })
         .sort((a, b) => (b['Dias desde a última'] ?? 1e9) - (a['Dias desde a última'] ?? 1e9)); } },
     freq_usuario: { t: 'Frequência de visitas por usuário', d: 'Regularidade de cada técnico: visitas, talhões e dias entre visitas.', run(F) {
-      const by = new Map(); for (const m of S.data.monitoramentos) { if (!F.tset.has(key(m.talhao_id)) || !F.periodo(m.data)) continue; const k = m.responsavel || m.criado_por || 'Sem responsável'; if (!by.has(k)) by.set(k, []); by.get(k).push(m); }
-      return [...by.entries()].map(([u, ms]) => { const pt = new Map(); for (const m of ms) { const k = key(m.talhao_id); if (!pt.has(k)) pt.set(k, []); pt.get(k).push(m.data); } const gaps = []; for (const ds of pt.values()) { ds.sort(); for (let i = 1; i < ds.length; i++) gaps.push(diasDesde(ds[i - 1]) - diasDesde(ds[i])); }
+      const by = new Map(); for (const m of S.data.monitoramentos) { if (!monEm(m, F.tset) || !F.periodo(m.data)) continue; const k = m.responsavel || m.criado_por || 'Sem responsável'; if (!by.has(k)) by.set(k, []); by.get(k).push(m); }
+      return [...by.entries()].map(([u, ms]) => { const pt = new Map(); for (const m of ms) { const k = fazInteira(m) ? 'faz:' + key(m.fazenda_id) : key(m.talhao_id); if (!pt.has(k)) pt.set(k, []); pt.get(k).push(m.data); } const gaps = []; for (const ds of pt.values()) { ds.sort(); for (let i = 1; i < ds.length; i++) gaps.push(diasDesde(ds[i - 1]) - diasDesde(ds[i])); }
         return { Usuário: u, Visitas: ms.length, 'Talhões visitados': pt.size, 'Frequência mínima (dias)': gaps.length ? Math.min(...gaps) : null, 'Frequência máxima (dias)': gaps.length ? Math.max(...gaps) : null, 'Frequência média (dias)': gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : null, 'Última visita': fmtDate(ms.map(m => m.data).sort().pop()) }; }).sort((a, b) => b.Visitas - a.Visitas); } },
     ordens_abertas: { t: 'Ordens abertas e dias desde a emissão', d: 'Ordens emitidas que ainda não foram confirmadas.', run(F) {
       return F.ords.filter(pendente).map(o => { const d = o.data_emissao || o.data_prevista; return { Ordem: o.titulo, Tipo: o.tipo, Situação: o.status || 'Planejada', Fazenda: fazNomesOrdem(o), Talhões: (o.talhao_ids || []).length, 'Área sem confirmação (ha)': num(o.area_ha) || areaTal((o.talhao_ids || []).map(t => get('talhoes', t)).filter(Boolean)), 'Emitida em': fmtDate(d), 'Dias desde a emissão': diasDesde(d), 'Data prevista': fmtDate(o.data_prevista), Atrasada: atrasada(o) ? 'Sim' : 'Não', Responsável: o.responsavel || '' }; }).sort((a, b) => b['Dias desde a emissão'] - a['Dias desde a emissão']); } },
@@ -2393,8 +2417,8 @@
     avanco_plantio: { t: 'Avanço de plantio', d: 'Área planejada e plantada por talhão, com percentual.', run(F) { return avancoRel(F, 'Plantio'); } },
     avanco_colheita: { t: 'Avanço de colheita', d: 'Área plantada e colhida por talhão, toneladas e produtividade.', run(F) { return avancoRel(F, 'Colheita'); } },
     scouting: { t: 'Exportação detalhada de visitas', d: 'Uma linha por adversidade registrada em cada visita.', run(F) {
-      const out = []; for (const m of S.data.monitoramentos) { if (!F.tset.has(key(m.talhao_id)) || !F.periodo(m.data)) continue; const t = get('talhoes', m.talhao_id), c = culturaNaData(t, m.data);
-        const base = { Código: m.id, Data: fmtDate(m.data), Fazenda: get('fazendas', t?.fazenda_id)?.nome, Talhão: nomeTal(t), Cultura: c?.cultura || '', Safra: c?.safra || '', 'Estado do talhão': m.estado_talhao || '', 'Estado hídrico': m.estado_hidrico || '', 'Estádio fenológico': m.estadio || '', 'Rendimento estimado': m.produtividade_estimada ?? null, Responsável: m.responsavel || '' };
+      const out = []; for (const m of S.data.monitoramentos) { if (!monEm(m, F.tset) || !F.periodo(m.data)) continue; const t = get('talhoes', m.talhao_id), c = t ? culturaNaData(t, m.data) : null;
+        const base = { Código: m.id, Data: fmtDate(m.data), Fazenda: get('fazendas', fazMon(m))?.nome, Talhão: nomeTalMon(m), Cultura: c?.cultura || '', Safra: c?.safra || '', 'Estado do talhão': m.estado_talhao || '', 'Estado hídrico': m.estado_hidrico || '', 'Estádio fenológico': m.estadio || '', 'Rendimento estimado': m.produtividade_estimada ?? null, Responsável: m.responsavel || '' };
         const rs = m.resultados && m.resultados.length ? m.resultados : [{ alvo: m.alvo, nivel: m.nivel }];
         for (const r of rs) out.push(Object.assign({}, base, { Adversidade: r.alvo || '', 'Nome científico': r.cientifico || '', Medida: r.medida || '', Valor: r.valor ?? null, Severidade: r.nivel || '' })); }
       return out.sort((a, b) => b.Código - a.Código); } },
@@ -2626,8 +2650,8 @@
     return L.join('\n');
   }
   function textoVisita(m) {
-    const t = get('talhoes', m.talhao_id), f = t && get('fazendas', t.fazenda_id);
-    const L = [`*Visita técnica · ${fmtDate(m.data)}*`, 'Fazenda: ' + (f?.nome || '—'), 'Talhão: ' + nomeTal(t) + (t && num(t.area_ha) ? ` (${fmtHa(t.area_ha)} ha)` : '')];
+    const t = get('talhoes', m.talhao_id), f = get('fazendas', fazMon(m)), ar = areaMon(m);
+    const L = [`*Visita técnica · ${fmtDate(m.data)}*`, 'Fazenda: ' + (f?.nome || '—'), fazInteira(m) ? `Área: fazenda inteira (${fmtInt(talsMon(m).length)} talhões${ar ? ' · ' + fmtHa(ar) + ' ha' : ''})` : 'Talhão: ' + nomeTal(t) + (t && num(t.area_ha) ? ` (${fmtHa(t.area_ha)} ha)` : '')];
     for (const [l, v] of [['Avaliação', m.tipo], ['Alvo', m.alvo], ['Nível', m.nivel], ['Estádio', m.estadio], ['Condição do talhão', m.estado_talhao], ['Estado hídrico', m.estado_hidrico], ['Semáforo', m.semaforo]]) if (v) L.push(l + ': ' + v);
     for (const r of m.resultados || []) L.push(`• ${r.alvo}: ${String(r.valor ?? '—').replace('.', ',')} ${r.medida || ''}${r.nivel ? ' (' + r.nivel + ')' : ''}`);
     if (m.obs) L.push('', m.obs);
@@ -2822,8 +2846,8 @@
     const sc = new Map(), add = (p, w, motivo) => { if (!p.produto) return; const k = normTxt(p.produto); const x = sc.get(k) || { produto: p.produto, classe: p.classe || insPorNome(p.produto)?.classe || '', doses: [], un: {}, w: 0, n: 0, motivo }; x.w += w; x.n++; if (p.dose != null) x.doses.push(num(p.dose)); x.un[p.unidade || ''] = (x.un[p.unidade || ''] || 0) + 1; if (w >= 1) x.motivo = motivo; sc.set(k, x); };
     const tsel = new Set((talIds || []).map(key));
     for (const m of mons) {
-      const w = (est && normTxt(m.estadio).includes(est) ? 2 : 1) * (tsel.has(key(m.talhao_id)) ? 1.5 : 1), d0 = m.data || '', d1 = d0 ? new Date(new Date(d0).getTime() + 30 * 864e5).toISOString().slice(0, 10) : '';
-      for (const o of S.ordPorTal.get(key(m.talhao_id)) || []) { const d = o.data_prevista || o.data_conclusao || ''; if (d >= d0 && d <= d1) for (const p of o.produtos || []) add(p, w, 'usado até 30 dias depois de visitas com ' + alvo); }
+      const w = (est && normTxt(m.estadio).includes(est) ? 2 : 1) * (talsMon(m).some(id => tsel.has(key(id))) ? 1.5 : 1), d0 = m.data || '', d1 = d0 ? new Date(new Date(d0).getTime() + 30 * 864e5).toISOString().slice(0, 10) : '';
+      for (const o of (m.talhao_id ? S.ordPorTal.get(key(m.talhao_id)) : S.ordPorFaz.get(key(fazMon(m)))) || []) { const d = o.data_prevista || o.data_conclusao || ''; if (d >= d0 && d <= d1) for (const p of o.produtos || []) add(p, w, 'usado até 30 dias depois de visitas com ' + alvo); }
     }
     const tipos = mons.map(m => m.tipo).filter(Boolean), cls = CLASSE_ALVO[tipos.sort((a, b) => tipos.filter(x => x === b).length - tipos.filter(x => x === a).length)[0]];
     if (sc.size < 3) for (const o of S.data.ordens) for (const p of o.produtos || []) { const c = p.classe || insPorNome(p.produto)?.classe; if (cls ? c === cls : ['Inseticida', 'Fungicida', 'Herbicida'].includes(c)) add(p, 0.1, 'mais usado entre os ' + (cls ? cls.toLowerCase() + 's' : 'defensivos')); }
@@ -2860,12 +2884,12 @@
     rodar(); box.scrollIntoView({ block: 'nearest' });
   }
   function ordemDaVisita(m) {
-    const t = get('talhoes', m.talhao_id); if (!t) return;
+    const t = get('talhoes', m.talhao_id), fv = fazMon(m); if (!t && fv == null) return;
     if (m.ordem_id && get('ordens', m.ordem_id)) { document.querySelectorAll('.modal-bg').forEach(x => x.remove()); openForm('ordens', get('ordens', m.ordem_id)); return; }
     document.querySelectorAll('.modal-bg').forEach(x => x.remove());
     const pref = conf('preferencias'), rc = m.recomendacao && (m.recomendacao.produtos || []).length ? m.recomendacao : null;
-    const ids = rc && rc.talhao_ids && rc.talhao_ids.length ? rc.talhao_ids : [t.id];
-    openForm('ordens', null, { titulo: 'Aplicação · ' + (m.alvo || nomeTal(t)), tipo: rc?.tipo || 'Pulverização', status: 'Planejada', fazenda_id: t.fazenda_id, talhao_ids: ids, data_prevista: rc?.prazo || today(), vazao_l_ha: pref.vazao_padrao ?? null, carencia_dias: pref.carencia_padrao ?? null, produtos: rc ? rc.produtos.map(p => ({ produto: p.produto, dose: p.dose, unidade: p.unidade, classe: p.classe })) : undefined, origem_visita: m.id,
+    const ids = rc && rc.talhao_ids && rc.talhao_ids.length ? rc.talhao_ids : t ? [t.id] : [];
+    openForm('ordens', null, { titulo: 'Aplicação · ' + (m.alvo || (t ? nomeTal(t) : get('fazendas', fv)?.nome || 'Fazenda')), tipo: rc?.tipo || 'Pulverização', status: 'Planejada', fazenda_id: t ? t.fazenda_id : fv, fazenda_ids: [t ? t.fazenda_id : fv], talhao_ids: ids, data_prevista: rc?.prazo || today(), vazao_l_ha: pref.vazao_padrao ?? null, carencia_dias: pref.carencia_padrao ?? null, produtos: rc ? rc.produtos.map(p => ({ produto: p.produto, dose: p.dose, unidade: p.unidade, classe: p.classe })) : undefined, origem_visita: m.id,
       obs: [m.alvo ? `Recomendação a partir da visita de ${fmtDate(m.data)} (${m.alvo}${m.nivel ? ', nível ' + m.nivel.toLowerCase() : ''}).` : `Recomendação a partir da visita de ${fmtDate(m.data)}.`, rc?.obs || ''].filter(Boolean).join('\n') });
     const bg = [...document.querySelectorAll('.modal-bg')].pop(); if (bg && !rc) abrirSugestao(bg, m.alvo || '', m.estadio || '');
   }
@@ -2930,7 +2954,9 @@
     toast('Montando o relatório…');
     const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
     const VERDE = [79, 122, 58], TINTA = [40, 40, 42], CINZA = [120, 120, 115], W = 210, M = 14;
-    const t = get('talhoes', m.talhao_id), f = t && get('fazendas', t.fazenda_id), p = f && get('produtores', f.produtor_id), sf = t && culturaAtual(t), SOC = conf('sociedade');
+    const t = get('talhoes', m.talhao_id), f = get('fazendas', fazMon(m)), p = f && get('produtores', f.produtor_id), sf = t && culturaAtual(t), SOC = conf('sociedade');
+    const inteira = fazInteira(m), talsF = inteira ? talsMon(m).map(id => get('talhoes', id)).filter(Boolean) : [];
+    const cultF = () => { const c = new Map(); for (const x of talsF) { const s = culturaAtual(x); if (s && s.cultura) c.set(s.cultura, (c.get(s.cultura) || 0) + num(x.area_ha)); } const l = [...c.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]); return l.length ? l.slice(0, 2).join(', ') : '—'; };
     const lg = imgDataUrl('.login-logo.logo-claro');
     if (lg) doc.addImage(lg.url, 'PNG', M, 10, 44, 44 * lg.h / lg.w); else { doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(...VERDE); doc.text('InovaAgro', M, 18); }
     doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(...TINTA); doc.text('Relatório de visita técnica', W - M, 17, { align: 'right' });
@@ -2938,7 +2964,7 @@
     doc.setDrawColor(...VERDE); doc.setLineWidth(0.6); doc.line(M, 29, W - M, 29);
     const st = { theme: 'plain', styles: { fontSize: 9, textColor: TINTA, cellPadding: { top: 1.4, bottom: 1.4, left: 2, right: 2 } }, columnStyles: { 0: { fontStyle: 'bold', cellWidth: 34, textColor: CINZA } } };
     const COL = (W - 2 * M - 6) / 2;
-    const ident = [['Produtor', p?.nome || '—'], ['Fazenda', f?.nome || '—'], ['Talhão', nomeTal(t) + (t && num(t.area_ha) ? ' · ' + fmtHa(t.area_ha) + ' ha' : '')], ['Cultura', sf ? [sf.cultura, sf.variedade, sf.safra && 'safra ' + sf.safra].filter(Boolean).join(' · ') : '—'], ['Data da visita', fmtDate(m.data)], ['Responsável', m.responsavel || SOC.resp_tecnico || '—']];
+    const ident = [['Produtor', p?.nome || '—'], ['Fazenda', f?.nome || '—'], inteira ? ['Área visitada', 'Fazenda inteira · ' + fmtInt(talsF.length) + ' talhões' + (areaMon(m) ? ' · ' + fmtHa(areaMon(m)) + ' ha' : '')] : ['Talhão', nomeTal(t) + (t && num(t.area_ha) ? ' · ' + fmtHa(t.area_ha) + ' ha' : '')], ['Cultura', inteira ? cultF() : sf ? [sf.cultura, sf.variedade, sf.safra && 'safra ' + sf.safra].filter(Boolean).join(' · ') : '—'], ['Data da visita', fmtDate(m.data)], ['Responsável', m.responsavel || SOC.resp_tecnico || '—']];
     doc.autoTable(Object.assign({ startY: 34, margin: { left: M }, tableWidth: COL, body: ident }, st));
     const y1 = doc.lastAutoTable.finalY;
     const aval = [['Avaliação', m.tipo], ['Alvo', m.alvo], ['Nível', m.nivel], ['Estádio', m.estadio], ['Condição', m.estado_talhao], ['Estado hídrico', m.estado_hidrico], ['Semáforo', m.semaforo || (s => s[0].toUpperCase() + s.slice(1))(semaforo(m))], ['Produtividade est.', m.produtividade_estimada ? n3(m.produtividade_estimada) : '']].filter(x => x[1]);
@@ -2953,7 +2979,7 @@
     if (m.obs) { tit('Observações e recomendações'); doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...TINTA); const ln = doc.splitTextToSize(m.obs, W - 2 * M); for (const l of ln) { if (y > 280) { doc.addPage(); y = 18; } doc.text(l, M, y); y += 4.6; } y += 4; }
     const rcv = m.recomendacao && (m.recomendacao.produtos || []).length ? m.recomendacao : null;
     if (rcv) {
-      const tl = (rcv.talhao_ids || [m.talhao_id]).map(id => get('talhoes', id)).filter(Boolean), ar = tl.reduce((a, x) => a + num(x.area_ha), 0);
+      const tl = (rcv.talhao_ids && rcv.talhao_ids.length ? rcv.talhao_ids : talsMon(m)).map(id => get('talhoes', id)).filter(Boolean), ar = tl.reduce((a, x) => a + num(x.area_ha), 0);
       tit('Recomendação técnica'); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...TINTA);
       const ln = doc.splitTextToSize('Aplicar em: ' + tl.map(nomeTal).join(', ') + ' (' + fmtHa(ar) + ' ha)' + (rcv.prazo ? ' · até ' + fmtDate(rcv.prazo) : ''), W - 2 * M); doc.text(ln, M, y + 1); y += ln.length * 4.2 + 1;
       doc.autoTable({ startY: y, margin: { left: M, right: M }, head: [['Produto', 'Classe', 'Dose por ha', 'Quantidade total']], body: rcv.produtos.map(p => [p.produto, p.classe || '', fmtDose(p.dose) + ' ' + (p.unidade || ''), p.dose != null && ar ? fmtDose(Math.round(num(p.dose) * ar * 100) / 100) + ' ' + String(p.unidade || '').split('/')[0] : '—']), theme: 'striped', headStyles: head, styles: { fontSize: 8.5, textColor: TINTA } });
@@ -2961,9 +2987,16 @@
       if (rcv.obs) { const l2 = doc.splitTextToSize(rcv.obs, W - 2 * M); doc.setFontSize(9); doc.text(l2, M, y + 2); y += l2.length * 4.2 + 3; }
     }
     const pts = (m.pontos || []).map((q, i) => ({ lat: q.lat == null ? null : num(q.lat), lng: q.lng == null ? null : num(q.lng), n: i + 1 })).filter(q => q.lat != null && q.lng != null && (q.lat || q.lng)); // mantém o número do ponto igual ao das fotos
-    const idsRec = rcv ? [...new Set([...(rcv.talhao_ids || []), m.talhao_id].map(key))] : null;
+    const idsRec = rcv ? [...new Set([...(rcv.talhao_ids || []), ...(m.talhao_id ? [m.talhao_id] : [])].map(key))] : null;
     if (idsRec) y += 4;
-    if (t && (t.geometry || idsRec)) { if (y > 190) { doc.addPage(); y = 18; } tit(idsRec && idsRec.length > 1 ? 'Mapa da área recomendada' : 'Mapa do talhão'); if (mapaPDF(doc, M, y, W - 2 * M, 76, idsRec || [t.id], pts, idsRec && idsRec.length > 1 ? 'Área recomendada em verde · pontos da visita numerados · demais talhões da fazenda em branco' : null)) y += 82; }
+    if (inteira && !idsRec) { if (talsF.some(x => x.geometry)) { if (y > 190) { doc.addPage(); y = 18; } tit('Mapa da fazenda'); if (mapaPDF(doc, M, y, W - 2 * M, 76, talsF.map(x => x.id), pts, 'Fazenda inteira em verde · pontos da visita numerados')) y += 82; } }
+    else if ((t || inteira) && ((t && t.geometry) || idsRec)) { if (y > 190) { doc.addPage(); y = 18; } tit(idsRec && (idsRec.length > 1 || inteira) ? 'Mapa da área recomendada' : 'Mapa do talhão'); if (mapaPDF(doc, M, y, W - 2 * M, 76, idsRec || [t.id], pts, idsRec && (idsRec.length > 1 || inteira) ? 'Área recomendada em verde · pontos da visita numerados · demais talhões da fazenda em branco' : null)) y += 82; }
+    if (inteira && (m.pontos || []).length) {
+      // visita da fazenda inteira: cada ponto com o talhão onde foi marcado
+      if (y > 250) { doc.addPage(); y = 18; } tit('Pontos da visita por talhão');
+      doc.autoTable({ startY: y, margin: { left: M, right: M }, head: [['Ponto', 'Talhão', 'Tipo', 'Anotação', 'Data']], body: m.pontos.map((q, i) => { const tq = talDoPonto(m, q); return [String(i + 1), tq ? nomeTal(tq) : q.lat != null ? 'Fora dos talhões' : 'Sem GPS', ({ foto: 'Foto', anexo: 'Anexo', video: 'Vídeo', audio: 'Áudio', nota: 'Anotação' })[q.tipo] || 'Ponto', q.obs || '', q.data ? fmtDate(q.data) + (q.data.length > 10 ? ' ' + q.data.slice(11, 16) : '') : '']; }), theme: 'striped', headStyles: head, styles: { fontSize: 8.5, textColor: TINTA }, columnStyles: { 0: { cellWidth: 14 }, 1: { cellWidth: 30 }, 2: { cellWidth: 20 }, 4: { cellWidth: 28 } } });
+      y = doc.lastAutoTable.finalY + 6;
+    }
     const { lista: fotos, imgs } = await fotosDaVisita(m);
     if (fotos.length) {
       if (y > 225) { doc.addPage(); y = 18; } tit(`Fotos do campo (${fotos.length})`);
@@ -2975,7 +3008,7 @@
         const fx = M + col * (FW + 6), fw = fh * im.w / im.h;
         doc.addImage(im.url, 'JPEG', fx + (FW - fw) / 2, y, fw, fh);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...CINZA);
-        doc.text(doc.splitTextToSize(['Ponto ' + q.n, q.data ? fmtDate(q.data) : '', q.obs || ''].filter(Boolean).join(' · '), FW)[0], fx, y + fh + 4);
+        doc.text(doc.splitTextToSize(['Ponto ' + q.n, inteira && talDoPonto(m, q) ? nomeTal(talDoPonto(m, q)) : '', q.data ? fmtDate(q.data) : '', q.obs || ''].filter(Boolean).join(' · '), FW)[0], fx, y + fh + 4);
         rowH = Math.max(rowH, fh + 8); col++; if (col === 2) { col = 0; y += rowH; rowH = 0; }
       });
       if (col) y += rowH;
@@ -2985,7 +3018,7 @@
     }
     const np = doc.getNumberOfPages();
     for (let i = 1; i <= np; i++) { doc.setPage(i); doc.setFontSize(7); doc.setTextColor(150); doc.text('Gerado pelo INOVAAGRO em ' + new Date().toLocaleString('pt-BR'), M, 291); doc.text(i + ' / ' + np, W - M, 291, { align: 'right' }); }
-    doc.save('visita-' + (nomeTal(t) + '-' + (m.data || '')).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '-').toLowerCase() + '.pdf');
+    doc.save('visita-' + ((inteira ? (f?.nome || 'fazenda') + '-fazenda-inteira' : nomeTal(t)) + '-' + (m.data || '')).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '-').toLowerCase() + '.pdf');
   }
 
   // Assinatura padrão (Administração → Sociedade) em cima da linha de assinatura: x = início da linha, yL = altura da linha, w = largura
@@ -3527,5 +3560,5 @@
   // Nome do pluviômetro de uma chuva, mesmo depois de excluído
   const nomePluv = c => { const r = get('pluviometros', c.pluviometro_id); return r ? (r.nome || key(r.id)) : c.pluviometro_nome ? c.pluviometro_nome + ' (excluído)' : '—'; };
   // Ponte para o modo campo (src/campo.js)
-  window.INOVA = { lerContornos, importarContornos, somarGeo, satTalhao: id => { const t = get('talhoes', id); if (!t) return; SAT.faz = key(t.fazenda_id); SAT.tal = key(t.id); if (location.hash === '#satelite') viewSatelite(); else location.hash = 'satelite'; }, updateBadges, climaFaz: id => { CL.faz = key(id); const v = $('#v-clima'); if (v && v.dataset.ready && !v.hidden) viewClima(); }, selectTalhao, selectFazenda, selectProdutor, previsao, atrasada, notificacoes, nomeDe, loadLib, imgDataUrl, custosOrdem, dataCusto, safraPorData, sugerirProdutos, insPorNome, conf, exportar, semaforo, fmtR, fmtHa0, diasDesde, num, safrasLista, ordemDaVisita, ehAdmin: () => S.papel === 'admin' || Store.mode !== 'supabase', COT, qtdCot, cotTal, cotFaz, excluirPluv, nomePluv, S, VIEWS, KINDS, FIELDS, NOME, ORD_TIPOS, Store, SB, Sync, Off, get, key, rebuild, refresh, route, openForm, toast, esc, fazIdsOrdem, fazNomesOrdem, ordNaFaz, fmtHa, fmtInt, fmtDate, today, newId, nomeTal, culturaAtual, sincronizar, podeEditar, PAPEIS, icon, centroFaz, sair: () => sair() };
+  window.INOVA = { lerContornos, importarContornos, somarGeo, satTalhao: id => { const t = get('talhoes', id); if (!t) return; SAT.faz = key(t.fazenda_id); SAT.tal = key(t.id); if (location.hash === '#satelite') viewSatelite(); else location.hash = 'satelite'; }, updateBadges, climaFaz: id => { CL.faz = key(id); const v = $('#v-clima'); if (v && v.dataset.ready && !v.hidden) viewClima(); }, selectTalhao, selectFazenda, selectProdutor, previsao, atrasada, notificacoes, nomeDe, loadLib, imgDataUrl, custosOrdem, dataCusto, safraPorData, sugerirProdutos, insPorNome, conf, exportar, semaforo, fmtR, fmtHa0, diasDesde, num, safrasLista, ordemDaVisita, ehAdmin: () => S.papel === 'admin' || Store.mode !== 'supabase', COT, qtdCot, cotTal, cotFaz, excluirPluv, nomePluv, S, VIEWS, KINDS, FIELDS, NOME, ORD_TIPOS, Store, SB, Sync, Off, get, key, rebuild, refresh, route, openForm, toast, esc, fazIdsOrdem, fazNomesOrdem, ordNaFaz, fazInteira, fazMon, talsMon, monEm, nomeTalMon, areaMon, lugarMon, talDoPonto, fmtHa, fmtInt, fmtDate, today, newId, nomeTal, culturaAtual, sincronizar, podeEditar, PAPEIS, icon, centroFaz, sair: () => sair() };
 })();

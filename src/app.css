@@ -190,6 +190,8 @@ tbody tr:last-child td { border-bottom: 0; }
 .pill.warn { color: color-mix(in srgb, var(--warn) 75%, var(--fg)); background: color-mix(in srgb, var(--warn) 18%, transparent); }
 .pill.bad { color: color-mix(in srgb, var(--bad) 80%, var(--fg)); background: color-mix(in srgb, var(--bad) 14%, transparent); }
 .pill.info { color: color-mix(in srgb, var(--info) 80%, var(--fg)); background: color-mix(in srgb, var(--info) 14%, transparent); }
+.pill.faz-int { color: color-mix(in srgb, var(--brand, #4f7a3a) 85%, var(--fg)); background: color-mix(in srgb, var(--brand, #4f7a3a) 14%, transparent); font-size: 11px; padding: 1px 8px; vertical-align: 1px; }
+.fld-dica { display: block; margin-top: 5px; font-size: 12px; line-height: 1.4; }
 .count { color: var(--muted); font-size: 13px; }
 
 /* Cartões do painel */
