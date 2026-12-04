@@ -226,3 +226,9 @@ a.acab-lnk, .acab-nota a { color: var(--brand); font-weight: 500; }
 @keyframes acab-pulso { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--bad) 45%, transparent); } 50% { box-shadow: 0 0 0 7px transparent; } }
 .cp .acab-mic { height: 36px; font-size: 14px; padding: 0 14px 0 10px; } .cp .acab-voz > textarea { padding-bottom: 50px !important; }
 @media print { .acab-mic, #pn-hoje { display: none !important; } }
+
+/* Botão do menu no topo da aba Hoje (celular) */
+.acab-ch-t { display: flex; align-items: center; gap: 14px; position: relative; z-index: 1; }
+.acab-cmenu { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.12); color: #fff; display: grid; place-items: center; }
+.acab-cmenu svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.acab-cmenu:active { transform: scale(.95); background: rgba(255,255,255,.2); }
