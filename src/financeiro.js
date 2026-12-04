@@ -603,7 +603,7 @@ window.Financeiro = (function () {
         if (String(m.data || '').slice(0, 10) !== dia) continue;
         const autor = String(m.criado_por || '').toLowerCase(), resp = String(m.responsavel || '').toLowerCase();
         if (quem !== 'local' && autor !== quem && !(resp && nome && resp.includes(nome.split(' ')[0]))) continue;
-        const t = I().get('talhoes', m.talhao_id); if (t && t.fazenda_id) ids.add(String(t.fazenda_id));
+        const fv = I().fazMon ? I().fazMon(m) : (I().get('talhoes', m.talhao_id) || {}).fazenda_id; if (fv != null && fv !== '') ids.add(String(fv));
       }
       for (const o of S().data.ordens || []) if ((o.data_conclusao || '') === dia && String(o.criado_por || '').toLowerCase() === quem && o.fazenda_id) ids.add(String(o.fazenda_id));
       return [...ids];

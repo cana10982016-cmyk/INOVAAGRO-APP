@@ -100,7 +100,7 @@ window.Agenda = (function () {
       const t = tal(m.talhao_id), f = String((t && t.fazenda_id) || m.fazenda_id || '');
       if (!f) continue;
       if (!idx.has(f)) idx.set(f, []);
-      idx.get(f).push({ d: m.data.slice(0, 10), m, tal: String(m.talhao_id), quem: lc(m.responsavel || m.criado_por) });
+      idx.get(f).push({ d: m.data.slice(0, 10), m, tal: String(m.talhao_id), inteira: !m.talhao_id, quem: lc(m.responsavel || m.criado_por) });
     }
     for (const l of idx.values()) l.sort((a, b) => a.d.localeCompare(b.d));
     return idx;
@@ -109,7 +109,7 @@ window.Agenda = (function () {
     const tl = (x.talhao_ids || []).map(String), quem = lc(x.tecnico), ini = somar(x.data, -JANELA), id = String(x.id);
     return (visitasPorFaz().get(String(x.fazenda_id)) || []).filter(v =>
       v.m.agenda_id != null ? String(v.m.agenda_id) === id
-        : v.d >= ini && (!quem || quem === 'local' || v.quem === quem) && (!tl.length || tl.includes(v.tal)));
+        : v.d >= ini && (!quem || quem === 'local' || v.quem === quem) && (!tl.length || v.inteira || tl.includes(v.tal)));
   }
   function situacao(x) {
     const ck = x.id + '|' + (x.atualizado_em || '') + '|' + hoje();
@@ -121,7 +121,7 @@ window.Agenda = (function () {
       const vs = visitasDe(x);
       if (vs.length || x.status === 'Feita') {
         const d = vs.length ? vs[0].d : (x.feita_em || x.data).slice(0, 10), atraso = Math.max(0, entre(x.data, d));
-        const tl = (x.talhao_ids || []).length, feitos = tl ? new Set(vs.map(v => v.tal)).size : 0;
+        const tl = (x.talhao_ids || []).length, feitos = !tl ? 0 : vs.some(v => v.inteira) ? tl : new Set(vs.map(v => v.tal)).size;
         r = { k: 'feita', vs, d, atraso, cls: 'ok', manual: !vs.length, txt: atraso ? `Feita em ${dm(d)} (${plural(atraso, 'dia', 'dias')} depois)` : 'Feita', parcial: tl > 1 && feitos < tl ? `${feitos} de ${tl} talhões` : '' };
       } else if (x.data < h) { const n = entre(x.data, h); r = { k: 'atrasada', n, cls: 'bad', txt: `Atrasada ${plural(n, 'dia', 'dias')}` }; }
       else if (x.data === h) r = { k: 'hoje', cls: 'info', txt: 'Hoje' };
@@ -555,12 +555,13 @@ window.Agenda = (function () {
     if (ts.length === 1) { c.novaVisita(ts[0], { agenda_id: x.id }); return; }
     if (!ts.length) ts = (S().talPorFaz.get(String(x.fazenda_id)) || []).slice();
     ts.sort(ordTal);
-    if (!ts.length) { I().toast('Esta fazenda não tem talhões cadastrados.'); return; }
-    const vs = new Set((situacao(x).vs || []).map(v => v.tal));
+    const fz = I().get('fazendas', x.fazenda_id);
+    if (!ts.length) { if (fz && c.novaVisitaFaz) c.novaVisitaFaz(fz, { agenda_id: x.id }); else I().toast('Esta fazenda não tem talhões cadastrados.'); return; }
+    const vs = new Set((situacao(x).vs || []).map(v => v.tal)), todos = S().talPorFaz.get(String(x.fazenda_id)) || [];
     const sh = c.sheet(`<header class="cp-sh-h"><h2>Em qual talhão?</h2><button class="cp-ib" data-cp="fechar-sheet" aria-label="Fechar">${c.ic('fechar')}</button></header>
       <p class="cp-mut agm-shp">${esc(nomeFaz(x))} · a visita fica ligada a esta agenda.</p>
-      <ul class="cp-plist">${ts.map(t => `<li><button data-agm-t="${esc(t.id)}"><b>${/^\d/.test(t.nome) ? 'Talhão ' : ''}${esc(t.nome)}${vs.has(String(t.id)) ? ' <small class="agm-ja">já visitado</small>' : ''}</b><small>${I().fmtHa(t.area_ha)} ha</small></button></li>`).join('')}</ul>`, ts.length > 6 ? 'alto agm-sh' : 'agm-sh');
-    sh.onclick = ev => { const tb = ev.target.closest('[data-agm-t]'); if (!tb) return; sh.onclick = null; const t = tal(tb.dataset.agmT); if (t) c.novaVisita(t, { agenda_id: x.id }); };
+      <ul class="cp-plist">${fz && c.novaVisitaFaz ? `<li><button class="cp-pfazint" data-agm-faz="1"><i>${c.ic('fazenda')}</i><span><b>Fazenda inteira</b><small>${todos.length} talhões · ${I().fmtHa(todos.reduce((a, t) => a + (+t.area_ha || 0), 0))} ha · visita sem escolher talhão</small></span></button></li>` : ''}${ts.map(t => `<li><button data-agm-t="${esc(t.id)}"><b>${/^\d/.test(t.nome) ? 'Talhão ' : ''}${esc(t.nome)}${vs.has(String(t.id)) ? ' <small class="agm-ja">já visitado</small>' : ''}</b><small>${I().fmtHa(t.area_ha)} ha</small></button></li>`).join('')}</ul>`, ts.length > 6 ? 'alto agm-sh' : 'agm-sh');
+    sh.onclick = ev => { if (ev.target.closest('[data-agm-faz]')) { sh.onclick = null; c.novaVisitaFaz(fz, { agenda_id: x.id }); return; } const tb = ev.target.closest('[data-agm-t]'); if (!tb) return; sh.onclick = null; const t = tal(tb.dataset.agmT); if (t) c.novaVisita(t, { agenda_id: x.id }); };
   }
   function opcoesCel(x) {
     const c = C(), s = situacao(x), am = somar(hoje(), 1), pend = s.k !== 'feita' && s.k !== 'cancelada';

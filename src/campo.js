@@ -87,6 +87,7 @@ window.Campo = (function () {
     download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
     ok: '<path d="m5 12 4.5 4.5L19 7"/>',
     ordem: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
+    fazenda: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 11h18M10 4v16M10 15.5h11"/>',
     mapaoff: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v6"/><path d="M18 14v6M15.5 17.5 18 20l2.5-2.5"/>',
     cana: '<path d="M5 21c1-6 2-11 7-17"/><path d="M12 4c2 4 2 8 0 11M8 10c2 .5 3.5 2 4 4"/><path d="M3 21h18"/>',
   };
@@ -113,6 +114,11 @@ window.Campo = (function () {
   const tal = id => I().get('talhoes', id);
   const faz = id => I().get('fazendas', id);
   const fazAtual = () => pref.faz ? faz(pref.faz) : null;
+  // Visita de um talhão ou da fazenda inteira (sem talhão)
+  const fazInt = m => I().fazInteira ? I().fazInteira(m) : false;
+  const fazDaVisita = m => I().fazMon ? I().fazMon(m) : (tal(m.talhao_id) || {}).fazenda_id;
+  const talsDaFaz = id => (I().S.talPorFaz.get(String(id)) || []);
+  const areaFaz = id => talsDaFaz(id).reduce((a, t) => a + (+t.area_ha || 0), 0);
   // Caixa e centro de cada talhão calculados uma vez só (antes era refeito a cada toque e a cada movimento do mapa).
   const caixas = new WeakMap();
   function caixa(t) {
@@ -360,9 +366,9 @@ window.Campo = (function () {
       if (id === 'todas') { cl = clSem(m.semaforo); if (cl == null) { const p = pior(m); cl = p ? p.cl : null; } }
       else { const x = medias(m).find(x => x.item && x.item.id === id); cl = x ? x.cl : null; }
       if (cl == null) continue;
-      const k = String(m.talhao_id), d = m.data + (m.hora || ''), u = ult.get(k);
-      if (!u || d > u.d) ult.set(k, { d, cl });
-      const t = tal(m.talhao_id); if (f && (!t || String(t.fazenda_id) !== String(f))) continue;
+      const d = m.data + (m.hora || '');
+      for (const tid of (I().talsMon ? I().talsMon(m) : [m.talhao_id])) { const k = String(tid), u = ult.get(k); if (!u || d > u.d) ult.set(k, { d, cl }); }
+      if (f && String(fazDaVisita(m)) !== String(f)) continue;
       for (const a of m.amostras_detalhe || []) {
         if (a.lat == null || a.lng == null) continue;
         const it = CN().daAmostra(a); if (!it || (id !== 'todas' && it.id !== id)) continue;
@@ -389,7 +395,7 @@ window.Campo = (function () {
     const f = pref.faz;
     for (const m of I().S.data.monitoramentos) {
       if (!m.pontos || !m.pontos.length) continue;
-      const t = tal(m.talhao_id); if (f && (!t || String(t.fazenda_id) !== String(f))) continue;
+      if (f && String(fazDaVisita(m)) !== String(f)) continue;
       for (const p of m.pontos) if (p.lat != null && p.lng != null) L.circleMarker([p.lat, p.lng], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#fab219', fillOpacity: 1 }).bindTooltip(esc((p.obs || p.tipo || 'Ponto') + ' · ' + fmtDH(p.data))).on('click', ev => { L.DomEvent.stopPropagation(ev); abrirVisita(m); }).addTo(lyPts);
     }
     if (pref.pontos) lyPts.addTo(map); else map.removeLayer(lyPts);
@@ -465,7 +471,7 @@ window.Campo = (function () {
     const S = I().S, out = [];
     const fz = soFaz && pref.faz ? String(pref.faz) : null;
     const okTal = id => { const t = tal(id); if (histTal) return String(id) === String(histTal); return !fz || (t && String(t.fazenda_id) === fz); };
-    if (filtroH === 'tudo' || filtroH === 'monitoramentos') for (const m of S.data.monitoramentos) if (okTal(m.talhao_id)) out.push({ k: 'monitoramentos', r: m, d: (m.data || '') + (m.hora ? 'T' + m.hora : ''), t: 'Visita' + (m.alvo ? ' · ' + m.alvo : ''), s: nomeTalFaz(m.talhao_id), i: 'lupa', sem: m.semaforo });
+    if (filtroH === 'tudo' || filtroH === 'monitoramentos') for (const m of S.data.monitoramentos) if (fazInt(m) ? (histTal ? String((tal(histTal) || {}).fazenda_id) === String(m.fazenda_id) : !fz || String(m.fazenda_id) === fz) : okTal(m.talhao_id)) out.push({ k: 'monitoramentos', r: m, d: (m.data || '') + (m.hora ? 'T' + m.hora : ''), t: 'Visita' + (m.alvo ? ' · ' + m.alvo : ''), s: fazInt(m) ? 'Fazenda inteira · ' + (faz(m.fazenda_id)?.nome || '') : nomeTalFaz(m.talhao_id), i: 'lupa', sem: m.semaforo });
     if (filtroH === 'tudo' || filtroH === 'ordens') for (const o of S.data.ordens) if (histTal ? (o.talhao_ids || []).map(String).includes(String(histTal)) : (!fz || (I().fazIdsOrdem ? I().fazIdsOrdem(o) : [String(o.fazenda_id)]).includes(fz))) out.push({ k: 'ordens', r: o, d: o.data_conclusao || o.data_prevista || o.atualizado_em || '', t: o.titulo || o.tipo || 'Ordem', s: (o.status || '') + ' · ' + (I().fazNomesOrdem ? I().fazNomesOrdem(o, 2) : faz(o.fazenda_id)?.nome || ''), i: 'trator' });
     for (const k of ['avancos', 'controles']) if (filtroH === 'tudo' || filtroH === k) for (const a of S.data[k] || []) if (okTal(a.talhao_id)) out.push({ k, r: a, d: a.data || '', t: (k === 'avancos' ? 'Avanço · ' : 'Controle · ') + (a.tipo || ''), s: nomeTalFaz(a.talhao_id), i: k === 'avancos' ? 'avanco' : 'regua' });
     if ((filtroH === 'tudo' || filtroH === 'chuvas') && !histTal) for (const c of S.data.chuvas || []) { const p = I().get('pluviometros', c.pluviometro_id); if (fz && p && p.fazenda_id && String(p.fazenda_id) !== fz) continue; out.push({ k: 'chuvas', r: c, d: c.data || '', t: 'Chuva · ' + String(c.mm ?? '—').replace('.', ',') + ' mm', s: I().nomePluv(c), i: 'chuva' }); }
@@ -526,9 +532,9 @@ window.Campo = (function () {
   }
   function fecharSheet() { $('#cp-sheet-bg').hidden = true; $('#cp-sheet').innerHTML = ''; if (Rec.on) Rec.parar(true); }
 
-  let pickTab = 'faz', pickCb = null;
-  function picker(cb, titulo) {
-    pickCb = cb || null; pickTab = pref.faz ? 'tal' : 'faz';
+  let pickTab = 'faz', pickCb = null, pickFazCb = null;
+  function picker(cb, titulo, cbFaz) {
+    pickCb = cb || null; pickFazCb = cbFaz || null; pickTab = pref.faz ? 'tal' : 'faz';
     sheet(`<header class="cp-sh-h"><h2>${esc(titulo || 'Fazenda e talhão')}</h2><button class="cp-ib" data-cp="fechar-sheet" aria-label="Fechar">${ic('fechar')}</button></header>
       <div class="cp-seg" role="tablist"><button data-cp="pick-tab" data-t="faz">Fazenda</button><button data-cp="pick-tab" data-t="tal">Talhões</button></div>
       <input type="search" class="cp-busca" id="cp-pick-q" placeholder="Buscar" aria-label="Buscar">
@@ -552,7 +558,9 @@ window.Campo = (function () {
     } else {
       let ts = pref.faz ? (S.talPorFaz.get(String(pref.faz)) || []) : S.data.talhoes;
       ts = ts.filter(t => !q || norm(t.nome + ' ' + (faz(t.fazenda_id)?.nome || '')).includes(q)).sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR', { numeric: true })).slice(0, 300);
-      ul.innerHTML = (pref.faz ? `<li class="cp-pgrp">${esc(fazAtual()?.nome || '')}</li>` : '<li class="cp-pgrp">Escolha uma fazenda para ver só os talhões dela</li>') +
+      const fa = fazAtual(), nf = fa ? (S.talPorFaz.get(String(fa.id)) || []) : [];
+      ul.innerHTML = (pref.faz ? `<li class="cp-pgrp">${esc(fa?.nome || '')}</li>` : '<li class="cp-pgrp">Escolha uma fazenda para ver só os talhões dela</li>') +
+        (pickFazCb && fa && !q ? `<li><button class="cp-pfazint" data-cp="pick-faz-int"><i>${ic('fazenda')}</i><span><b>Fazenda inteira</b><small>${nf.length} talhões · ${I().fmtHa(nf.reduce((a, t) => a + (+t.area_ha || 0), 0))} ha · visita sem escolher talhão</small></span></button></li>` : '') +
         (ts.map(t => { const c = I().culturaAtual(t); return `<li><button data-cp="pick-tal" data-id="${esc(t.id)}" ${String(t.id) === String(selTal) ? 'aria-current="true"' : ''}><b>${esc(t.nome)}</b><small>${I().fmtHa(t.area_ha)} ha${c ? ' · ' + esc(c.cultura || '') + (c.variedade ? ' ' + esc(c.variedade) : '') : ''}${pref.faz ? '' : ' · ' + esc(faz(t.fazenda_id)?.nome || '')}</small></button></li>`; }).join('') || '<li class="cp-vazio">Nenhum talhão encontrado.</li>');
     }
   }
@@ -606,10 +614,10 @@ window.Campo = (function () {
       <div class="cp-ativ">${ATIV.map(([g, l], gi) => `<details open><summary>${esc(g)}${ic('seta')}</summary><div class="cp-grid">${l.map(([n, i], ai) => `<button data-cp="ativ" data-g="${gi}" data-a="${ai}"><i>${ic(i)}</i><span>${esc(n)}</span></button>`).join('')}</div></details>`).join('')}</div>`);
     el._tal = t ? t.id : null;
   }
-  function comTalhao(cb, titulo) {
+  function comTalhao(cb, titulo, cbFaz) {
     const t = selTal ? tal(selTal) : null;
     if (t) return cb(t);
-    picker(tt => { fecharSheet(); cb(tt); }, titulo || 'Escolha o talhão');
+    picker(tt => { fecharSheet(); cb(tt); }, titulo || (cbFaz ? 'Talhão ou fazenda inteira' : 'Escolha o talhão'), cbFaz);
   }
   const exigeEditar = () => { if (!I().podeEditar()) { I().toast('Seu acesso é só de consulta.'); return false; } return true; };
   // Editar o contorno do talhão no mapa (src/contorno.js)
@@ -813,15 +821,65 @@ window.Campo = (function () {
     if (extra) Object.assign(m, extra); // ex.: agenda_id quando a visita vem da Agenda
     abrirVisita(m, true);
   }
+  // Visita da fazenda inteira: sem talhão; cada ponto marcado guarda o talhão onde caiu (pelo GPS)
+  function novaVisitaFaz(f, extra) {
+    if (!f || !exigeEditar()) return;
+    const sf = new Map(); for (const t of talsDaFaz(f.id)) { const c = I().culturaAtual(t); if (c && c.safra) sf.set(c.safra, (sf.get(c.safra) || 0) + (+t.area_ha || 0)); }
+    const safra = [...sf.entries()].sort((a, b) => b[1] - a[1])[0];
+    const m = { id: I().newId(), data: I().today(), hora: agoraISO().slice(11, 16), talhao_id: null, fazenda_id: f.id, fazenda_inteira: true, tipo: 'Outro', responsavel: email(), safra: safra ? safra[0] : undefined, pontos: [], amostras_detalhe: [], criado_por: email(), criado_em: new Date().toISOString() };
+    if (extra) Object.assign(m, extra);
+    abrirVisita(m, true);
+  }
+  // Trocar a visita aberta entre "este talhão" e "fazenda inteira"
+  function vEscopo(qual) {
+    if (!V || !exigeEditar()) return;
+    const m = V.m;
+    if (qual === 'faz') {
+      if (fazInt(m)) return;
+      const t = tal(m.talhao_id); if (!t) return;
+      m._talhao_antes = t.id; m.talhao_id = null; m.fazenda_id = t.fazenda_id; m.fazenda_inteira = true;
+      for (const p of m.pontos) if (p.lat != null && !p.talhao_id) p.talhao_id = t.id;
+    } else {
+      if (!fazInt(m)) return;
+      const volta = tal(m._talhao_antes);
+      const usar = tt => { if (!V) return; const mm = V.m; mm.talhao_id = tt.id; mm.fazenda_id = tt.fazenda_id; delete mm.fazenda_inteira; delete mm._talhao_antes; if (V.salva) vSalvar(); vCabecalho(); vEnquadrar(); vGpsInfo(); vRender(); };
+      if (volta && String(volta.fazenda_id) === String(m.fazenda_id)) { usar(volta); return; }
+      if (String(pref.faz) !== String(m.fazenda_id)) { pref.faz = m.fazenda_id; salvarPref(); }
+      picker(tt => { fecharSheet(); usar(tt); }, 'Em qual talhão?');
+      return;
+    }
+    if (V.salva) vSalvar();
+    vCabecalho(); vEnquadrar(); vGpsInfo(); vRender();
+  }
+  function vCabecalho() {
+    if (!V) return;
+    const m = V.m, t = tal(m.talhao_id), fi = fazInt(m), fid = fazDaVisita(m), f = faz(fid), n = talsDaFaz(fid).length;
+    const h = $('.cp-vhead > div', V.el); if (!h) return;
+    h.innerHTML = `<b>${esc(fi ? 'Fazenda inteira' : t ? t.nome : 'Talhão')}</b><span>${esc(f?.nome || '')}${fi ? ' · ' + n + ' talhões · ' + I().fmtHa(areaFaz(fid)) + ' ha' : ''}</span><small>${esc(fmtDH(m.data + (m.hora ? 'T' + m.hora : '')))}</small>`;
+    const esq = $('#cp-vesc', V.el); if (esq) esq.innerHTML = `${n ? `<div class="cp-escopo" role="radiogroup" aria-label="Onde é a visita"><button data-cp="v-escopo" data-e="tal" aria-pressed="${!fi}">${ic('contorno')}Um talhão</button><button data-cp="v-escopo" data-e="faz" aria-pressed="${fi}">${ic('fazenda')}Fazenda inteira</button></div>` : ''}`;
+    const ir = $('[data-cp="v-ir"]', V.el); if (ir) ir.setAttribute('aria-label', fi ? 'Navegar até a fazenda' : 'Navegar até o talhão');
+  }
+  function vEnquadrar() {
+    if (!V || !V.map) return;
+    const vm = V.map, m = V.m;
+    if (V.lyArea) V.lyArea.remove();
+    const ts = fazInt(m) ? talsDaFaz(m.fazenda_id).filter(t => t.geometry) : [tal(m.talhao_id)].filter(t => t && t.geometry);
+    if (ts.length) {
+      V.lyArea = L.geoJSON({ type: 'FeatureCollection', features: ts.map(t => ({ type: 'Feature', geometry: t.geometry, properties: {} })) }, { style: { color: '#fff', weight: fazInt(m) ? 2 : 3, fillOpacity: 0.05, fillColor: '#fff' }, interactive: false }).addTo(vm);
+      vm.fitBounds(V.lyArea.getBounds(), { padding: [24, 24], maxZoom: 17 });
+    } else vm.setView(gps.pos ? [gps.pos.lat, gps.pos.lng] : [-15.8, -47.9], gps.pos ? 16 : 4);
+  }
+  // Talhão onde a pessoa está, dentro da fazenda da visita
+  const talAqui = m => { if (!gps.pos) return null; const ll = L.latLng(gps.pos.lat, gps.pos.lng); return talsDaFaz(fazDaVisita(m)).find(t => dentro(ll, t)) || null; };
   function abrirVisita(m, nova) {
     fecharSheet();
     m = JSON.parse(JSON.stringify(m));
     m.pontos = m.pontos || []; m.amostras_detalhe = m.amostras_detalhe || [];
-    const t = tal(m.talhao_id);
     const el = tela(`<header class="cp-bar"><button class="cp-ib" data-cp="voltar" aria-label="Voltar">${ic('voltar')}</button><h1>Visita</h1><button class="cp-ib" data-cp="v-mais" aria-label="Mais opções">${ic('editar')}</button></header>
       <div class="cp-vmap"><div id="cp-vmap"></div><div class="cp-tools cp-vtools"><button class="cp-round" data-cp="v-gps" aria-label="Minha localização">${ic('gps')}</button><button class="cp-round" data-cp="v-ir" aria-label="Navegar até o talhão">${ic('navegar')}</button><button class="cp-round" data-cp="v-exp" aria-label="Aumentar o mapa">${ic('expandir')}</button></div></div>
       <div class="cp-vbody">
-        <div class="cp-vhead"><div><b>${esc(t ? t.nome : 'Talhão')}</b><span>${esc(faz(t?.fazenda_id)?.nome || '')}</span><small>${esc(fmtDH(m.data + (m.hora ? 'T' + m.hora : '')))}</small></div><button class="cp-btn pri" data-cp="v-amostra">${ic('mais')}Amostras</button></div>
+        <div class="cp-vhead"><div></div><button class="cp-btn pri" data-cp="v-amostra">${ic('mais')}Amostras</button></div>
+        <div class="cp-vesc" id="cp-vesc"></div>
         <div class="cp-gpsinfo" id="cp-vgps">Procurando GPS…</div>
         <h3 class="cp-h3">Adicionar pontos georreferenciados</h3>
         <div class="cp-wps">${[['foto', 'Foto'], ['anexo', 'Anexo'], ['video', 'Vídeo'], ['audio', 'Áudio'], ['nota', 'Anotação']].map(([k, l]) => `<button data-cp="wp" data-t="${k}"><i>${ic(k)}</i><span>${l}</span></button>`).join('')}</div>
@@ -837,10 +895,10 @@ window.Campo = (function () {
       const vm = L.map('cp-vmap', { zoomControl: false, attributionControl: false, preferCanvas: true });
       L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(vm);
       V.map = vm; V.ly = L.layerGroup().addTo(vm);
-      if (t && t.geometry) { const g = L.geoJSON(t.geometry, { style: { color: '#fff', weight: 3, fillOpacity: 0.05, fillColor: '#fff' }, interactive: false }).addTo(vm); vm.fitBounds(g.getBounds(), { padding: [24, 24], maxZoom: 17 }); }
-      else vm.setView(gps.pos ? [gps.pos.lat, gps.pos.lng] : [-15.8, -47.9], gps.pos ? 16 : 4);
+      vEnquadrar();
       vPontosMapa(); ligarGps(false);
     }, 30);
+    vCabecalho();
     vRender();
   }
   function vSalvar(msg) {
@@ -862,7 +920,7 @@ window.Campo = (function () {
     // Médias da visita, comparadas com os níveis de controle da cana
     const md = medias(m);
     $('#cp-vmed').innerHTML = `<div class="cp-row"><b>Médias da visita</b></div>${md.length ? `<ul class="cp-meds">${md.map(x => `<li class="c${x.cl ?? 'n'}"><span><b>${esc(x.alvo)}</b><small>${esc(x.medida)} · ${x.vals.length} amostra${x.vals.length > 1 ? 's' : ''}${x.item ? ' · ' + esc(textoNiveis(x.item)) : ''}</small></span><span class="cp-medv"><b>${esc(fmtV(x.item, x.media))}</b>${chipCl(x.cl)}</span></li>`).join('')}</ul>` : '<p class="cp-mut">Registre amostras com valor para ver as médias.</p>'}`;
-    $('#cp-vpts').innerHTML = `<div class="cp-row"><b>Pontos da visita</b><span class="cp-num">${m.pontos.length}</span></div>${m.pontos.length ? `<ul class="cp-pts">${m.pontos.map((p, i) => `<li>${miniatura(p)}<span><b>${i + 1}. ${esc(ROT[p.tipo] || 'Ponto')}</b>${p.obs ? ' · ' + esc(p.obs) : ''}<small>${esc(fmtDH(p.data))}${p.lat != null ? ` · ${(+p.lat).toFixed(5)}, ${(+p.lng).toFixed(5)}` : ' · sem GPS'}${p.midia_id && !p.foto && !(p.midia && p.midia.url) ? ' · <em class="cp-pend">arquivo a enviar</em>' : ''}</small></span><button class="cp-ib" data-cp="v-del-pt" data-i="${i}" aria-label="Apagar ponto">${ic('lixo')}</button></li>`).join('')}</ul>` : '<p class="cp-mut">Use os botões acima para marcar fotos, áudios, vídeos, anexos e anotações no local onde você está.</p>'}`;
+    $('#cp-vpts').innerHTML = `<div class="cp-row"><b>Pontos da visita</b><span class="cp-num">${m.pontos.length}</span></div>${m.pontos.length ? `<ul class="cp-pts">${m.pontos.map((p, i) => `<li>${miniatura(p)}<span><b>${i + 1}. ${esc(ROT[p.tipo] || 'Ponto')}</b>${fazInt(m) && p.lat != null ? ` <em class="cp-ptal">${esc(p.talhao_id && tal(p.talhao_id) ? 'Talhão ' + tal(p.talhao_id).nome : 'fora dos talhões')}</em>` : ''}${p.obs ? ' · ' + esc(p.obs) : ''}<small>${esc(fmtDH(p.data))}${p.lat != null ? ` · ${(+p.lat).toFixed(5)}, ${(+p.lng).toFixed(5)}` : ' · sem GPS'}${p.midia_id && !p.foto && !(p.midia && p.midia.url) ? ' · <em class="cp-pend">arquivo a enviar</em>' : ''}</small></span><button class="cp-ib" data-cp="v-del-pt" data-i="${i}" aria-label="Apagar ponto">${ic('lixo')}</button></li>`).join('')}</ul>` : '<p class="cp-mut">Use os botões acima para marcar fotos, áudios, vídeos, anexos e anotações no local onde você está.</p>'}`;
     $$('img[data-mid]', $('#cp-vpts')).forEach(async img => { const u = await urlLocal(img.dataset.mid); if (u) img.src = u; });
     $('#cp-vrec').innerHTML = recBox(m);
     const sel = (k, l, opts) => { if (m[k] && !opts.includes(m[k])) opts = [m[k], ...opts]; return `<label class="cp-f"><span>${l}</span><select data-cp-f="${k}"><option value=""></option>${opts.map(o => `<option ${m[k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`; };
@@ -892,7 +950,7 @@ window.Campo = (function () {
       const alerta = p && p.cl === 2 ? `<p class="cp-ralerta">${ic('semaforo')}<span><b>${esc(p.item.nome)}</b> passou do nível de controle. Registre a recomendação para gerar a ordem de aplicação.</span></p>` : p && p.cl === 1 ? `<p class="cp-ralerta am">${ic('semaforo')}<span><b>${esc(p.item.nome)}</b> está em atenção.</span></p>` : '';
       return `<div class="cp-row"><b>Recomendação técnica</b></div>${alerta}<p class="cp-mut">Indique os produtos, as doses e os talhões. Com um toque a recomendação vira ordem de aplicação, mesmo sem internet.</p><button class="cp-btn" data-cp="r-abrir">${ic('mais')}Fazer recomendação</button>`;
     }
-    const ids = rc.talhao_ids && rc.talhao_ids.length ? rc.talhao_ids : [m.talhao_id], ar = areaTals(ids);
+    const ids = rc.talhao_ids && rc.talhao_ids.length ? rc.talhao_ids : m.talhao_id ? [m.talhao_id] : [], ar = areaTals(ids);
     return `<div class="cp-row"><b>Recomendação técnica</b><button class="cp-lnk" data-cp="r-abrir">Editar</button></div>
       <ul class="cp-rlist">${rc.produtos.map(x => `<li><span><b>${esc(x.produto)}</b>${x.classe ? `<small>${esc(x.classe)}</small>` : ''}</span><em>${fmtD(x.dose)} ${esc(x.unidade || '')}</em></li>`).join('')}</ul>
       <p class="cp-rinfo">${ids.length} talhão(ões) · ${I().fmtHa(ar)} ha${rc.prazo ? ' · aplicar até ' + esc(I().fmtDate(rc.prazo)) : ''}</p>
@@ -902,15 +960,17 @@ window.Campo = (function () {
   }
   function recTela() {
     if (!V || !exigeEditar()) return;
-    const m = V.m, t = tal(m.talhao_id), rc = m.recomendacao || {}, p = pior(m);
+    const m = V.m, t = tal(m.talhao_id), rc = m.recomendacao || {}, p = pior(m), fid = fazDaVisita(m);
     const lista = (rc.produtos || []).length ? rc.produtos : [{ unidade: 'Lt/ha' }];
-    const ids = new Set((rc.talhao_ids && rc.talhao_ids.length ? rc.talhao_ids : [m.talhao_id]).map(String));
-    const irmaos = (I().S.talPorFaz.get(String(t?.fazenda_id)) || []).slice().sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR', { numeric: true }));
+    // na visita da fazenda inteira já vêm marcados os talhões onde foram marcados pontos
+    const ptsTal = fazInt(m) ? [...new Set(m.pontos.map(q => q.talhao_id).filter(Boolean).map(String))] : [];
+    const ids = new Set((rc.talhao_ids && rc.talhao_ids.length ? rc.talhao_ids : m.talhao_id ? [m.talhao_id] : ptsTal).map(String));
+    const irmaos = talsDaFaz(fid).slice().sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR', { numeric: true }));
     const alvo = m.alvo || (p ? p.item.nome : '');
-    const sug = alvo && I().sugerirProdutos ? I().sugerirProdutos(alvo, m.estadio || '', [m.talhao_id]).lista.slice(0, 6) : [];
+    const sug = alvo && I().sugerirProdutos ? I().sugerirProdutos(alvo, m.estadio || '', m.talhao_id ? [m.talhao_id] : [...ids]).lista.slice(0, 6) : [];
     const ultSem = tt => { const u = (I().S.monPorTal.get(String(tt.id)) || []).filter(x => x.id !== m.id).sort((a, b) => (b.data || '').localeCompare(a.data || ''))[0]; return u && I().diasDesde(u.data) <= 30 ? I().semaforo(u) : null; };
     const el = tela(`<header class="cp-bar"><button class="cp-ib" data-cp="voltar" aria-label="Voltar">${ic('voltar')}</button><h1>Recomendação</h1><span></span></header>
-      <div class="cp-ctx"><b>${esc(t ? t.nome : 'Talhão')}</b> · ${esc(faz(t?.fazenda_id)?.nome || '')}${alvo ? ` · ${esc(alvo)}` : ''}</div>
+      <div class="cp-ctx"><b>${esc(fazInt(m) ? 'Fazenda inteira' : t ? t.nome : 'Talhão')}</b> · ${esc(faz(fid)?.nome || '')}${alvo ? ` · ${esc(alvo)}` : ''}</div>
       <div class="cp-recm">
         ${sug.length ? `<h3 class="cp-h3">Sugestões pelo histórico</h3><p class="cp-mut">Produtos usados antes contra ${esc(alvo)}. Toque para adicionar.</p><div class="cp-rsug">${sug.map((x, i) => `<button data-cp="r-sug" data-i="${i}"><b>${esc(x.produto)}</b><small>${x.dose != null ? fmtD(x.dose) + ' ' + esc(x.unidade || '') : esc(x.classe || '')}</small></button>`).join('')}</div>` : ''}
         <h3 class="cp-h3">Produtos e doses</h3>
@@ -951,15 +1011,17 @@ window.Campo = (function () {
   function recGerar() {
     if (!V || !exigeEditar()) return;
     const m = V.m, rc = m.recomendacao; if (!rc || !(rc.produtos || []).length) return;
-    const t = tal(m.talhao_id); if (!t) return;
+    const t = tal(m.talhao_id), fid = fazDaVisita(m), fz = faz(fid); if (!t && !fz) return;
     const ex = m.ordem_id && I().get('ordens', m.ordem_id); if (ex) { I().openForm('ordens', ex); return; }
-    const pr = I().conf ? I().conf('preferencias') : {}, ids = rc.talhao_ids && rc.talhao_ids.length ? rc.talhao_ids : [t.id];
+    const pr = I().conf ? I().conf('preferencias') : {}, ids = rc.talhao_ids && rc.talhao_ids.length ? rc.talhao_ids : t ? [t.id] : [];
+    if (!ids.length) { I().toast('Marque os talhões da recomendação.'); return; }
+    const lugar = t ? t.nome : fz.nome + ' (fazenda inteira)';
     const det = ids.map(id => ({ talhao_id: id, area_planejada: +(tal(id)?.area_ha || 0) || null }));
     const area = Math.round(areaTals(ids) * 100) / 100;
-    const o = { id: I().newId(), titulo: 'Aplicação · ' + (m.alvo || t.nome), tipo: rc.tipo || 'Pulverização', status: 'Planejada', fazenda_id: t.fazenda_id, talhao_ids: ids, talhoes_detalhe: det, area_ha: area || null,
+    const o = { id: I().newId(), titulo: 'Aplicação · ' + (m.alvo || (t ? t.nome : fz.nome)), tipo: rc.tipo || 'Pulverização', status: 'Planejada', fazenda_id: fid, fazenda_ids: [fid], talhao_ids: ids, talhoes_detalhe: det, area_ha: area || null,
       data_prevista: rc.prazo || I().today(), responsavel: email(), produtos: rc.produtos.map(x => ({ produto: x.produto, dose: x.dose, unidade: x.unidade, classe: x.classe || '' })),
       vazao_l_ha: pr.vazao_padrao ?? null, carencia_dias: pr.carencia_padrao ?? null, origem_visita: m.id,
-      obs: [`Recomendação da visita de ${I().fmtDate(m.data)} em ${t.nome}${m.alvo ? ' (' + m.alvo + ')' : ''}.`, rc.obs || ''].filter(Boolean).join('\n'), criado_por: email(), criado_em: new Date().toISOString() };
+      obs: [`Recomendação da visita de ${I().fmtDate(m.data)} em ${lugar}${m.alvo ? ' (' + m.alvo + ')' : ''}.`, rc.obs || ''].filter(Boolean).join('\n'), criado_por: email(), criado_em: new Date().toISOString() };
     I().Store.save('ordens', o).then(() => { V && (V.m.ordem_id = o.id, vSalvar(), vRender()); I().toast('Ordem de aplicação criada. Ela já aparece em Aplicações.'); }).catch(() => {});
   }
   const ROT = { foto: 'Foto', anexo: 'Anexo', video: 'Vídeo', audio: 'Áudio', nota: 'Anotação' };
@@ -989,6 +1051,7 @@ window.Campo = (function () {
   function vGpsInfo() {
     const el = $('#cp-vgps'); if (!el) return;
     if (!gps.pos) { el.textContent = 'Procurando GPS…'; el.dataset.ok = ''; return; }
+    if (V && fazInt(V.m)) { const aq = talAqui(V.m); el.dataset.ok = aq ? '1' : '0'; el.textContent = `GPS ${gps.pos.lat.toFixed(5)}, ${gps.pos.lng.toFixed(5)} · precisão ${Math.round(gps.pos.acc)} m · ${aq ? 'você está no talhão ' + aq.nome : 'fora dos talhões da fazenda'}`; return; }
     const t = V && tal(V.m.talhao_id), dentroT = t && dentro(L.latLng(gps.pos.lat, gps.pos.lng), t);
     el.dataset.ok = dentroT ? '1' : '0';
     el.textContent = `GPS ${gps.pos.lat.toFixed(5)}, ${gps.pos.lng.toFixed(5)} · precisão ${Math.round(gps.pos.acc)} m${t ? dentroT ? ' · dentro do talhão' : ' · fora do talhão' : ''}`;
@@ -1052,7 +1115,7 @@ window.Campo = (function () {
       const v = valor(); if (v == null) { I().toast('Informe o valor.'); return; }
       const cl = CN().classe(it, v, aj);
       const a = { amostra: n, praga_id: it.id, alvo: it.nome, grupo: it.g, medida: it.un, valor: v, nivel: cl == null ? '' : CN().NIVEL[cl], obs: new FormData(f).get('obs').trim(), data: agoraISO() };
-      if (gps.pos) { a.lat = +gps.pos.lat.toFixed(7); a.lng = +gps.pos.lng.toFixed(7); }
+      if (gps.pos) { a.lat = +gps.pos.lat.toFixed(7); a.lng = +gps.pos.lng.toFixed(7); if (fazInt(V.m)) { const aq = talAqui(V.m); if (aq) a.talhao_id = aq.id; } }
       if (it.base) { const x = prop(); a.avaliadas = x.b; a.positivas = x.p; pref.bases = { ...(pref.bases || {}), [it.id]: x.b }; }
       m.amostras_detalhe.push(a);
       pref.recentes = [it.id, ...(pref.recentes || []).filter(x => x !== it.id)].slice(0, 6); salvarPref();
@@ -1078,7 +1141,7 @@ window.Campo = (function () {
       e.preventDefault();
       const f = e.target, fd = new FormData(f);
       const a = { amostra: n, alvo: fd.get('alvo').trim(), medida: fd.get('medida').trim(), valor: fd.get('valor') === '' ? null : Number(fd.get('valor')), nivel: fd.get('nivel') || '', obs: fd.get('obs').trim(), data: agoraISO() };
-      if (gps.pos) { a.lat = +gps.pos.lat.toFixed(7); a.lng = +gps.pos.lng.toFixed(7); }
+      if (gps.pos) { a.lat = +gps.pos.lat.toFixed(7); a.lng = +gps.pos.lng.toFixed(7); if (fazInt(V.m)) { const aq = talAqui(V.m); if (aq) a.talhao_id = aq.id; } }
       m.amostras_detalhe.push(a);
       if (!m.alvo && a.alvo) m.alvo = a.alvo;
       semAuto(m); vSalvar(); vRender(); fecharSheet();
@@ -1140,7 +1203,7 @@ window.Campo = (function () {
       e.preventDefault();
       const obs = new FormData(e.target).get('obs').trim();
       const p = { id: I().newId(), tipo: d.tipo, data: agoraISO(), obs };
-      if (gps.pos) { p.lat = +gps.pos.lat.toFixed(7); p.lng = +gps.pos.lng.toFixed(7); p.precisao_m = Math.round(gps.pos.acc); }
+      if (gps.pos) { p.lat = +gps.pos.lat.toFixed(7); p.lng = +gps.pos.lng.toFixed(7); p.precisao_m = Math.round(gps.pos.acc); if (fazInt(V.m)) { const aq = talAqui(V.m); if (aq) p.talhao_id = aq.id; } }
       if (d.blob) {
         p.midia_id = 'm' + p.id; p.midia_nome = d.nome || '';
         try { await I().Off.guardarMidia(p.midia_id, d.blob, { tipo: d.tipo, mime: d.mime || d.blob.type || 'application/octet-stream', nome: d.nome || '', rec: V.m.id }); }
@@ -1419,6 +1482,7 @@ window.Campo = (function () {
       case 'pick': picker(); break;
       case 'pick-tab': pickTab = b.dataset.t; listaPick(); break;
       case 'pick-faz': pref.faz = b.dataset.id || null; salvarPref(); selTal = null; estilos(); desenharPontos(); desenharCard(); topo(); if (pref.faz) { enquadrarFaz(fazAtual()); pickTab = 'tal'; $('#cp-pick-q').value = ''; listaPick(); } else { enquadrarTudo(); fecharSheet(); } break;
+      case 'pick-faz-int': { const f = fazAtual(); if (!f || !pickFazCb) break; const cb = pickFazCb; pickFazCb = null; pickCb = null; fecharSheet(); cb(f); break; }
       case 'pick-tal': { const t = tal(b.dataset.id); if (!t) break; if (pickCb) { const cb = pickCb; pickCb = null; selecionar(t, true); cb(t); } else { fecharSheet(); selecionar(t, true); } break; }
       case 'gps': ligarGps(true); if (gps.pos) { irParaGps(); const t = talhaoEm(L.latLng(gps.pos.lat, gps.pos.lng)); if (t) selecionar(t, false); } else I().toast('Procurando sua localização…'); break;
       case 'camadas': camadas(); break;
@@ -1426,14 +1490,14 @@ window.Campo = (function () {
       case 'navegar': navegar(); break;
       case 'chuva': chuva(); break;
       case 'fechar-card': selTal = null; estilos(); desenharCard(); topo(); break;
-      case 'visita-nova': comTalhao(novaVisita); break;
+      case 'visita-nova': comTalhao(novaVisita, null, novaVisitaFaz); break;
       case 'atividades': atividades(selTal ? tal(selTal) : null); break;
       case 'hist-tal': histTal = selTal; abrirPane('historico'); break;
       case 'hist-todos': histTal = null; historico(); break;
       case 'filtro-h': filtroH = b.dataset.f; histLim = 40; historico(); break;
       case 'hist-mais': { const el = $('[data-pane="historico"]', root), y = el.scrollTop; histLim += 60; historico(); el.scrollTop = y; break; }
       case 'abrir-reg': { const r = I().get(b.dataset.k, b.dataset.id); if (!r) break; if (b.dataset.k === 'monitoramentos') abrirVisita(r); else I().openForm(b.dataset.k, r); break; }
-      case 'ativ': { const [, , fn] = ATIV[b.dataset.g][1][b.dataset.a]; const tt = b.closest('.cp-tela')._tal; const go = t => fn(t); if (ATIV[b.dataset.g][0] === 'Clima') { fn(); break; } if (!fn.length) { if (exigeEditar()) fn(); break; } if (!exigeEditar()) break; if (tt) go(tal(tt)); else comTalhao(go); break; }
+      case 'ativ': { const [, , fn] = ATIV[b.dataset.g][1][b.dataset.a]; const tt = b.closest('.cp-tela')._tal; const go = t => fn(t); if (ATIV[b.dataset.g][0] === 'Clima') { fn(); break; } if (!fn.length) { if (exigeEditar()) fn(); break; } if (!exigeEditar()) break; if (tt) go(tal(tt)); else comTalhao(go, null, ATIV[b.dataset.g][0] === 'Visita' ? novaVisitaFaz : null); break; }
       case 'voltar': if (V && !V.salva && (V.m.pontos.length || V.m.amostras_detalhe.length)) vSalvar(); voltarTela(); break;
       case 'fechar-sheet': fecharSheet(); break;
       case 'sync': sincronizarAgora(); break;
@@ -1472,7 +1536,8 @@ window.Campo = (function () {
       case 'v-del-am': if (confirm('Apagar esta amostra?')) { V.m.amostras_detalhe.splice(+b.dataset.i, 1); V.m.amostras_detalhe.forEach((x, i) => x.amostra = i + 1); semAuto(V.m); vSalvar(); vRender(); } break;
       case 'v-del-pt': if (confirm('Apagar este ponto?')) { const [p] = V.m.pontos.splice(+b.dataset.i, 1); if (p && p.midia_id) I().Off.tirarMidia(p.midia_id).then(() => Midia.contar()); vSalvar(); vRender(); } break;
       case 'v-gps': ligarGps(false); if (gps.pos && V.map) V.map.setView([gps.pos.lat, gps.pos.lng], Math.max(V.map.getZoom(), 17)); break;
-      case 'v-ir': navegar(tal(V.m.talhao_id)); break;
+      case 'v-ir': if (fazInt(V.m)) { const c = centroFaz(faz(V.m.fazenda_id)); if (c) window.open(`https://www.google.com/maps/dir/?api=1&destination=${c.lat.toFixed(6)},${c.lng.toFixed(6)}&travelmode=driving`, '_blank', 'noopener'); else I().toast('Esta fazenda não tem contorno no mapa.'); } else navegar(tal(V.m.talhao_id)); break;
+      case 'v-escopo': vEscopo(b.dataset.e); break;
       case 'v-exp': V.el.classList.toggle('cp-vmap-grande'); setTimeout(() => V.map && V.map.invalidateSize(), 220); break;
       case 'v-mais': { if (!V.salva) vSalvar(); const m = I().get('monitoramentos', V.m.id) || V.m; voltarTela(); I().openForm('monitoramentos', m); break; }
       case 'r-abrir': recTela(); break;
@@ -1534,6 +1599,6 @@ window.Campo = (function () {
   function irTalhao(id) { const t = tal(id); if (!t) return; fecharSheet(); fecharMenu(); fecharTelas(); abrirPane('inicio'); setTimeout(() => selecionar(t, true), 40); }
   function irFazenda(id) { fecharSheet(); fecharMenu(); fecharTelas(); pref.faz = id; salvarPref(); selTal = null; abrirPane('inicio'); setTimeout(() => { estilos(); desenharPontos(); desenharCard(); topo(); const f = fazAtual(); if (f) enquadrarFaz(f); }, 40); }
   // usado pela Agenda (src/agenda.js) para abrir as telas dela dentro do modo campo
-  const ui = { tela, voltarTela, sheet, fecharSheet, fecharMenu, ic, novaVisita, navegar, rota };
+  const ui = { tela, voltarTela, sheet, fecharSheet, fecharMenu, ic, novaVisita, novaVisitaFaz, navegar, rota };
   return { view, Midia, abrirVisita: m => { fecharMenu(); abrirVisita(m); }, irTalhao, irFazenda, fazAtual: () => fazAtual(), ui };
 })();
