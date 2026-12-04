@@ -5181,7 +5181,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
       if (r.aplicacoes) rows.push(['Aplicado no campo', tabela(['Data', 'Talhão', 'Produto', 'Dose', 'Área (ha)', 'Total'], r.aplicacoes.map(a => [fmtDate(a.data), esc(nomeTal(get('talhoes', a.talhao_id))), esc(a.produto || ''), esc(String(a.dose ?? '—').replace('.', ',')) + ' ' + esc(a.unidade || ''), fmtHa(a.area), esc(String(a.total ?? '—').replace('.', ',')) + ' ' + esc(a.unidade_total || '')]))]);
     }
     let fotos = '';
-    if (kind === 'monitoramentos' && r.pontos) fotos = `<div style="padding:12px 18px 0;display:grid;gap:8px"><div class="sec-title">Pontos e fotos do campo (${r.pontos.length})${r.pontos.some(p => p.lat) ? `<button class="btn small" data-mapa-mon="${esc(r.id)}">Ver no mapa</button>` : ''}</div><div class="fotos">${r.pontos.map(p => `<figure>${p.foto ? `<a href="${esc(p.foto)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(p.foto)}" alt="Foto do monitoramento ${esc(fmtDate(p.data))}"></a>` : '<div class="semfoto">Ponto GPS sem foto</div>'}<figcaption>${p.obs ? esc(p.obs) + '<br>' : ''}<span class="muted">${p.data ? esc(fmtDate(p.data) + ' ' + p.data.slice(11, 16)) : ''}${p.lat ? ` · ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}` : ''}</span></figcaption></figure>`).join('')}</div></div>`;
+    if (kind === 'monitoramentos' && r.pontos) fotos = `<div style="padding:12px 18px 0;display:grid;gap:8px"><div class="sec-title">Pontos e fotos do campo (${r.pontos.length})${r.pontos.some(p => p.lat) ? `<button class="btn small" data-mapa-mon="${esc(r.id)}">Ver no mapa</button>` : ''}</div><div class="fotos">${r.pontos.map(p => `<figure>${p.foto ? `<a href="${esc(p.foto)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(p.foto)}" alt="Foto do monitoramento ${esc(fmtDate(p.data))}"></a>` : (p.midia_id && (p.tipo === 'foto' || !p.tipo) ? '<div class="semfoto">Foto ainda não enviada pelo celular</div>' : '<div class="semfoto">Ponto GPS sem foto</div>')}<figcaption>${p.obs ? esc(p.obs) + '<br>' : ''}<span class="muted">${p.data ? esc(fmtDate(p.data) + ' ' + p.data.slice(11, 16)) : ''}${p.lat ? ` · ${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}` : ''}</span></figcaption></figure>`).join('')}</div></div>`;
     fotos = blocoRecomendacao(kind, r) + fotos;
     if (!rows.length) return fotos;
     return fotos + `<div style="padding:12px 18px 0;display:grid;gap:8px"><div class="sec-title">Detalhes importados do SIMA</div><dl class="facts" style="font-size:13px">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>`;
@@ -6428,13 +6428,56 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
   }
 
   // ---------- Relatório de visita em PDF (fotos e mapa do talhão) ----------
+  // Converte a foto em JPEG reduzido para o PDF. Busca sempre uma cópia nova com permissão (CORS):
+  // a cópia que o navegador guardou ao mostrar a miniatura na tela não pode ser lida e fazia a foto sumir do PDF.
+  async function fotoBlobData(blob) {
+    let src = null, w = 0, h = 0, url = null;
+    try { src = await createImageBitmap(blob); w = src.width; h = src.height; }
+    catch (e) { try { url = URL.createObjectURL(blob); src = await imgCarregar(url, false); w = src.naturalWidth; h = src.naturalHeight; } catch (e2) { src = null; } }
+    if (url) URL.revokeObjectURL(url);
+    return src && w ? fotoCanvas(src, w, h) : null;
+  }
+  function fotoCanvas(src, w, h) {
+    const sc = Math.min(1, 1100 / Math.max(w, h)), c = document.createElement('canvas');
+    c.width = Math.round(w * sc); c.height = Math.round(h * sc); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    return { url: c.toDataURL('image/jpeg', 0.82), w: c.width, h: c.height };
+  }
+  const imgCarregar = (url, cors) => new Promise((ok, falha) => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = falha; im.src = url; });
   async function fotoData(url) {
-    try {
-      const r = await fetch(url); if (!r.ok) return null;
-      const bmp = await createImageBitmap(await r.blob()), sc = Math.min(1, 900 / Math.max(bmp.width, bmp.height));
-      const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-      return { url: c.toDataURL('image/jpeg', 0.82), w: c.width, h: c.height };
-    } catch (e) { return null; }
+    if (!url) return null;
+    const nova = url + (url.includes('?') ? '&' : '?') + 'pdf=' + Date.now();
+    try { const r = await fetch(nova, { mode: 'cors', cache: 'no-store' }); if (r.ok) { const d = await fotoBlobData(await r.blob()); if (d) return d; } } catch (e) { }
+    try { const im = await imgCarregar(nova, true); return fotoCanvas(im, im.naturalWidth, im.naturalHeight); } catch (e) { return null; }
+  }
+  // Procura no armazenamento a foto de um ponto que ficou sem endereço (enviada depois que a visita foi salva).
+  async function fotoNoArmazenamento(mid) {
+    if (!mid || Store.mode !== 'supabase' || !SB.cli || !navigator.onLine) return null;
+    const ano = new Date().getFullYear();
+    for (const y of [ano, ano - 1]) {
+      try { const { data } = await SB.cli.storage.from('campo').list(String(y), { search: mid, limit: 5 }); const a = (data || []).find(x => x.name && x.name.startsWith(mid + '.')); if (a) return SB.cli.storage.from('campo').getPublicUrl(y + '/' + a.name).data.publicUrl; } catch (e) { }
+    }
+    return null;
+  }
+  // Fotos dos pontos da visita: endereço salvo, arquivo ainda no aparelho ou procura no armazenamento.
+  // Quando acha o endereço que faltava, grava na visita para as próximas vezes.
+  async function fotosDaVisita(m) {
+    const lista = (m.pontos || []).map((q, i) => Object.assign({ n: i + 1 }, q)).filter(q => q.foto || (q.midia_id && (q.tipo === 'foto' || !q.tipo)));
+    const achados = {};
+    const imgs = await Promise.all(lista.slice(0, 24).map(async q => {
+      if (q.foto) { const d = await fotoData(q.foto); if (d) return d; }
+      if (q.midia_id) {
+        const it = await Off.lerMidia(q.midia_id).catch(() => null);
+        if (it && it.blob) { const d = await fotoBlobData(it.blob); if (d) return d; }
+        if (!q.foto) { const url = await fotoNoArmazenamento(q.midia_id); if (url) { achados[q.midia_id] = url; q.foto = url; return fotoData(url); } }
+      }
+      return null;
+    }));
+    if (Object.keys(achados).length && podeEditar()) {
+      const novo = JSON.parse(JSON.stringify(get('monitoramentos', m.id) || m));
+      novo.pontos = (novo.pontos || []).map(p => achados[p.midia_id] && !p.foto ? Object.assign(p, { foto: achados[p.midia_id] }) : p);
+      Store.save('monitoramentos', novo).catch(() => {});
+    }
+    return { lista, imgs };
   }
   function mapaPDF(doc, x, y, w, h, ids, pontos, legenda) {
     return !!window.MapaArea && MapaArea.pdf(doc, x, y, w, h, ids, { pontos, folga: 0.25, legenda: legenda || 'Talhão em verde · pontos da visita numerados · demais talhões da fazenda em branco' });
@@ -6478,9 +6521,8 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     const idsRec = rcv ? [...new Set([...(rcv.talhao_ids || []), m.talhao_id].map(key))] : null;
     if (idsRec) y += 4;
     if (t && (t.geometry || idsRec)) { if (y > 190) { doc.addPage(); y = 18; } tit(idsRec && idsRec.length > 1 ? 'Mapa da área recomendada' : 'Mapa do talhão'); if (mapaPDF(doc, M, y, W - 2 * M, 76, idsRec || [t.id], pts, idsRec && idsRec.length > 1 ? 'Área recomendada em verde · pontos da visita numerados · demais talhões da fazenda em branco' : null)) y += 82; }
-    const fotos = (m.pontos || []).map((q, i) => Object.assign({ n: i + 1 }, q)).filter(q => q.foto);
+    const { lista: fotos, imgs } = await fotosDaVisita(m);
     if (fotos.length) {
-      const imgs = await Promise.all(fotos.slice(0, 24).map(q => fotoData(q.foto)));
       if (y > 225) { doc.addPage(); y = 18; } tit(`Fotos do campo (${fotos.length})`);
       const FW = (W - 2 * M - 6) / 2; let col = 0, rowH = 0, links = [];
       fotos.slice(0, 24).forEach((q, i) => {
@@ -6494,7 +6536,8 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
         rowH = Math.max(rowH, fh + 8); col++; if (col === 2) { col = 0; y += rowH; rowH = 0; }
       });
       if (col) y += rowH;
-      links = links.concat(fotos.slice(24));
+      const falta = links.concat(fotos.slice(24)).filter(q => !q.foto).length; links = links.concat(fotos.slice(24)).filter(q => q.foto);
+      if (falta) { y += 2; if (y > 280) { doc.addPage(); y = 18; } doc.setFont('helvetica', 'italic'); doc.setFontSize(8.5); doc.setTextColor(...CINZA); doc.text(doc.splitTextToSize(falta + (falta > 1 ? ' fotos ainda não foram enviadas' : ' foto ainda não foi enviada') + ' pelo celular que fez a visita. Abra o app nesse celular com internet e gere o relatório de novo.', W - 2 * M), M, y); doc.setFont('helvetica', 'normal'); y += 9; }
       if (links.length) { y += 2; doc.setFontSize(8.5); doc.setTextColor(...CINZA); doc.text('Fotos disponíveis on-line (clique para abrir):', M, y); y += 4.5; doc.setTextColor(42, 120, 214); for (const q of links) { if (y > 285) { doc.addPage(); y = 18; } doc.textWithLink('Foto do ponto ' + q.n + (q.data ? ' · ' + fmtDate(q.data) : ''), M, y, { url: q.foto }); y += 4.5; } }
     }
     const nomes = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z]+/).filter(w => w.length > 3 && !['agro', 'agron'].includes(w));
@@ -8395,6 +8438,8 @@ window.Campo = (function () {
       try {
         const lista = await I().Off.listarMidia();
         for (const it of lista) {
+          // Visita ainda não gravada neste aparelho: espera (antes o arquivo subia e o endereço da foto se perdia).
+          if (it.rec && !I().get('monitoramentos', it.rec) && !(V && String(V.m.id) === String(it.rec)) && Date.now() - Date.parse(it.em || 0) < 3 * 864e5) continue;
           const ext = (it.nome && it.nome.includes('.') ? it.nome.split('.').pop() : (it.mime || '').split('/')[1] || 'bin').replace(/[^a-z0-9]/gi, '').slice(0, 5).toLowerCase();
           const caminho = `${new Date().getFullYear()}/${it.id}.${ext || 'bin'}`;
           const r = await SB.cli.storage.from('campo').upload(caminho, it.blob, { contentType: it.mime, upsert: true });

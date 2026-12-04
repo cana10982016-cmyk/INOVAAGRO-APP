@@ -1195,6 +1195,8 @@ window.Campo = (function () {
       try {
         const lista = await I().Off.listarMidia();
         for (const it of lista) {
+          // Visita ainda não gravada neste aparelho: espera (antes o arquivo subia e o endereço da foto se perdia).
+          if (it.rec && !I().get('monitoramentos', it.rec) && !(V && String(V.m.id) === String(it.rec)) && Date.now() - Date.parse(it.em || 0) < 3 * 864e5) continue;
           const ext = (it.nome && it.nome.includes('.') ? it.nome.split('.').pop() : (it.mime || '').split('/')[1] || 'bin').replace(/[^a-z0-9]/gi, '').slice(0, 5).toLowerCase();
           const caminho = `${new Date().getFullYear()}/${it.id}.${ext || 'bin'}`;
           const r = await SB.cli.storage.from('campo').upload(caminho, it.blob, { contentType: it.mime, upsert: true });
