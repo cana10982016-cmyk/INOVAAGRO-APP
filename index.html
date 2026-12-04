@@ -6540,12 +6540,6 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
       if (falta) { y += 2; if (y > 280) { doc.addPage(); y = 18; } doc.setFont('helvetica', 'italic'); doc.setFontSize(8.5); doc.setTextColor(...CINZA); doc.text(doc.splitTextToSize(falta + (falta > 1 ? ' fotos ainda não foram enviadas' : ' foto ainda não foi enviada') + ' pelo celular que fez a visita. Abra o app nesse celular com internet e gere o relatório de novo.', W - 2 * M), M, y); doc.setFont('helvetica', 'normal'); y += 9; }
       if (links.length) { y += 2; doc.setFontSize(8.5); doc.setTextColor(...CINZA); doc.text('Fotos disponíveis on-line (clique para abrir):', M, y); y += 4.5; doc.setTextColor(42, 120, 214); for (const q of links) { if (y > 285) { doc.addPage(); y = 18; } doc.textWithLink('Foto do ponto ' + q.n + (q.data ? ' · ' + fmtDate(q.data) : ''), M, y, { url: q.foto }); y += 4.5; } }
     }
-    const nomes = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z]+/).filter(w => w.length > 3 && !['agro', 'agron'].includes(w));
-    const assVis = !!(window.Assinatura && Assinatura.img()) && (!m.responsavel || nomes(m.responsavel).some(w => nomes(SOC.resp_tecnico).includes(w)));
-    y += assVis ? 20 : 14; if (y > 270) { doc.addPage(); y = 40; }
-    if (assVis) assinarPDF(doc, M, y, 80); // só quando a visita é do responsável técnico
-    doc.setDrawColor(150); doc.setLineWidth(0.3); doc.line(M, y, M + 80, y);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...CINZA); doc.text((m.responsavel || SOC.resp_tecnico || 'Responsável técnico') + (SOC.crea && !m.responsavel ? ' · ' + SOC.crea : ''), M, y + 4.5);
     const np = doc.getNumberOfPages();
     for (let i = 1; i <= np; i++) { doc.setPage(i); doc.setFontSize(7); doc.setTextColor(150); doc.text('Gerado pelo INOVAAGRO em ' + new Date().toLocaleString('pt-BR'), M, 291); doc.text(i + ' / ' + np, W - M, 291, { align: 'right' }); }
     doc.save('visita-' + (nomeTal(t) + '-' + (m.data || '')).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '-').toLowerCase() + '.pdf');
