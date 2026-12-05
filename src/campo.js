@@ -438,7 +438,7 @@ window.Campo = (function () {
       <div class="cp-card-i">${c ? `<span>${esc(c.cultura || '')}${c.variedade ? ' · ' + esc(c.variedade) : ''}${c.safra ? ' · ' + esc(c.safra) : ''}</span>` : '<span class="cp-mut">Sem safra cadastrada</span>'}
         ${window.Vigor && window.Vigor.info(t).v ? `<span class="vg-card">${window.Vigor.linhaTalhao(t)}</span>` : ''}
         <span>${v ? `Última visita: ${esc(I().fmtDate(v.data))}${v.semaforo ? ` <i class="cp-dot" style="background:${SEM[v.semaforo] || 'var(--muted)'}"></i>` : ''}` : '<span class="cp-mut">Sem visitas</span>'}</span></div>
-      <div class="cp-card-b"><button class="cp-btn pri" data-cp="visita-nova">${ic('lupa')}Nova visita</button><button class="cp-btn" data-cp="atividades">${ic('mais')}Atividades</button><button class="cp-btn" data-cp="navegar">${ic('navegar')}Ir até o talhão</button><button class="cp-btn" data-cp="linha-tempo">${ic('historico')}Histórico</button></div>`;
+      <div class="cp-card-b"><button class="cp-btn pri" data-cp="visita-nova">${ic('lupa')}Nova visita</button><button class="cp-btn" data-cp="atividades">${ic('mais')}Atividades</button><button class="cp-btn" data-cp="navegar">${ic('navegar')}Ir até o talhão</button><button class="cp-btn" data-cp="linha-tempo">${ic('historico')}Histórico</button>${talsDaFaz(t.fazenda_id).length > 1 ? `<button class="cp-btn cp-card-faz" data-cp="visita-faz">${ic('fazenda')}<span>Visita na fazenda inteira<small>${esc(f ? f.nome : '')} · ${talsDaFaz(t.fazenda_id).length} talhões</small></span></button>` : ''}</div>`;
   }
 
   // ---------- Painéis inferiores ----------
@@ -1491,6 +1491,7 @@ window.Campo = (function () {
       case 'chuva': chuva(); break;
       case 'fechar-card': selTal = null; estilos(); desenharCard(); topo(); break;
       case 'visita-nova': comTalhao(novaVisita, null, novaVisitaFaz); break;
+      case 'visita-faz': { const t = selTal ? tal(selTal) : null; const f = t ? faz(t.fazenda_id) : fazAtual(); if (f) novaVisitaFaz(f); break; }
       case 'atividades': atividades(selTal ? tal(selTal) : null); break;
       case 'hist-tal': histTal = selTal; abrirPane('historico'); break;
       case 'hist-todos': histTal = null; historico(); break;
