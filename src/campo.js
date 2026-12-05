@@ -172,8 +172,8 @@ window.Campo = (function () {
       </div>
       <div class="cp-pane cp-hoje" data-pane="hoje" hidden></div>
       <div class="cp-pane cp-lista" data-pane="historico" hidden></div>
-      <div class="cp-pane cp-host" data-pane="notificacoes" hidden><header class="cp-bar"><span></span><h1>Notificações</h1><span></span></header><div class="cp-host-in"></div></div>
-      <div class="cp-pane cp-host" data-pane="feed" hidden><header class="cp-bar"><span></span><h1>Feed</h1><span></span></header><div class="cp-host-in"></div></div>
+      <div class="cp-pane cp-host" data-pane="notificacoes" hidden><header class="cp-bar"><button class="cp-ib cp-bar-menu" data-cp="menu" aria-label="Abrir menu">${ic('menu')}</button><h1>Notificações</h1><span></span></header><div class="cp-host-in"></div></div>
+      <div class="cp-pane cp-host" data-pane="feed" hidden><header class="cp-bar"><button class="cp-ib cp-bar-menu" data-cp="menu" aria-label="Abrir menu">${ic('menu')}</button><h1>Feed</h1><span></span></header><div class="cp-host-in"></div></div>
       <div class="cp-pane cp-host" data-pane="clima" hidden><header class="cp-bar"><button class="cp-ib" data-cp="tab" data-p="inicio" aria-label="Voltar">${ic('voltar')}</button><h1>Clima</h1><span></span></header><div class="cp-host-in"></div></div>
       <div class="cp-faixa" id="cp-faixa" hidden></div>
       <nav class="cp-tabs" aria-label="Seções do campo">
@@ -483,7 +483,7 @@ window.Campo = (function () {
     const el = $('[data-pane="historico"]', root);
     const itens = itensHistorico(), mostra = itens.slice(0, histLim);
     const tt = histTal ? tal(histTal) : null;
-    el.innerHTML = `<header class="cp-bar"><span></span><h1>Histórico</h1><span></span></header>
+    el.innerHTML = `<header class="cp-bar"><button class="cp-ib cp-bar-menu" data-cp="menu" aria-label="Abrir menu">${ic('menu')}</button><h1>Histórico</h1><span></span></header>
       <div class="cp-chips">${Object.entries(TIPOS_H).map(([k, l]) => `<button class="cp-chip" data-cp="filtro-h" data-f="${k}" aria-pressed="${filtroH === k}">${l}</button>`).join('')}</div>
       <div class="cp-escopo">${tt ? `<span>Talhão <b>${esc(tt.nome)}</b></span><button class="cp-lnk" data-cp="hist-todos">Ver toda a fazenda</button>` : pref.faz ? `<label><input type="checkbox" data-cp="so-faz" ${soFaz ? 'checked' : ''}> Só ${esc(fazAtual()?.nome || 'esta fazenda')}</label>` : '<span class="cp-mut">Todas as fazendas</span>'}<span class="cp-mut">${I().fmtInt(itens.length)} registros</span></div>
       <ul class="cp-hist">${mostra.map(x => `<li><button data-cp="abrir-reg" data-k="${x.k}" data-id="${esc(x.r.id)}"><i class="cp-hi">${ic(x.i)}</i><span class="cp-ht"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span><span class="cp-hd">${esc(fmtDH(x.d))}${fila.has(x.k + ':' + x.r.id) ? '<em class="cp-pend">a enviar</em>' : ''}${x.sem ? `<i class="cp-dot" style="background:${SEM[x.sem]}"></i>` : ''}</span></button></li>`).join('') || '<li class="cp-vazio">Nada registrado ainda.</li>'}</ul>

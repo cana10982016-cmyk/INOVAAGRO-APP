@@ -1859,6 +1859,9 @@ body.campo-on .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); ma
 .cp-card-faz span { display: grid; text-align: left; line-height: 1.2; }
 .cp-card-faz small { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* Botão do menu no topo das abas Histórico, Notificações e Feed */
+.cp-bar .cp-bar-menu .ic { width: 24px; height: 24px; }
+
 /* INOVAAGRO — Financeiro (despesas e veículos). Cores das categorias: ordem fixa validada para daltonismo. */
 :root { --fin-c1: #2a78d6; --fin-c2: #eb6834; --fin-c3: #1baf7a; --fin-c4: #eda100; --fin-c5: #e87ba4; --fin-c6: #6250d6; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fin-c1: #3987e5; --fin-c2: #d95926; --fin-c3: #199e70; --fin-c4: #c98500; --fin-c5: #d55181; --fin-c6: #9085e9; } }
@@ -2714,6 +2717,12 @@ a.acab-lnk, .acab-nota a { color: var(--brand); font-weight: 500; }
 @keyframes acab-pulso { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--bad) 45%, transparent); } 50% { box-shadow: 0 0 0 7px transparent; } }
 .cp .acab-mic { height: 36px; font-size: 14px; padding: 0 14px 0 10px; } .cp .acab-voz > textarea { padding-bottom: 50px !important; }
 @media print { .acab-mic, #pn-hoje { display: none !important; } }
+
+/* Botão do menu no topo da aba Hoje (celular) */
+.acab-ch-t { display: flex; align-items: center; gap: 14px; position: relative; z-index: 1; }
+.acab-cmenu { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.12); color: #fff; display: grid; place-items: center; }
+.acab-cmenu svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.acab-cmenu:active { transform: scale(.95); background: rgba(255,255,255,.2); }
 
 /* ===== Previsão do tempo por fazenda e janela de aplicação — src/tempo.js ===== */
 :root { --tp0: #2f9e55; --tp1: #e0a11b; --tp2: #d9534a; --tp-rain: #3b82c4; }
@@ -7462,8 +7471,8 @@ window.Campo = (function () {
       </div>
       <div class="cp-pane cp-hoje" data-pane="hoje" hidden></div>
       <div class="cp-pane cp-lista" data-pane="historico" hidden></div>
-      <div class="cp-pane cp-host" data-pane="notificacoes" hidden><header class="cp-bar"><span></span><h1>Notificações</h1><span></span></header><div class="cp-host-in"></div></div>
-      <div class="cp-pane cp-host" data-pane="feed" hidden><header class="cp-bar"><span></span><h1>Feed</h1><span></span></header><div class="cp-host-in"></div></div>
+      <div class="cp-pane cp-host" data-pane="notificacoes" hidden><header class="cp-bar"><button class="cp-ib cp-bar-menu" data-cp="menu" aria-label="Abrir menu">${ic('menu')}</button><h1>Notificações</h1><span></span></header><div class="cp-host-in"></div></div>
+      <div class="cp-pane cp-host" data-pane="feed" hidden><header class="cp-bar"><button class="cp-ib cp-bar-menu" data-cp="menu" aria-label="Abrir menu">${ic('menu')}</button><h1>Feed</h1><span></span></header><div class="cp-host-in"></div></div>
       <div class="cp-pane cp-host" data-pane="clima" hidden><header class="cp-bar"><button class="cp-ib" data-cp="tab" data-p="inicio" aria-label="Voltar">${ic('voltar')}</button><h1>Clima</h1><span></span></header><div class="cp-host-in"></div></div>
       <div class="cp-faixa" id="cp-faixa" hidden></div>
       <nav class="cp-tabs" aria-label="Seções do campo">
@@ -7773,7 +7782,7 @@ window.Campo = (function () {
     const el = $('[data-pane="historico"]', root);
     const itens = itensHistorico(), mostra = itens.slice(0, histLim);
     const tt = histTal ? tal(histTal) : null;
-    el.innerHTML = `<header class="cp-bar"><span></span><h1>Histórico</h1><span></span></header>
+    el.innerHTML = `<header class="cp-bar"><button class="cp-ib cp-bar-menu" data-cp="menu" aria-label="Abrir menu">${ic('menu')}</button><h1>Histórico</h1><span></span></header>
       <div class="cp-chips">${Object.entries(TIPOS_H).map(([k, l]) => `<button class="cp-chip" data-cp="filtro-h" data-f="${k}" aria-pressed="${filtroH === k}">${l}</button>`).join('')}</div>
       <div class="cp-escopo">${tt ? `<span>Talhão <b>${esc(tt.nome)}</b></span><button class="cp-lnk" data-cp="hist-todos">Ver toda a fazenda</button>` : pref.faz ? `<label><input type="checkbox" data-cp="so-faz" ${soFaz ? 'checked' : ''}> Só ${esc(fazAtual()?.nome || 'esta fazenda')}</label>` : '<span class="cp-mut">Todas as fazendas</span>'}<span class="cp-mut">${I().fmtInt(itens.length)} registros</span></div>
       <ul class="cp-hist">${mostra.map(x => `<li><button data-cp="abrir-reg" data-k="${x.k}" data-id="${esc(x.r.id)}"><i class="cp-hi">${ic(x.i)}</i><span class="cp-ht"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span><span class="cp-hd">${esc(fmtDH(x.d))}${fila.has(x.k + ':' + x.r.id) ? '<em class="cp-pend">a enviar</em>' : ''}${x.sem ? `<i class="cp-dot" style="background:${SEM[x.sem]}"></i>` : ''}</span></button></li>`).join('') || '<li class="cp-vazio">Nada registrado ainda.</li>'}</ul>
@@ -13520,7 +13529,7 @@ window.Acab = (function () {
     const D = dados(), adm = I().ehAdmin();
     const al = D.alertas.slice(0, 5);
     el.innerHTML = `<header class="acab-ch">
-        <div class="acab-ch-t"><div><span class="acab-kick">${esc(dataLonga())}</span><h1>${esc(saudacao())}</h1></div></div>
+        <div class="acab-ch-t"><button class="acab-cmenu" data-cp="menu" aria-label="Abrir menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div><span class="acab-kick">${esc(dataLonga())}</span><h1>${esc(saudacao())}</h1></div></div>
         <button class="acab-cbusca" data-acab="buscar">${svg(IC.lupa)}<span>Buscar fazenda, talhão ou visita</span></button>
         ${D.fazCampo ? `<p class="acab-escopo">Mostrando <b>${esc(D.fazCampo.nome)}</b> · <button data-cp="pick">trocar</button></p>` : ''}
       </header>

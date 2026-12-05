@@ -364,3 +364,6 @@ body.campo-on .toast { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); ma
 .cp-card-b .cp-card-faz { grid-column: 1 / -1; height: auto; min-height: 52px; padding: 7px 12px; border-style: dashed; border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
 .cp-card-faz span { display: grid; text-align: left; line-height: 1.2; }
 .cp-card-faz small { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Botão do menu no topo das abas Histórico, Notificações e Feed */
+.cp-bar .cp-bar-menu .ic { width: 24px; height: 24px; }
