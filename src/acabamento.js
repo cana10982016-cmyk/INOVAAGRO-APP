@@ -229,7 +229,7 @@ window.Acab = (function () {
     const D = dados(), adm = I().ehAdmin();
     const al = D.alertas.slice(0, 5);
     el.innerHTML = `<header class="acab-ch">
-        <div class="acab-ch-t"><div><span class="acab-kick">${esc(dataLonga())}</span><h1>${esc(saudacao())}</h1></div></div>
+        <div class="acab-ch-t"><button class="acab-cmenu" data-cp="menu" aria-label="Abrir menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div><span class="acab-kick">${esc(dataLonga())}</span><h1>${esc(saudacao())}</h1></div></div>
         <button class="acab-cbusca" data-acab="buscar">${svg(IC.lupa)}<span>Buscar fazenda, talhão ou visita</span></button>
         ${D.fazCampo ? `<p class="acab-escopo">Mostrando <b>${esc(D.fazCampo.nome)}</b> · <button data-cp="pick">trocar</button></p>` : ''}
       </header>
