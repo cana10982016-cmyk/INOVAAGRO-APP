@@ -98,6 +98,44 @@ window.Propostas = (function () {
     if (cep && !/cep|\d{5}-?\d{3}/i.test(cid)) cid = (cid ? cid + ', ' : '') + 'CEP ' + cep;
     return { cnpj: cnpj ? fmtDoc(cnpj) : '', ie, end: cap(end), cid: cap(cid), extra: extra.slice(0, 2) };
   }
+  // Produtos dos tratamentos: busca no cadastro de Insumos (nome comercial, ingrediente ativo, fabricante)
+  const insumos = () => (S().data.insumos || []).filter(x => x && x.nome);
+  const PULA = /^(testemunha|test\.?|padr[aã]o( do mercado| da fazenda)?|controle|sem aplica[cç][aã]o|check|produto [a-z0-9]{1,2})$/i;
+  const limpaProd = c => c.replace(/\(.*?\)/g, ' ').replace(/\b\d+(?:[.,]\d+)?\s*(?:l|lt|ml|kg|g|gr|t)(?:\s*(?:p\.?c\.?|i\.?a\.?))?(?:\s*\/\s*(?:ha|100\s*l|t))?\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  function acharIns(nome) {
+    const c = norm(limpaProd(nome)); if (c.length < 3) return null;
+    let melhor = null, nota = 0;
+    for (const x of insumos()) {
+      const k = norm(x.nome); if (!k) continue;
+      const v = k === c ? 3 : k.length >= 4 && (' ' + c + ' ').includes(' ' + k + ' ') ? 2 + k.length / 100 : c.length >= 5 && k.startsWith(c) ? 1 : 0;
+      if (v > nota) { nota = v; melhor = x; }
+    }
+    return melhor;
+  }
+  function produtosDoTexto(txt) {
+    const achados = new Map(), soltos = new Set();
+    for (const l of String(txt || '').split('\n')) {
+      const corpo = l.replace(/^\s*T\s*\d+\s*[-–:.]?\s*/i, '');
+      for (const pd of corpo.split(/\s*(?:\/|\+|;|,(?!\d)| e )\s*/)) {
+        const nm = limpaProd(pd); if (!nm || PULA.test(nm) || nm.length < 3) continue;
+        const x = acharIns(nm); if (x) achados.set(x.id ?? x.nome, x); else soltos.add(nm);
+      }
+    }
+    return { achados: [...achados.values()], soltos: [...soltos] };
+  }
+  function buscarIns(q) {
+    const c = norm(q); if (c.length < 2) return [];
+    return insumos().map(x => { const nm = norm(x.nome), pa = norm(x.principio_ativo), fb = norm(x.fabricante); const v = nm.startsWith(c) ? 4 : nm.includes(c) ? 3 : pa.includes(c) ? 2 : fb.includes(c) ? 1 : 0; return [v, x]; })
+      .filter(a => a[0]).sort((a, b) => b[0] - a[0] || String(a[1].nome).localeCompare(b[1].nome)).slice(0, 8).map(a => a[1]);
+  }
+  const insLinha = x => [x.principio_ativo, x.classe, x.formulacao, x.fabricante].filter(Boolean).join(' · ') || 'Sem detalhes no cadastro de Insumos';
+  const webBusca = q => 'https://www.google.com/search?q=' + encodeURIComponent(q + ' bula ingrediente ativo agrofit');
+  function htmlProds(p) {
+    const { achados, soltos } = produtosDoTexto(p.tratamentos);
+    if (!achados.length && !soltos.length) return '';
+    return `<div class="pp-prods-t">Produtos nos tratamentos</div>${achados.map(x => `<div class="pp-prod-i ok"><b>${esc(x.nome)}</b><span>${esc(insLinha(x))}</span></div>`).join('')}
+      ${soltos.map(nm => `<div class="pp-prod-i"><b>${esc(nm)}</b><span>Não está no seu cadastro de Insumos · <a href="${esc(webBusca(nm))}" target="_blank" rel="noopener">pesquisar na internet</a></span></div>`).join('')}`;
+  }
   const TIT_EXP = 'Proposta de trabalho – ensaio em cana-de-açúcar';
   const extenso = d => new Date((d || hoje()) + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
   const APRES = 'Apresentamos nossa proposta de assistência técnica para a sua lavoura de cana-de-açúcar. O trabalho reúne visitas de campo regulares, monitoramento de pragas com níveis de controle, recomendações técnicas e relatórios com mapas, para apoiar decisões rápidas e reduzir perdas de produtividade.';
@@ -310,6 +348,7 @@ window.Propostas = (function () {
         ${campo('Delineamento', `<select name="delineamento">${opts(DELIN, p.delineamento)}</select>`)}
         ${campo('Repetições', `<input name="repeticoes" type="number" inputmode="numeric" min="1" step="1" value="${p.repeticoes == null ? '' : esc(p.repeticoes)}">`)}
         ${campo(`Tratamentos <small class="muted">(um por linha · ${tratLista(p).length} no total)</small>`, `<textarea name="tratamentos" rows="6" class="pp-trat" placeholder="T1 - Testemunha&#10;T2 - Produto A / Produto A&#10;T3 - Produto A / Produto B">${esc(p.tratamentos || '')}</textarea>`, 'full')}
+        <div class="full pp-prod"><div class="pp-prod-busca">${svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')}<input type="search" data-pp-busca placeholder="Buscar produto: nome comercial, ingrediente ativo ou fabricante" autocomplete="off" aria-label="Buscar produto"></div><div class="pp-prod-res" data-pp-res hidden></div><div class="pp-prods" data-pp-prods>${htmlProds(p)}</div></div>
         ${campo('Aplicações', `<input type="text" name="aplicacoes" value="${esc(p.aplicacoes || '')}" placeholder="Ex.: Aplicação 1: 0 DAA | Aplicação 2: 30 DAA">`, 'full')}
         ${campo('Avaliações (opcional)', `<input type="text" name="avaliacoes" value="${esc(p.avaliacoes || '')}" placeholder="Ex.: controle aos 15, 30 e 60 DAA; fitotoxicidade; produtividade">`, 'full')}
         ${campo('Local do ensaio', `<input type="text" name="fazendas_txt" value="${esc(p.fazendas_txt || '')}" placeholder="Ex.: Fazenda Boa Vista, Campo Florido - MG">`, 'full')}
@@ -391,7 +430,15 @@ window.Propostas = (function () {
     const areaDasFaz = () => { const a = (p.fazenda_ids || []).reduce((s, id) => s + areaFaz(id), 0); return a ? Math.round(a * 10) / 10 : null; };
     desenhar(); document.body.appendChild(bg);
 
+    const resBusca = q => {
+      const box = $('[data-pp-res]', bg); if (!box) return; const r = buscarIns(q);
+      if (!q || norm(q).length < 2) { box.hidden = true; return; }
+      box.hidden = false;
+      box.innerHTML = (r.length ? r.map(x => `<div class="pp-res-i"><div><b>${esc(x.nome)}</b><span>${esc(insLinha(x))}</span></div><div class="pp-res-b"><button type="button" class="btn small" data-pp-add="novo" data-nome="${esc(x.nome)}">Novo tratamento</button><button type="button" class="btn small" data-pp-add="junta" data-nome="${esc(x.nome)}">Juntar ao último</button></div></div>`).join('')
+        : `<p class="pp-res-v">Nenhum produto com esse nome no seu cadastro de Insumos.</p>`) + `<a class="pp-res-web" href="${esc(webBusca(q))}" target="_blank" rel="noopener">Pesquisar “${esc(q)}” na internet (bula, ingrediente ativo)</a>`;
+    };
     bg.addEventListener('input', e => {
+      if (e.target.matches('[data-pp-busca]')) return resBusca(e.target.value.trim());
       if (!e.target.name) return;
       const antes = p.produtor_id;
       ler();
@@ -412,6 +459,7 @@ window.Propostas = (function () {
       if (e.target.name === 'tratamentos') { // itens por tratamento acompanham o número de tratamentos
         const nt = tratLista(p).length, ant = p._ntAnt;
         $$('.pp-it', bg).forEach((r, k) => { const i = p.itens[k]; if (i.unidade === 'tratamento' && nt && (!i.qtd || i.qtd === ant || ant == null)) { i.qtd = nt; $('[name=qtd]', r).value = nt; } });
+        const pl = $('[data-pp-prods]', bg); if (pl) pl.innerHTML = htmlProds(p);
         p._ntAnt = nt; const lb = e.target.closest('label'); if (lb) { const sm = $('span small', lb); if (sm) sm.textContent = `(um por linha · ${nt} no total)`; }
       }
       if (e.target.name === 'area_ha') { // serviços por ha acompanham a área
@@ -433,6 +481,15 @@ window.Propostas = (function () {
       else if (e.target.name === 'unidade') { ler(); const r = e.target.closest('.pp-it'), i = p.itens[+r.dataset.k]; if (i.unidade === 'ha' && p.area_ha && (!i.qtd || i.qtd === 1)) { i.qtd = p.area_ha; $('[name=qtd]', r).value = p.area_ha; } atualizaResumo(); }
     });
     bg.addEventListener('click', async e => {
+      const ad = e.target.closest('[data-pp-add]');
+      if (ad) { // produto escolhido na busca entra nos tratamentos
+        const ta = $('[name=tratamentos]', bg); if (!ta) return;
+        const ls = ta.value.split('\n').map(x => x.replace(/\s+$/, '')).filter(x => x.trim()), nm = ad.dataset.nome;
+        if (ad.dataset.ppAdd === 'junta' && ls.length) ls[ls.length - 1] += ' / ' + nm; else ls.push('T' + (ls.length + 1) + ' - ' + nm);
+        ta.value = ls.join('\n'); ta.dispatchEvent(new Event('input', { bubbles: true }));
+        const b = $('[data-pp-busca]', bg); if (b) { b.value = ''; resBusca(''); b.focus(); }
+        return;
+      }
       if (e.target === bg || e.target.closest('[data-close]')) { bg.remove(); return; }
       const b = e.target.closest('[data-ed]'); if (!b) return;
       const a = b.dataset.ed;
@@ -602,6 +659,17 @@ window.Propostas = (function () {
           alternateRowStyles: { fillColor: [247, 249, 244] }, bodyStyles: { fillColor: [255, 255, 255] },
           styles: { fontSize: 8.6, textColor: TINTA, cellPadding: { top: 1.7, bottom: 1.7, left: 3, right: 3 } },
           columnStyles: { 0: { cellWidth: 16, fontStyle: 'bold', textColor: VERDE } } });
+        y = doc.lastAutoTable.finalY + 8;
+      }
+      const PRD = produtosDoTexto(p.tratamentos).achados;
+      if (PRD.length) { // produtos reconhecidos no cadastro de Insumos
+        if (y + 24 > 270) { doc.addPage(); y = 22; }
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...TINTA); doc.text('Produtos do ensaio', M, y); y += 2.5;
+        doc.autoTable({ startY: y, margin: { left: M, right: M }, head: [['Produto', 'Ingrediente ativo', 'Formulação', 'Classe', 'Fabricante']],
+          body: PRD.map(x => [x.nome, x.principio_ativo || '—', x.formulacao || '—', x.classe || '—', x.fabricante || '—']),
+          theme: 'plain', headStyles: { fillColor: [241, 244, 236], textColor: VERDE, fontStyle: 'bold', fontSize: 7.8, cellPadding: { top: 1.8, bottom: 1.8, left: 3, right: 3 } },
+          styles: { fontSize: 8.2, textColor: TINTA, cellPadding: { top: 1.6, bottom: 1.6, left: 3, right: 3 }, lineColor: LINHA, lineWidth: { bottom: 0.2 } },
+          columnStyles: { 0: { fontStyle: 'bold', cellWidth: 38 }, 2: { cellWidth: 30 }, 3: { cellWidth: 24 } } });
         y = doc.lastAutoTable.finalY + 8;
       }
       // Investimento + condições + assinaturas ficam juntos (se não couberem, começam na página seguinte)

@@ -3401,6 +3401,68 @@ body.ct-editando .leaflet-container { user-select: none; -webkit-user-select: no
 .pp-tag { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--info); background: color-mix(in srgb, var(--info) 12%, transparent); border-radius: 4px; padding: 1px 6px; margin-right: 6px; vertical-align: 1px; }
 .pp-form textarea.pp-trat { font-variant-numeric: tabular-nums; line-height: 1.55; min-height: 120px; }
 .field > span small { font-weight: 400; }
+/* Busca de produto nos tratamentos */
+.pp-prod { display: grid; gap: 8px; margin-top: -4px; }
+.pp-prod-busca { position: relative; }
+.pp-prod-busca svg { position: absolute; left: 11px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.pp-prod-busca input { width: 100%; padding-left: 34px !important; }
+.pp-prod-res { border: 1px solid var(--line, #e2e2dc); border-radius: 10px; background: var(--surface, #fff); overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.06); }
+.pp-prod-res[hidden] { display: none; }
+.pp-res-i { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--line, #eeeee8); }
+.pp-res-i > div:first-child { display: grid; gap: 1px; min-width: 0; }
+.pp-res-i b { font-size: 14px; }
+.pp-res-i span, .pp-prod-i span { font-size: 12.5px; color: var(--muted); }
+.pp-res-b { display: flex; gap: 6px; flex-shrink: 0; }
+.pp-res-v { margin: 0; padding: 10px 12px; font-size: 13px; color: var(--muted); }
+.pp-res-web { display: block; padding: 9px 12px; font-size: 13px; color: var(--brand, #4f7a3a); font-weight: 500; text-decoration: none; background: var(--bg, #f7f7f3); }
+.pp-res-web:hover { text-decoration: underline; }
+.pp-prods:empty { display: none; }
+.pp-prods { display: grid; gap: 4px; }
+.pp-prods-t { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 2px; }
+.pp-prod-i { display: grid; gap: 1px; padding: 7px 10px 7px 12px; border-left: 3px solid #d9d9d2; background: var(--bg, #f7f7f3); border-radius: 0 8px 8px 0; }
+.pp-prod-i.ok { border-left-color: var(--brand, #4f7a3a); }
+.pp-prod-i b { font-size: 13.5px; }
+.pp-prod-i a { color: var(--brand, #4f7a3a); }
+@media (max-width: 640px) { .pp-res-i { flex-direction: column; align-items: stretch; } .pp-res-b .btn { flex: 1; } }
+
+/* Ordens: selecionar várias e aprovar de uma vez */
+.toolbar .ol-bt { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.toolbar .ol-bt svg, .ol-acoes svg { width: 16px; height: 16px; }
+.ol-barra { position: sticky; top: 8px; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--line)); box-shadow: 0 8px 24px rgba(20, 30, 10, .12); }
+.ol-barra[hidden] { display: none; }
+.ol-info { display: grid; gap: 1px; min-width: 0; }
+.ol-info b { font-size: 14px; }
+.ol-info span { font-size: 12.5px; color: var(--muted); }
+.ol-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.ol-acoes .btn { display: inline-flex; align-items: center; gap: 6px; }
+.ol-link { border: 0; background: none; padding: 0; font: inherit; color: var(--brand); text-decoration: underline; cursor: pointer; }
+.ol-ck { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid color-mix(in srgb, var(--muted) 70%, transparent); background: var(--surface); flex-shrink: 0; display: inline-grid; place-items: center; transition: background .12s, border-color .12s; }
+.ol-ck::after { content: ''; width: 9px; height: 5px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translate(1px, -1px); opacity: 0; }
+.ol-on .card { position: relative; padding-left: 38px; user-select: none; }
+.ol-on .card > .ol-ck { position: absolute; left: 11px; top: 12px; }
+.ol-on .card.ol-sel { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 7%, var(--surface)); }
+.ol-sel > .ol-ck, .ol-col.on .ol-ck { background: var(--brand); border-color: var(--brand); }
+.ol-sel > .ol-ck::after, .ol-col.on .ol-ck::after { opacity: 1; }
+.ol-col { display: flex; align-items: center; gap: 8px; width: 100%; border: 1px dashed var(--line); background: transparent; border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; text-align: left; }
+.ol-col:hover { border-color: var(--brand); color: var(--text); }
+.ol-corpo { padding: 4px 18px 6px; display: grid; gap: 12px; }
+.ol-corpo > p { margin: 0; }
+.ol-data { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.ol-data legend { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.ol-data label { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.ol-data label:has(input:checked) { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 6%, var(--surface)); }
+.ol-data label > span { display: grid; gap: 2px; }
+.ol-data small { color: var(--muted); font-size: 12px; }
+.ol-data input[type=date] { margin-top: 4px; max-width: 180px; }
+.ol-nota { font-size: 12.5px; color: var(--muted); margin: 0; }
+.ol-prog { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.ol-prog[hidden] { display: none; }
+.ol-prog span { display: block; height: 100%; width: 0; background: var(--brand); transition: width .15s; }
+@media (max-width: 640px) {
+  .toolbar .ol-bt { margin-left: 0; }
+  .ol-barra { position: sticky; top: auto; bottom: 10px; }
+  .ol-acoes { width: 100%; } .ol-acoes .btn { flex: 1; justify-content: center; }
+}
 
 /* Assinatura padrão (Sociedade) */
 .as-card { margin-top: 14px; }
@@ -3987,6 +4049,25 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
       } else this.persist();
     },
     async remove(k, id) { return this.save(k, { id, _del: true }); },
+    // Grava vários registros de uma vez (aprovação em lote): uma só atualização de tela e um só envio
+    async saveMany(k, objs, prog) {
+      if (!podeEditar()) { toast('Seu acesso é só de consulta.'); throw new Error('somente leitura'); }
+      const agora = new Date().toISOString(); let feitos = 0;
+      for (let obj of objs) {
+        obj = Object.assign({}, obj, { atualizado_em: agora }); delete obj._prod;
+        if (this.mode === 'supabase') {
+          await Off.enfileirar(k, obj);
+          const i = S.base[k].findIndex(r => key(r.id) === key(obj.id)); if (i >= 0) S.base[k][i] = obj; else S.base[k].push(obj);
+        } else {
+          S.over[k][key(obj.id)] = obj;
+          if (this.db) await this.db.collection(k).doc(key(obj.id)).set(obj);
+        }
+        feitos++; if (prog) prog(feitos, objs.length);
+      }
+      S.version = (S.version || 0) + 1; rebuild(); refresh();
+      if (this.mode === 'supabase') sincronizar(true); else if (!this.db) this.persist();
+      return feitos;
+    },
     persist() { try { localStorage.setItem(LS, JSON.stringify(S.over)); } catch (e) { toast('O navegador não deixou salvar os dados localmente.'); } },
   };
   function setSync() {
@@ -4148,6 +4229,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
 
   // ---------- Menu e roteamento ----------
   const IC = {
+    check: '<path d="m5 12 4.5 4.5L19 7"/>',
     cotesia: '<ellipse cx="12" cy="14.5" rx="3" ry="5"/><circle cx="12" cy="7" r="2"/><path d="M9.5 11.5 4 8.5M14.5 11.5l5.5-3M9 15H5M15 15h4M12 19.5V22"/>',
     painel: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
     mapa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
@@ -4665,10 +4747,11 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     if (!root.dataset.ready) {
       root.dataset.ready = 1;
       root.innerHTML = `<div class="page"><div class="page-head"><div><h2>${G ? esc(G.l) : 'Ordens de trabalho'}</h2><p>${G ? esc(G.s) : 'Todas as operações, por situação. Atrasadas ficam marcadas em vermelho.'}</p></div><button class="btn primary" data-new-ord="${G ? esc(G.novo) : ''}">+ Nova ordem</button></div>
-        <div class="toolbar"><input type="search" class="q" placeholder="Buscar por título, produto, fazenda…" aria-label="Buscar ordens"><select class="fp" aria-label="Filtrar por produtor"></select><select class="fs" aria-label="Safra"></select><label class="chk"><input type="checkbox" class="sa"> Só atrasadas</label><span class="count"></span></div>
-        <div class="tiles mini-tiles"></div><div class="board"></div></div>`;
-      root.addEventListener('input', () => viewOrdens(id, grp));
-      root.addEventListener('change', () => viewOrdens(id, grp));
+        <div class="toolbar"><input type="search" class="q" placeholder="Buscar por título, produto, fazenda…" aria-label="Buscar ordens"><select class="fp" aria-label="Filtrar por produtor"></select><select class="fs" aria-label="Safra"></select><label class="chk"><input type="checkbox" class="sa"> Só atrasadas</label><span class="count"></span>${podeEditar() ? '<button type="button" class="btn ol-bt" data-ol="on">' + icon('check') + ' Selecionar várias</button>' : ''}</div>
+        <div class="tiles mini-tiles"></div><div class="ol-barra" hidden></div><div class="board"></div></div>`;
+      root.addEventListener('input', e => { if (!e.target.closest('.ol-modal')) viewOrdens(id, grp); });
+      root.addEventListener('change', e => { if (!e.target.closest('.ol-modal')) viewOrdens(id, grp); });
+      root.addEventListener('click', e => loteClique(e, root, id, grp));
     }
     const s = $('.fp', root), v = s.value; s.innerHTML = prodOpts(); s.value = v;
     const fs = $('.fs', root), vs = fs.value; fs.innerHTML = '<option value="">Todas as safras</option>' + safrasLista().map(x => `<option>${esc(x)}</option>`).join(''); fs.value = vs;
@@ -4682,6 +4765,7 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
       return !q || [o.titulo, o.tipo, o.responsavel, o.insumos, f?.nome, (o.produtos || []).map(p => p.produto).join(' ')].join(' ').toLowerCase().includes(q);
     }).sort((a, b) => (a.data_prevista || '9').localeCompare(b.data_prevista || '9'));
     $('.count', root).textContent = fmtInt(rows.length) + (rows.length === 1 ? ' ordem' : ' ordens');
+    const LT = lote(id); LT.rows = rows; root.classList.toggle('ol-on', LT.on);
     const areaO = o => num(o.area_ha) || areaTal((o.talhao_ids || []).map(t => get('talhoes', t)).filter(Boolean));
     const pend = rows.filter(pendente), conc = rows.filter(o => o.status === 'Concluída');
     $('.mini-tiles', root).innerHTML = [['Emitidas, a confirmar', fmtInt(pend.length), fmtHa0(pend.reduce((a, o) => a + areaO(o), 0)) + ' ha'], ['Atrasadas', fmtInt(pend.filter(atrasada).length), 'data prevista vencida', pend.some(atrasada)], ['Executadas', fmtInt(conc.length), fmtHa0(conc.reduce((a, o) => a + areaO(o), 0)) + ' ha']]
@@ -4689,11 +4773,87 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     $('.board', root).innerHTML = STATUS.map(st => {
       let it = rows.filter(o => (o.status || 'Planejada') === st);
       if (st === 'Concluída' || st === 'Cancelada') it = it.reverse();
-      return `<div class="col"><h3>${esc(st === 'Planejada' ? 'Emitida / planejada' : st)} <span class="muted num">${it.length}</span></h3>${it.slice(0, 200).map(o => {
+      const todasCol = it.length && it.every(o => LT.sel.has(key(o.id)));
+      return `<div class="col"><h3>${esc(st === 'Planejada' ? 'Emitida / planejada' : st)} <span class="muted num">${it.length}</span></h3>${LT.on && it.length ? `<button type="button" class="ol-col ${todasCol ? 'on' : ''}" data-ol-col="${esc(st)}"><span class="ol-ck"></span>${todasCol ? 'Desmarcar a coluna' : 'Selecionar a coluna (' + it.length + ')'}</button>` : ''}${it.slice(0, 200).map(o => {
         const nf = fazIdsOrdem(o).length; const ts = (o.talhao_ids || []).map(id => get('talhoes', id)).filter(Boolean);
-        return `<div class="card ${atrasada(o) ? 'late' : ''}" data-edit="ordens:${esc(o.id)}"><b>${esc(o.titulo)}</b><small>${esc(o.tipo || '')} · ${atrasada(o) ? '<b style="color:var(--bad)">atrasada</b> · ' : ''}${fmtDate(o.data_prevista)}</small><small>${nf > 1 ? `<span class="pill info ord-nfaz">${nf} fazendas</span> ` : ''}${esc(fazNomesOrdem(o, 2))}${ts.length ? ' · ' + ts.length + (ts.length === 1 ? ' talhão' : ' talhões') + ' · ' + fmtHa(areaO(o)) + ' ha' : ''}</small>${tagsHtml(o.etiquetas)}${window.Tempo ? window.Tempo.tagOrdem(o) : ''}</div>`;
+        const sel = LT.on && LT.sel.has(key(o.id));
+        return `<div class="card ${atrasada(o) ? 'late' : ''} ${sel ? 'ol-sel' : ''}" data-edit="ordens:${esc(o.id)}"${LT.on ? ` data-ol-id="${esc(key(o.id))}"` : ''}>${LT.on ? '<span class="ol-ck" aria-hidden="true"></span>' : ''}<b>${esc(o.titulo)}</b><small>${esc(o.tipo || '')} · ${atrasada(o) ? '<b style="color:var(--bad)">atrasada</b> · ' : ''}${fmtDate(o.data_prevista)}</small><small>${nf > 1 ? `<span class="pill info ord-nfaz">${nf} fazendas</span> ` : ''}${esc(fazNomesOrdem(o, 2))}${ts.length ? ' · ' + ts.length + (ts.length === 1 ? ' talhão' : ' talhões') + ' · ' + fmtHa(areaO(o)) + ' ha' : ''}</small>${tagsHtml(o.etiquetas)}${window.Tempo ? window.Tempo.tagOrdem(o) : ''}</div>`;
       }).join('') || '<p class="empty">Nenhuma.</p>'}</div>`;
     }).join('');
+    loteBarra(root, id);
+  }
+
+  // ---------- Ordens: selecionar várias e aprovar de uma vez ----------
+  const LOTES = {};
+  const lote = id => LOTES[id] || (LOTES[id] = { on: false, sel: new Set(), rows: [], desfazer: null });
+  function loteBarra(root, id) {
+    const LT = lote(id), b = $('.ol-barra', root), bt = $('[data-ol="on"]', root); if (!b) return;
+    if (bt) bt.classList.toggle('primary', LT.on);
+    if (!LT.on && !LT.desfazer) { b.hidden = true; b.innerHTML = ''; return; }
+    b.hidden = false;
+    if (!LT.on) { b.innerHTML = `<div class="ol-info"><b>${esc(LT.desfazer.msg)}</b></div><div class="ol-acoes"><button type="button" class="btn" data-ol="desfazer">Desfazer</button><button type="button" class="btn" data-ol="fechar-aviso">OK</button></div>`; return; }
+    const vis = new Map(LT.rows.map(o => [key(o.id), o]));
+    for (const k of [...LT.sel]) if (!vis.has(k)) LT.sel.delete(k); // seleção acompanha os filtros
+    const sel = [...LT.sel].map(k => vis.get(k)), n = sel.length;
+    const ha = sel.reduce((a, o) => a + (num(o.area_ha) || areaTal((o.talhao_ids || []).map(t => get('talhoes', t)).filter(Boolean))), 0);
+    const pend = LT.rows.filter(pendente).length;
+    b.innerHTML = `<div class="ol-info"><b>${n ? fmtInt(n) + (n === 1 ? ' ordem selecionada' : ' ordens selecionadas') : 'Toque nas ordens para selecionar'}</b><span>${n ? fmtHa0(ha) + ' ha' : 'ou use “Selecionar a coluna”'}${pend && n < pend ? ` · <button type="button" class="ol-link" data-ol="pend">selecionar todas as ${fmtInt(pend)} a confirmar</button>` : ''}${n ? ' · <button type="button" class="ol-link" data-ol="limpar">limpar</button>' : ''}</span></div>
+      <div class="ol-acoes"><button type="button" class="btn" data-ol="off">Sair</button><button type="button" class="btn" data-ol="acao:Em andamento" ${n ? '' : 'disabled'}>Em andamento</button><button type="button" class="btn" data-ol="acao:Cancelada" ${n ? '' : 'disabled'}>Cancelar</button><button type="button" class="btn primary" data-ol="acao:Concluída" ${n ? '' : 'disabled'}>${icon('check')} Aprovar${n ? ' ' + fmtInt(n) : ''}</button></div>`;
+  }
+  function loteClique(e, root, id, grp) {
+    const LT = lote(id), re = () => viewOrdens(id, grp);
+    const c = LT.on && e.target.closest('[data-ol-id]');
+    if (c) { e.preventDefault(); e.stopPropagation(); const k = c.dataset.olId; if (LT.sel.has(k)) LT.sel.delete(k); else LT.sel.add(k); return re(); }
+    const col = e.target.closest('[data-ol-col]');
+    if (col) { e.stopPropagation(); const it = LT.rows.filter(o => (o.status || 'Planejada') === col.dataset.olCol).map(o => key(o.id)); const todas = it.every(k => LT.sel.has(k)); it.forEach(k => todas ? LT.sel.delete(k) : LT.sel.add(k)); return re(); }
+    const b = e.target.closest('[data-ol]'); if (!b) return;
+    e.stopPropagation(); const a = b.dataset.ol;
+    if (a === 'on') { LT.on = !LT.on; LT.sel.clear(); LT.desfazer = null; return re(); }
+    if (a === 'off') { LT.on = false; LT.sel.clear(); return re(); }
+    if (a === 'limpar') { LT.sel.clear(); return re(); }
+    if (a === 'pend') { LT.rows.filter(pendente).forEach(o => LT.sel.add(key(o.id))); return re(); }
+    if (a === 'fechar-aviso') { LT.desfazer = null; return re(); }
+    if (a === 'desfazer') return loteDesfazer(LT, re);
+    if (a.startsWith('acao:')) return loteConfirmar(LT, a.slice(5), re);
+  }
+  function loteConfirmar(LT, st, re) {
+    const ords = LT.rows.filter(o => LT.sel.has(key(o.id))), n = ords.length; if (!n) return;
+    const TXT = { 'Concluída': ['Aprovar ' + fmtInt(n) + (n === 1 ? ' ordem' : ' ordens'), 'Ficam como <b>Concluída</b> (executadas) e saem das atrasadas.', 'Aprovar'], 'Em andamento': ['Marcar ' + fmtInt(n) + ' em andamento', 'Ficam como <b>Em andamento</b>.', 'Marcar em andamento'], 'Cancelada': ['Cancelar ' + fmtInt(n) + (n === 1 ? ' ordem' : ' ordens'), 'Ficam como <b>Cancelada</b>. Nada é apagado.', 'Cancelar ordens'] }[st];
+    const jaSt = ords.filter(o => (o.status || 'Planejada') === st).length;
+    const bg = document.createElement('div'); bg.className = 'modal-bg';
+    bg.innerHTML = `<div class="modal ol-modal" role="dialog" aria-modal="true" aria-labelledby="ol-t"><header><h2 id="ol-t">${TXT[0]}</h2><button class="x" data-close aria-label="Fechar">×</button></header>
+      <div class="ol-corpo"><p>${TXT[1]}${jaSt ? ` ${fmtInt(jaSt)} já ${jaSt === 1 ? 'estava' : 'estavam'} assim e não ${jaSt === 1 ? 'muda' : 'mudam'}.` : ''}</p>
+      ${st === 'Concluída' ? `<fieldset class="ol-data"><legend>Data de conclusão</legend>
+        <label><input type="radio" name="ol-d" value="prev" checked> <span><b>Data prevista de cada ordem</b><small>Bom para ordens antigas que já foram feitas</small></span></label>
+        <label><input type="radio" name="ol-d" value="hoje"> <span><b>Hoje</b><small>${fmtDate(today())}</small></span></label>
+        <label><input type="radio" name="ol-d" value="dia"> <span><b>Outra data</b><input type="date" name="ol-dia" value="${today()}"></span></label>
+        <p class="ol-nota">Ordens que já têm data de conclusão mantêm a delas.</p></fieldset>` : ''}
+      <p class="ol-nota">Depois dá para desfazer pelo botão que aparece no topo da lista.</p><div class="ol-prog" hidden><span></span></div></div>
+      <footer><div class="right"><button class="btn" data-close>Voltar</button><button class="btn primary" data-ok>${TXT[2]}</button></div></footer></div>`;
+    document.body.appendChild(bg);
+    bg.addEventListener('click', async e => {
+      if (e.target === bg || e.target.closest('[data-close]')) return bg.remove();
+      if (e.target.closest('input[name=ol-dia]')) { $('input[value=dia]', bg).checked = true; return; }
+      const ok = e.target.closest('[data-ok]'); if (!ok) return;
+      ok.disabled = true;
+      const modo = ($('input[name=ol-d]:checked', bg) || {}).value, dia = ($('input[name=ol-dia]', bg) || {}).value || today();
+      const muda = ords.filter(o => (o.status || 'Planejada') !== st);
+      const antes = muda.map(o => Object.assign({}, o));
+      const novos = muda.map(o => { const x = Object.assign({}, o, { status: st }); if (st === 'Concluída' && !x.data_conclusao) x.data_conclusao = modo === 'prev' ? (o.data_prevista || today()) : modo === 'dia' ? dia : today(); return x; });
+      const pg = $('.ol-prog', bg); pg.hidden = false;
+      try {
+        await Store.saveMany('ordens', novos, (k, t) => { $('span', pg).style.width = Math.round(k / t * 100) + '%'; });
+        bg.remove();
+        LT.on = false; LT.sel.clear();
+        LT.desfazer = { antes, msg: fmtInt(novos.length) + (novos.length === 1 ? ' ordem ' : ' ordens ') + ({ 'Concluída': novos.length === 1 ? 'aprovada.' : 'aprovadas.', 'Em andamento': 'em andamento.', 'Cancelada': novos.length === 1 ? 'cancelada.' : 'canceladas.' })[st] };
+        re(); toast(LT.desfazer.msg);
+      } catch (er) { ok.disabled = false; pg.hidden = true; toast('Não consegui salvar: ' + (er.message || er)); }
+    });
+  }
+  async function loteDesfazer(LT, re) {
+    const d = LT.desfazer; if (!d) return;
+    try { await Store.saveMany('ordens', d.antes); LT.desfazer = null; re(); toast('Pronto, as ordens voltaram como estavam.'); }
+    catch (er) { toast('Não consegui desfazer: ' + (er.message || er)); }
   }
 
   // ---------- Módulos (cadastros do SIMA) ----------
@@ -10299,6 +10459,44 @@ window.Propostas = (function () {
     if (cep && !/cep|\d{5}-?\d{3}/i.test(cid)) cid = (cid ? cid + ', ' : '') + 'CEP ' + cep;
     return { cnpj: cnpj ? fmtDoc(cnpj) : '', ie, end: cap(end), cid: cap(cid), extra: extra.slice(0, 2) };
   }
+  // Produtos dos tratamentos: busca no cadastro de Insumos (nome comercial, ingrediente ativo, fabricante)
+  const insumos = () => (S().data.insumos || []).filter(x => x && x.nome);
+  const PULA = /^(testemunha|test\.?|padr[aã]o( do mercado| da fazenda)?|controle|sem aplica[cç][aã]o|check|produto [a-z0-9]{1,2})$/i;
+  const limpaProd = c => c.replace(/\(.*?\)/g, ' ').replace(/\b\d+(?:[.,]\d+)?\s*(?:l|lt|ml|kg|g|gr|t)(?:\s*(?:p\.?c\.?|i\.?a\.?))?(?:\s*\/\s*(?:ha|100\s*l|t))?\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  function acharIns(nome) {
+    const c = norm(limpaProd(nome)); if (c.length < 3) return null;
+    let melhor = null, nota = 0;
+    for (const x of insumos()) {
+      const k = norm(x.nome); if (!k) continue;
+      const v = k === c ? 3 : k.length >= 4 && (' ' + c + ' ').includes(' ' + k + ' ') ? 2 + k.length / 100 : c.length >= 5 && k.startsWith(c) ? 1 : 0;
+      if (v > nota) { nota = v; melhor = x; }
+    }
+    return melhor;
+  }
+  function produtosDoTexto(txt) {
+    const achados = new Map(), soltos = new Set();
+    for (const l of String(txt || '').split('\n')) {
+      const corpo = l.replace(/^\s*T\s*\d+\s*[-–:.]?\s*/i, '');
+      for (const pd of corpo.split(/\s*(?:\/|\+|;|,(?!\d)| e )\s*/)) {
+        const nm = limpaProd(pd); if (!nm || PULA.test(nm) || nm.length < 3) continue;
+        const x = acharIns(nm); if (x) achados.set(x.id ?? x.nome, x); else soltos.add(nm);
+      }
+    }
+    return { achados: [...achados.values()], soltos: [...soltos] };
+  }
+  function buscarIns(q) {
+    const c = norm(q); if (c.length < 2) return [];
+    return insumos().map(x => { const nm = norm(x.nome), pa = norm(x.principio_ativo), fb = norm(x.fabricante); const v = nm.startsWith(c) ? 4 : nm.includes(c) ? 3 : pa.includes(c) ? 2 : fb.includes(c) ? 1 : 0; return [v, x]; })
+      .filter(a => a[0]).sort((a, b) => b[0] - a[0] || String(a[1].nome).localeCompare(b[1].nome)).slice(0, 8).map(a => a[1]);
+  }
+  const insLinha = x => [x.principio_ativo, x.classe, x.formulacao, x.fabricante].filter(Boolean).join(' · ') || 'Sem detalhes no cadastro de Insumos';
+  const webBusca = q => 'https://www.google.com/search?q=' + encodeURIComponent(q + ' bula ingrediente ativo agrofit');
+  function htmlProds(p) {
+    const { achados, soltos } = produtosDoTexto(p.tratamentos);
+    if (!achados.length && !soltos.length) return '';
+    return `<div class="pp-prods-t">Produtos nos tratamentos</div>${achados.map(x => `<div class="pp-prod-i ok"><b>${esc(x.nome)}</b><span>${esc(insLinha(x))}</span></div>`).join('')}
+      ${soltos.map(nm => `<div class="pp-prod-i"><b>${esc(nm)}</b><span>Não está no seu cadastro de Insumos · <a href="${esc(webBusca(nm))}" target="_blank" rel="noopener">pesquisar na internet</a></span></div>`).join('')}`;
+  }
   const TIT_EXP = 'Proposta de trabalho – ensaio em cana-de-açúcar';
   const extenso = d => new Date((d || hoje()) + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
   const APRES = 'Apresentamos nossa proposta de assistência técnica para a sua lavoura de cana-de-açúcar. O trabalho reúne visitas de campo regulares, monitoramento de pragas com níveis de controle, recomendações técnicas e relatórios com mapas, para apoiar decisões rápidas e reduzir perdas de produtividade.';
@@ -10511,6 +10709,7 @@ window.Propostas = (function () {
         ${campo('Delineamento', `<select name="delineamento">${opts(DELIN, p.delineamento)}</select>`)}
         ${campo('Repetições', `<input name="repeticoes" type="number" inputmode="numeric" min="1" step="1" value="${p.repeticoes == null ? '' : esc(p.repeticoes)}">`)}
         ${campo(`Tratamentos <small class="muted">(um por linha · ${tratLista(p).length} no total)</small>`, `<textarea name="tratamentos" rows="6" class="pp-trat" placeholder="T1 - Testemunha&#10;T2 - Produto A / Produto A&#10;T3 - Produto A / Produto B">${esc(p.tratamentos || '')}</textarea>`, 'full')}
+        <div class="full pp-prod"><div class="pp-prod-busca">${svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>')}<input type="search" data-pp-busca placeholder="Buscar produto: nome comercial, ingrediente ativo ou fabricante" autocomplete="off" aria-label="Buscar produto"></div><div class="pp-prod-res" data-pp-res hidden></div><div class="pp-prods" data-pp-prods>${htmlProds(p)}</div></div>
         ${campo('Aplicações', `<input type="text" name="aplicacoes" value="${esc(p.aplicacoes || '')}" placeholder="Ex.: Aplicação 1: 0 DAA | Aplicação 2: 30 DAA">`, 'full')}
         ${campo('Avaliações (opcional)', `<input type="text" name="avaliacoes" value="${esc(p.avaliacoes || '')}" placeholder="Ex.: controle aos 15, 30 e 60 DAA; fitotoxicidade; produtividade">`, 'full')}
         ${campo('Local do ensaio', `<input type="text" name="fazendas_txt" value="${esc(p.fazendas_txt || '')}" placeholder="Ex.: Fazenda Boa Vista, Campo Florido - MG">`, 'full')}
@@ -10592,7 +10791,15 @@ window.Propostas = (function () {
     const areaDasFaz = () => { const a = (p.fazenda_ids || []).reduce((s, id) => s + areaFaz(id), 0); return a ? Math.round(a * 10) / 10 : null; };
     desenhar(); document.body.appendChild(bg);
 
+    const resBusca = q => {
+      const box = $('[data-pp-res]', bg); if (!box) return; const r = buscarIns(q);
+      if (!q || norm(q).length < 2) { box.hidden = true; return; }
+      box.hidden = false;
+      box.innerHTML = (r.length ? r.map(x => `<div class="pp-res-i"><div><b>${esc(x.nome)}</b><span>${esc(insLinha(x))}</span></div><div class="pp-res-b"><button type="button" class="btn small" data-pp-add="novo" data-nome="${esc(x.nome)}">Novo tratamento</button><button type="button" class="btn small" data-pp-add="junta" data-nome="${esc(x.nome)}">Juntar ao último</button></div></div>`).join('')
+        : `<p class="pp-res-v">Nenhum produto com esse nome no seu cadastro de Insumos.</p>`) + `<a class="pp-res-web" href="${esc(webBusca(q))}" target="_blank" rel="noopener">Pesquisar “${esc(q)}” na internet (bula, ingrediente ativo)</a>`;
+    };
     bg.addEventListener('input', e => {
+      if (e.target.matches('[data-pp-busca]')) return resBusca(e.target.value.trim());
       if (!e.target.name) return;
       const antes = p.produtor_id;
       ler();
@@ -10613,6 +10820,7 @@ window.Propostas = (function () {
       if (e.target.name === 'tratamentos') { // itens por tratamento acompanham o número de tratamentos
         const nt = tratLista(p).length, ant = p._ntAnt;
         $$('.pp-it', bg).forEach((r, k) => { const i = p.itens[k]; if (i.unidade === 'tratamento' && nt && (!i.qtd || i.qtd === ant || ant == null)) { i.qtd = nt; $('[name=qtd]', r).value = nt; } });
+        const pl = $('[data-pp-prods]', bg); if (pl) pl.innerHTML = htmlProds(p);
         p._ntAnt = nt; const lb = e.target.closest('label'); if (lb) { const sm = $('span small', lb); if (sm) sm.textContent = `(um por linha · ${nt} no total)`; }
       }
       if (e.target.name === 'area_ha') { // serviços por ha acompanham a área
@@ -10634,6 +10842,15 @@ window.Propostas = (function () {
       else if (e.target.name === 'unidade') { ler(); const r = e.target.closest('.pp-it'), i = p.itens[+r.dataset.k]; if (i.unidade === 'ha' && p.area_ha && (!i.qtd || i.qtd === 1)) { i.qtd = p.area_ha; $('[name=qtd]', r).value = p.area_ha; } atualizaResumo(); }
     });
     bg.addEventListener('click', async e => {
+      const ad = e.target.closest('[data-pp-add]');
+      if (ad) { // produto escolhido na busca entra nos tratamentos
+        const ta = $('[name=tratamentos]', bg); if (!ta) return;
+        const ls = ta.value.split('\n').map(x => x.replace(/\s+$/, '')).filter(x => x.trim()), nm = ad.dataset.nome;
+        if (ad.dataset.ppAdd === 'junta' && ls.length) ls[ls.length - 1] += ' / ' + nm; else ls.push('T' + (ls.length + 1) + ' - ' + nm);
+        ta.value = ls.join('\n'); ta.dispatchEvent(new Event('input', { bubbles: true }));
+        const b = $('[data-pp-busca]', bg); if (b) { b.value = ''; resBusca(''); b.focus(); }
+        return;
+      }
       if (e.target === bg || e.target.closest('[data-close]')) { bg.remove(); return; }
       const b = e.target.closest('[data-ed]'); if (!b) return;
       const a = b.dataset.ed;
@@ -10803,6 +11020,17 @@ window.Propostas = (function () {
           alternateRowStyles: { fillColor: [247, 249, 244] }, bodyStyles: { fillColor: [255, 255, 255] },
           styles: { fontSize: 8.6, textColor: TINTA, cellPadding: { top: 1.7, bottom: 1.7, left: 3, right: 3 } },
           columnStyles: { 0: { cellWidth: 16, fontStyle: 'bold', textColor: VERDE } } });
+        y = doc.lastAutoTable.finalY + 8;
+      }
+      const PRD = produtosDoTexto(p.tratamentos).achados;
+      if (PRD.length) { // produtos reconhecidos no cadastro de Insumos
+        if (y + 24 > 270) { doc.addPage(); y = 22; }
+        doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(...TINTA); doc.text('Produtos do ensaio', M, y); y += 2.5;
+        doc.autoTable({ startY: y, margin: { left: M, right: M }, head: [['Produto', 'Ingrediente ativo', 'Formulação', 'Classe', 'Fabricante']],
+          body: PRD.map(x => [x.nome, x.principio_ativo || '—', x.formulacao || '—', x.classe || '—', x.fabricante || '—']),
+          theme: 'plain', headStyles: { fillColor: [241, 244, 236], textColor: VERDE, fontStyle: 'bold', fontSize: 7.8, cellPadding: { top: 1.8, bottom: 1.8, left: 3, right: 3 } },
+          styles: { fontSize: 8.2, textColor: TINTA, cellPadding: { top: 1.6, bottom: 1.6, left: 3, right: 3 }, lineColor: LINHA, lineWidth: { bottom: 0.2 } },
+          columnStyles: { 0: { fontStyle: 'bold', cellWidth: 38 }, 2: { cellWidth: 30 }, 3: { cellWidth: 24 } } });
         y = doc.lastAutoTable.finalY + 8;
       }
       // Investimento + condições + assinaturas ficam juntos (se não couberem, começam na página seguinte)

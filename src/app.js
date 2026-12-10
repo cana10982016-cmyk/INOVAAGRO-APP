@@ -401,6 +401,25 @@
       } else this.persist();
     },
     async remove(k, id) { return this.save(k, { id, _del: true }); },
+    // Grava vários registros de uma vez (aprovação em lote): uma só atualização de tela e um só envio
+    async saveMany(k, objs, prog) {
+      if (!podeEditar()) { toast('Seu acesso é só de consulta.'); throw new Error('somente leitura'); }
+      const agora = new Date().toISOString(); let feitos = 0;
+      for (let obj of objs) {
+        obj = Object.assign({}, obj, { atualizado_em: agora }); delete obj._prod;
+        if (this.mode === 'supabase') {
+          await Off.enfileirar(k, obj);
+          const i = S.base[k].findIndex(r => key(r.id) === key(obj.id)); if (i >= 0) S.base[k][i] = obj; else S.base[k].push(obj);
+        } else {
+          S.over[k][key(obj.id)] = obj;
+          if (this.db) await this.db.collection(k).doc(key(obj.id)).set(obj);
+        }
+        feitos++; if (prog) prog(feitos, objs.length);
+      }
+      S.version = (S.version || 0) + 1; rebuild(); refresh();
+      if (this.mode === 'supabase') sincronizar(true); else if (!this.db) this.persist();
+      return feitos;
+    },
     persist() { try { localStorage.setItem(LS, JSON.stringify(S.over)); } catch (e) { toast('O navegador não deixou salvar os dados localmente.'); } },
   };
   function setSync() {
@@ -562,6 +581,7 @@
 
   // ---------- Menu e roteamento ----------
   const IC = {
+    check: '<path d="m5 12 4.5 4.5L19 7"/>',
     cotesia: '<ellipse cx="12" cy="14.5" rx="3" ry="5"/><circle cx="12" cy="7" r="2"/><path d="M9.5 11.5 4 8.5M14.5 11.5l5.5-3M9 15H5M15 15h4M12 19.5V22"/>',
     painel: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
     mapa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
@@ -1079,10 +1099,11 @@
     if (!root.dataset.ready) {
       root.dataset.ready = 1;
       root.innerHTML = `<div class="page"><div class="page-head"><div><h2>${G ? esc(G.l) : 'Ordens de trabalho'}</h2><p>${G ? esc(G.s) : 'Todas as operações, por situação. Atrasadas ficam marcadas em vermelho.'}</p></div><button class="btn primary" data-new-ord="${G ? esc(G.novo) : ''}">+ Nova ordem</button></div>
-        <div class="toolbar"><input type="search" class="q" placeholder="Buscar por título, produto, fazenda…" aria-label="Buscar ordens"><select class="fp" aria-label="Filtrar por produtor"></select><select class="fs" aria-label="Safra"></select><label class="chk"><input type="checkbox" class="sa"> Só atrasadas</label><span class="count"></span></div>
-        <div class="tiles mini-tiles"></div><div class="board"></div></div>`;
-      root.addEventListener('input', () => viewOrdens(id, grp));
-      root.addEventListener('change', () => viewOrdens(id, grp));
+        <div class="toolbar"><input type="search" class="q" placeholder="Buscar por título, produto, fazenda…" aria-label="Buscar ordens"><select class="fp" aria-label="Filtrar por produtor"></select><select class="fs" aria-label="Safra"></select><label class="chk"><input type="checkbox" class="sa"> Só atrasadas</label><span class="count"></span>${podeEditar() ? '<button type="button" class="btn ol-bt" data-ol="on">' + icon('check') + ' Selecionar várias</button>' : ''}</div>
+        <div class="tiles mini-tiles"></div><div class="ol-barra" hidden></div><div class="board"></div></div>`;
+      root.addEventListener('input', e => { if (!e.target.closest('.ol-modal')) viewOrdens(id, grp); });
+      root.addEventListener('change', e => { if (!e.target.closest('.ol-modal')) viewOrdens(id, grp); });
+      root.addEventListener('click', e => loteClique(e, root, id, grp));
     }
     const s = $('.fp', root), v = s.value; s.innerHTML = prodOpts(); s.value = v;
     const fs = $('.fs', root), vs = fs.value; fs.innerHTML = '<option value="">Todas as safras</option>' + safrasLista().map(x => `<option>${esc(x)}</option>`).join(''); fs.value = vs;
@@ -1096,6 +1117,7 @@
       return !q || [o.titulo, o.tipo, o.responsavel, o.insumos, f?.nome, (o.produtos || []).map(p => p.produto).join(' ')].join(' ').toLowerCase().includes(q);
     }).sort((a, b) => (a.data_prevista || '9').localeCompare(b.data_prevista || '9'));
     $('.count', root).textContent = fmtInt(rows.length) + (rows.length === 1 ? ' ordem' : ' ordens');
+    const LT = lote(id); LT.rows = rows; root.classList.toggle('ol-on', LT.on);
     const areaO = o => num(o.area_ha) || areaTal((o.talhao_ids || []).map(t => get('talhoes', t)).filter(Boolean));
     const pend = rows.filter(pendente), conc = rows.filter(o => o.status === 'Concluída');
     $('.mini-tiles', root).innerHTML = [['Emitidas, a confirmar', fmtInt(pend.length), fmtHa0(pend.reduce((a, o) => a + areaO(o), 0)) + ' ha'], ['Atrasadas', fmtInt(pend.filter(atrasada).length), 'data prevista vencida', pend.some(atrasada)], ['Executadas', fmtInt(conc.length), fmtHa0(conc.reduce((a, o) => a + areaO(o), 0)) + ' ha']]
@@ -1103,11 +1125,87 @@
     $('.board', root).innerHTML = STATUS.map(st => {
       let it = rows.filter(o => (o.status || 'Planejada') === st);
       if (st === 'Concluída' || st === 'Cancelada') it = it.reverse();
-      return `<div class="col"><h3>${esc(st === 'Planejada' ? 'Emitida / planejada' : st)} <span class="muted num">${it.length}</span></h3>${it.slice(0, 200).map(o => {
+      const todasCol = it.length && it.every(o => LT.sel.has(key(o.id)));
+      return `<div class="col"><h3>${esc(st === 'Planejada' ? 'Emitida / planejada' : st)} <span class="muted num">${it.length}</span></h3>${LT.on && it.length ? `<button type="button" class="ol-col ${todasCol ? 'on' : ''}" data-ol-col="${esc(st)}"><span class="ol-ck"></span>${todasCol ? 'Desmarcar a coluna' : 'Selecionar a coluna (' + it.length + ')'}</button>` : ''}${it.slice(0, 200).map(o => {
         const nf = fazIdsOrdem(o).length; const ts = (o.talhao_ids || []).map(id => get('talhoes', id)).filter(Boolean);
-        return `<div class="card ${atrasada(o) ? 'late' : ''}" data-edit="ordens:${esc(o.id)}"><b>${esc(o.titulo)}</b><small>${esc(o.tipo || '')} · ${atrasada(o) ? '<b style="color:var(--bad)">atrasada</b> · ' : ''}${fmtDate(o.data_prevista)}</small><small>${nf > 1 ? `<span class="pill info ord-nfaz">${nf} fazendas</span> ` : ''}${esc(fazNomesOrdem(o, 2))}${ts.length ? ' · ' + ts.length + (ts.length === 1 ? ' talhão' : ' talhões') + ' · ' + fmtHa(areaO(o)) + ' ha' : ''}</small>${tagsHtml(o.etiquetas)}${window.Tempo ? window.Tempo.tagOrdem(o) : ''}</div>`;
+        const sel = LT.on && LT.sel.has(key(o.id));
+        return `<div class="card ${atrasada(o) ? 'late' : ''} ${sel ? 'ol-sel' : ''}" data-edit="ordens:${esc(o.id)}"${LT.on ? ` data-ol-id="${esc(key(o.id))}"` : ''}>${LT.on ? '<span class="ol-ck" aria-hidden="true"></span>' : ''}<b>${esc(o.titulo)}</b><small>${esc(o.tipo || '')} · ${atrasada(o) ? '<b style="color:var(--bad)">atrasada</b> · ' : ''}${fmtDate(o.data_prevista)}</small><small>${nf > 1 ? `<span class="pill info ord-nfaz">${nf} fazendas</span> ` : ''}${esc(fazNomesOrdem(o, 2))}${ts.length ? ' · ' + ts.length + (ts.length === 1 ? ' talhão' : ' talhões') + ' · ' + fmtHa(areaO(o)) + ' ha' : ''}</small>${tagsHtml(o.etiquetas)}${window.Tempo ? window.Tempo.tagOrdem(o) : ''}</div>`;
       }).join('') || '<p class="empty">Nenhuma.</p>'}</div>`;
     }).join('');
+    loteBarra(root, id);
+  }
+
+  // ---------- Ordens: selecionar várias e aprovar de uma vez ----------
+  const LOTES = {};
+  const lote = id => LOTES[id] || (LOTES[id] = { on: false, sel: new Set(), rows: [], desfazer: null });
+  function loteBarra(root, id) {
+    const LT = lote(id), b = $('.ol-barra', root), bt = $('[data-ol="on"]', root); if (!b) return;
+    if (bt) bt.classList.toggle('primary', LT.on);
+    if (!LT.on && !LT.desfazer) { b.hidden = true; b.innerHTML = ''; return; }
+    b.hidden = false;
+    if (!LT.on) { b.innerHTML = `<div class="ol-info"><b>${esc(LT.desfazer.msg)}</b></div><div class="ol-acoes"><button type="button" class="btn" data-ol="desfazer">Desfazer</button><button type="button" class="btn" data-ol="fechar-aviso">OK</button></div>`; return; }
+    const vis = new Map(LT.rows.map(o => [key(o.id), o]));
+    for (const k of [...LT.sel]) if (!vis.has(k)) LT.sel.delete(k); // seleção acompanha os filtros
+    const sel = [...LT.sel].map(k => vis.get(k)), n = sel.length;
+    const ha = sel.reduce((a, o) => a + (num(o.area_ha) || areaTal((o.talhao_ids || []).map(t => get('talhoes', t)).filter(Boolean))), 0);
+    const pend = LT.rows.filter(pendente).length;
+    b.innerHTML = `<div class="ol-info"><b>${n ? fmtInt(n) + (n === 1 ? ' ordem selecionada' : ' ordens selecionadas') : 'Toque nas ordens para selecionar'}</b><span>${n ? fmtHa0(ha) + ' ha' : 'ou use “Selecionar a coluna”'}${pend && n < pend ? ` · <button type="button" class="ol-link" data-ol="pend">selecionar todas as ${fmtInt(pend)} a confirmar</button>` : ''}${n ? ' · <button type="button" class="ol-link" data-ol="limpar">limpar</button>' : ''}</span></div>
+      <div class="ol-acoes"><button type="button" class="btn" data-ol="off">Sair</button><button type="button" class="btn" data-ol="acao:Em andamento" ${n ? '' : 'disabled'}>Em andamento</button><button type="button" class="btn" data-ol="acao:Cancelada" ${n ? '' : 'disabled'}>Cancelar</button><button type="button" class="btn primary" data-ol="acao:Concluída" ${n ? '' : 'disabled'}>${icon('check')} Aprovar${n ? ' ' + fmtInt(n) : ''}</button></div>`;
+  }
+  function loteClique(e, root, id, grp) {
+    const LT = lote(id), re = () => viewOrdens(id, grp);
+    const c = LT.on && e.target.closest('[data-ol-id]');
+    if (c) { e.preventDefault(); e.stopPropagation(); const k = c.dataset.olId; if (LT.sel.has(k)) LT.sel.delete(k); else LT.sel.add(k); return re(); }
+    const col = e.target.closest('[data-ol-col]');
+    if (col) { e.stopPropagation(); const it = LT.rows.filter(o => (o.status || 'Planejada') === col.dataset.olCol).map(o => key(o.id)); const todas = it.every(k => LT.sel.has(k)); it.forEach(k => todas ? LT.sel.delete(k) : LT.sel.add(k)); return re(); }
+    const b = e.target.closest('[data-ol]'); if (!b) return;
+    e.stopPropagation(); const a = b.dataset.ol;
+    if (a === 'on') { LT.on = !LT.on; LT.sel.clear(); LT.desfazer = null; return re(); }
+    if (a === 'off') { LT.on = false; LT.sel.clear(); return re(); }
+    if (a === 'limpar') { LT.sel.clear(); return re(); }
+    if (a === 'pend') { LT.rows.filter(pendente).forEach(o => LT.sel.add(key(o.id))); return re(); }
+    if (a === 'fechar-aviso') { LT.desfazer = null; return re(); }
+    if (a === 'desfazer') return loteDesfazer(LT, re);
+    if (a.startsWith('acao:')) return loteConfirmar(LT, a.slice(5), re);
+  }
+  function loteConfirmar(LT, st, re) {
+    const ords = LT.rows.filter(o => LT.sel.has(key(o.id))), n = ords.length; if (!n) return;
+    const TXT = { 'Concluída': ['Aprovar ' + fmtInt(n) + (n === 1 ? ' ordem' : ' ordens'), 'Ficam como <b>Concluída</b> (executadas) e saem das atrasadas.', 'Aprovar'], 'Em andamento': ['Marcar ' + fmtInt(n) + ' em andamento', 'Ficam como <b>Em andamento</b>.', 'Marcar em andamento'], 'Cancelada': ['Cancelar ' + fmtInt(n) + (n === 1 ? ' ordem' : ' ordens'), 'Ficam como <b>Cancelada</b>. Nada é apagado.', 'Cancelar ordens'] }[st];
+    const jaSt = ords.filter(o => (o.status || 'Planejada') === st).length;
+    const bg = document.createElement('div'); bg.className = 'modal-bg';
+    bg.innerHTML = `<div class="modal ol-modal" role="dialog" aria-modal="true" aria-labelledby="ol-t"><header><h2 id="ol-t">${TXT[0]}</h2><button class="x" data-close aria-label="Fechar">×</button></header>
+      <div class="ol-corpo"><p>${TXT[1]}${jaSt ? ` ${fmtInt(jaSt)} já ${jaSt === 1 ? 'estava' : 'estavam'} assim e não ${jaSt === 1 ? 'muda' : 'mudam'}.` : ''}</p>
+      ${st === 'Concluída' ? `<fieldset class="ol-data"><legend>Data de conclusão</legend>
+        <label><input type="radio" name="ol-d" value="prev" checked> <span><b>Data prevista de cada ordem</b><small>Bom para ordens antigas que já foram feitas</small></span></label>
+        <label><input type="radio" name="ol-d" value="hoje"> <span><b>Hoje</b><small>${fmtDate(today())}</small></span></label>
+        <label><input type="radio" name="ol-d" value="dia"> <span><b>Outra data</b><input type="date" name="ol-dia" value="${today()}"></span></label>
+        <p class="ol-nota">Ordens que já têm data de conclusão mantêm a delas.</p></fieldset>` : ''}
+      <p class="ol-nota">Depois dá para desfazer pelo botão que aparece no topo da lista.</p><div class="ol-prog" hidden><span></span></div></div>
+      <footer><div class="right"><button class="btn" data-close>Voltar</button><button class="btn primary" data-ok>${TXT[2]}</button></div></footer></div>`;
+    document.body.appendChild(bg);
+    bg.addEventListener('click', async e => {
+      if (e.target === bg || e.target.closest('[data-close]')) return bg.remove();
+      if (e.target.closest('input[name=ol-dia]')) { $('input[value=dia]', bg).checked = true; return; }
+      const ok = e.target.closest('[data-ok]'); if (!ok) return;
+      ok.disabled = true;
+      const modo = ($('input[name=ol-d]:checked', bg) || {}).value, dia = ($('input[name=ol-dia]', bg) || {}).value || today();
+      const muda = ords.filter(o => (o.status || 'Planejada') !== st);
+      const antes = muda.map(o => Object.assign({}, o));
+      const novos = muda.map(o => { const x = Object.assign({}, o, { status: st }); if (st === 'Concluída' && !x.data_conclusao) x.data_conclusao = modo === 'prev' ? (o.data_prevista || today()) : modo === 'dia' ? dia : today(); return x; });
+      const pg = $('.ol-prog', bg); pg.hidden = false;
+      try {
+        await Store.saveMany('ordens', novos, (k, t) => { $('span', pg).style.width = Math.round(k / t * 100) + '%'; });
+        bg.remove();
+        LT.on = false; LT.sel.clear();
+        LT.desfazer = { antes, msg: fmtInt(novos.length) + (novos.length === 1 ? ' ordem ' : ' ordens ') + ({ 'Concluída': novos.length === 1 ? 'aprovada.' : 'aprovadas.', 'Em andamento': 'em andamento.', 'Cancelada': novos.length === 1 ? 'cancelada.' : 'canceladas.' })[st] };
+        re(); toast(LT.desfazer.msg);
+      } catch (er) { ok.disabled = false; pg.hidden = true; toast('Não consegui salvar: ' + (er.message || er)); }
+    });
+  }
+  async function loteDesfazer(LT, re) {
+    const d = LT.desfazer; if (!d) return;
+    try { await Store.saveMany('ordens', d.antes); LT.desfazer = null; re(); toast('Pronto, as ordens voltaram como estavam.'); }
+    catch (er) { toast('Não consegui desfazer: ' + (er.message || er)); }
   }
 
   // ---------- Módulos (cadastros do SIMA) ----------
