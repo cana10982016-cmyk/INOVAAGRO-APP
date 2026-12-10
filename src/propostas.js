@@ -136,6 +136,35 @@ window.Propostas = (function () {
     return `<div class="pp-prods-t">Produtos nos tratamentos</div>${achados.map(x => `<div class="pp-prod-i ok"><b>${esc(x.nome)}</b><span>${esc(insLinha(x))}</span></div>`).join('')}
       ${soltos.map(nm => `<div class="pp-prod-i"><b>${esc(nm)}</b><span>Não está no seu cadastro de Insumos · <a href="${esc(webBusca(nm))}" target="_blank" rel="noopener">pesquisar na internet</a></span></div>`).join('')}`;
   }
+  // Consulta de CNPJ nos dados públicos da Receita Federal (BrasilAPI; reserva: CNPJ.ws, que também traz a inscrição estadual)
+  const cnpjValido = c => {
+    const d = digitos(c); if (d.length !== 14 || /^(\d)\1+$/.test(d)) return false;
+    const dv = k => { let s = 0, w = k - 7; for (let i = 0; i < k; i++) { s += +d[i] * w--; if (w < 2) w = 9; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
+    return dv(12) === +d[12] && dv(13) === +d[13];
+  };
+  const comTempo = (u, ms = 9000) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(u, { signal: c.signal, headers: { Accept: 'application/json' } }).finally(() => clearTimeout(t)); };
+  const juntaEnd = (tipo, lg, nr, cp, br) => [[tipo && !norm(lg).startsWith(norm(tipo)) ? tipo + ' ' + lg : lg, nr && nr !== 'S/N' ? nr : nr ? 'S/N' : ''].filter(Boolean).join(', '), cp, br].map(x => String(x || '').trim()).filter(Boolean).join(', ');
+  const fmtCep = c => { const d = digitos(c); return d.length === 8 ? d.slice(0, 5) + '-' + d.slice(5) : c || ''; };
+  async function consultaCnpj(cnpj) {
+    const d = digitos(cnpj); let r = null, fonte = '';
+    try {
+      const x = await comTempo('https://brasilapi.com.br/api/cnpj/v1/' + d);
+      if (x.status === 404) return { erro: 'naoachou' };
+      if (x.ok) { const j = await x.json(); r = { nome: j.razao_social, fantasia: j.nome_fantasia, end: juntaEnd(j.descricao_tipo_de_logradouro, j.logradouro, j.numero, j.complemento, j.bairro), cidade: j.municipio, uf: j.uf, cep: j.cep, fone: j.ddd_telefone_1, situacao: j.descricao_situacao_cadastral }; fonte = 'BrasilAPI'; }
+    } catch (e) { /* tenta a reserva */ }
+    let ie = '';
+    try {
+      const x = await comTempo('https://publica.cnpj.ws/cnpj/' + d, 9000);
+      if (x.ok) {
+        const j = await x.json(), e = j.estabelecimento || {};
+        const ies = (e.inscricoes_estaduais || []).filter(i => i.ativo !== false), daUf = ies.find(i => i.estado && e.estado && i.estado.sigla === e.estado.sigla) || ies[0];
+        ie = daUf ? daUf.inscricao_estadual : '';
+        if (!r) { r = { nome: j.razao_social, fantasia: e.nome_fantasia, end: juntaEnd(e.tipo_logradouro, e.logradouro, e.numero, e.complemento, e.bairro), cidade: e.cidade && e.cidade.nome, uf: e.estado && e.estado.sigla, cep: e.cep, fone: e.ddd1 && e.telefone1 ? e.ddd1 + e.telefone1 : '', situacao: e.situacao_cadastral }; fonte = 'CNPJ.ws'; }
+      } else if (!r && x.status === 404) return { erro: 'naoachou' };
+    } catch (e) { /* sem a inscrição estadual */ }
+    if (!r) return { erro: 'rede' };
+    return Object.assign(r, { ie, fonte });
+  }
   const TIT_EXP = 'Proposta de trabalho – ensaio em cana-de-açúcar';
   const extenso = d => new Date((d || hoje()) + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
   const APRES = 'Apresentamos nossa proposta de assistência técnica para a sua lavoura de cana-de-açúcar. O trabalho reúne visitas de campo regulares, monitoramento de pragas com níveis de controle, recomendações técnicas e relatórios com mapas, para apoiar decisões rápidas e reduzir perdas de produtividade.';
@@ -332,13 +361,13 @@ window.Propostas = (function () {
     function secExp1() {
       const pr = p.produtor_id ? I().get('produtores', p.produtor_id) : null;
       return `<section><h3><i>1</i>Empresa contratante</h3><div class="pp-g">
-        ${campo('Empresa (cliente)', `<input type="text" name="cliente_nome" list="pp-cli" value="${esc(pr ? pr.nome : p.cliente_nome || '')}" placeholder="Ex.: nome da empresa de insumos" autocomplete="off">`, 'full')}
-        ${campo('CNPJ', `<input type="text" name="cliente_cnpj" inputmode="numeric" value="${esc(p.cliente_cnpj || '')}" placeholder="00.000.000/0000-00">`)}
-        ${campo('Inscrição estadual', `<input type="text" name="cliente_ie" value="${esc(p.cliente_ie || '')}" placeholder="Ou Isento">`)}
+        ${campo('CNPJ <small class="muted">(digite e o app busca o resto)</small>', `<div class="pp-cnpj"><input type="text" name="cliente_cnpj" inputmode="numeric" value="${esc(p.cliente_cnpj || '')}" placeholder="00.000.000/0000-00" autocomplete="off"><button type="button" class="btn small" data-pp-cnpj>Buscar</button></div><small class="pp-cnpj-st" data-pp-cnpj-st></small>`, 'pp-cnpj-f')}
+        ${campo('Inscrição estadual', `<input type="text" name="cliente_ie" value="${esc(p.cliente_ie || '')}" placeholder="Ou Isento">`, 'pp-cnpj-f')}
+        ${campo('Empresa (cliente)', `<input type="text" name="cliente_nome" list="pp-cli" value="${esc(pr ? pr.nome : p.cliente_nome || '')}" placeholder="Preenchido pelo CNPJ, ou escreva o nome" autocomplete="off">`, 'full')}
         ${campo('Endereço', `<input type="text" name="cliente_end" value="${esc(p.cliente_end || '')}" placeholder="Rua, número, bairro">`, 'full')}
         ${campo('Cidade / UF / CEP', `<input type="text" name="cliente_cidade" value="${esc(p.cliente_cidade || '')}" placeholder="Ex.: Barueri - SP, CEP 06460-000">`, 'full')}
         ${p.cliente_dados ? campo('Outros dados (colados antes)', `<textarea name="cliente_dados" rows="2">${esc(p.cliente_dados || '')}</textarea>`, 'full') : ''}
-        <p class="full pp-ajuda">Dica: cole no campo CNPJ o texto de uma consulta de CNPJ; o app separa CNPJ, endereço e cidade sozinho.</p>
+        <p class="full pp-ajuda">Digite o CNPJ: o app busca razão social, endereço, cidade, CEP e inscrição estadual nos dados públicos da Receita Federal. Confira e corrija se precisar.</p>
         ${campo('Contato (nome)', `<input type="text" name="contato" value="${esc(p.contato || '')}" placeholder="Quem recebe a proposta">`)}
         ${campo('Telefone (WhatsApp)', `<input type="text" name="telefone" inputmode="tel" value="${esc(p.telefone || (pr && pr.telefone) || '')}" placeholder="(34) 99999-9999">`)}
       </div></section>
@@ -451,6 +480,7 @@ window.Propostas = (function () {
         const r = e.target.closest('.pp-it'), k = +r.dataset.k, i = p.itens[k], m = [...MODELOS, ...MODELOS_EXP].find(x => norm(x.descricao) === norm(i.descricao)), u = precos.get(norm(i.descricao));
         if ((m || u) && !n(i.valor_unit)) { Object.assign(i, { unidade: (u || m).unidade, cobranca: (u || m).cobranca }, u ? { valor_unit: u.valor_unit } : {}); if (i.unidade === 'ha' && p.area_ha && (!i.qtd || i.qtd === 1)) i.qtd = p.area_ha; if (i.unidade === 'tratamento' && tratLista(p).length && (!i.qtd || i.qtd === 1)) i.qtd = tratLista(p).length; $('[name=unidade]', r).value = i.unidade; $('[name=cobranca]', r).value = i.cobranca; $('[name=qtd]', r).value = i.qtd ?? ''; if (u) $('[name=valor_unit]', r).value = i.valor_unit; }
       }
+      if (e.target.name === 'cliente_cnpj' && !/\n|endere|:/i.test(e.target.value)) { clearTimeout(bg._cnpjT); if (cnpjValido(e.target.value)) bg._cnpjT = setTimeout(() => buscarCnpj(), 350); else { const st = $('[data-pp-cnpj-st]', bg); if (st) { st.textContent = digitos(e.target.value).length >= 14 ? 'CNPJ com número errado. Confira os dígitos.' : ''; st.className = 'pp-cnpj-st' + (digitos(e.target.value).length >= 14 ? ' erro' : ''); } } }
       if (e.target.name === 'cliente_cnpj' && /\n|endere|:/i.test(e.target.value)) {
         const d = dadosCli({ cliente_dados: e.target.value });
         Object.assign(p, { cliente_cnpj: d.cnpj, cliente_ie: p.cliente_ie || d.ie, cliente_end: p.cliente_end || d.end, cliente_cidade: p.cliente_cidade || d.cid });
@@ -468,6 +498,28 @@ window.Propostas = (function () {
       }
       atualizaResumo();
     });
+    let cnpjFeito = '';
+    async function buscarCnpj(forcar) {
+      const inp = $('[name=cliente_cnpj]', bg), st = $('[data-pp-cnpj-st]', bg); if (!inp) return;
+      const d = digitos(inp.value);
+      const msg = (t, c = '') => { if (st) { st.textContent = t; st.className = 'pp-cnpj-st ' + c; } };
+      if (!cnpjValido(d)) return msg('Digite os 14 números do CNPJ.', 'erro');
+      if (d === cnpjFeito && !forcar) return;
+      cnpjFeito = d; msg('Buscando os dados da empresa…', 'busca');
+      const r = await consultaCnpj(d);
+      if (digitos(inp.value) !== d) return; // mudou o CNPJ enquanto buscava
+      if (r.erro) { cnpjFeito = ''; return msg(r.erro === 'naoachou' ? 'CNPJ não encontrado na Receita. Confira o número ou preencha à mão.' : 'Não consegui buscar agora (sem internet ou serviço fora do ar). Preencha à mão ou toque em Buscar de novo.', 'erro'); }
+      const nomeAuto = cap(r.nome || ''), ant = p._nomeCnpj;
+      if (nomeAuto && (!p.cliente_nome || p.cliente_nome === ant)) p.cliente_nome = nomeAuto;
+      p._nomeCnpj = nomeAuto;
+      Object.assign(p, { cliente_cnpj: fmtDoc(d), cliente_end: cap(r.end), cliente_cidade: [cap(r.cidade), r.uf].filter(Boolean).join(' - ') + (r.cep ? ', CEP ' + fmtCep(r.cep) : ''), cliente_ie: r.ie || p.cliente_ie || '' });
+      if (!p.telefone && r.fone) p.telefone = fmtFone(r.fone);
+      for (const k of ['cliente_nome', 'cliente_cnpj', 'cliente_ie', 'cliente_end', 'cliente_cidade', 'telefone']) { const el = $(`[name=${k}]`, bg); if (el) el.value = p[k] || ''; }
+      const sit = r.situacao && !/ativa/i.test(r.situacao) ? ` Atenção: situação na Receita é ${String(r.situacao).toUpperCase()}.` : '';
+      msg(`✓ Dados preenchidos pela Receita Federal (via ${r.fonte}).${r.ie ? '' : ' Inscrição estadual não encontrada: preencha se tiver.'}${sit}`, sit ? 'erro' : 'ok');
+    }
+    bg.addEventListener('focusout', e => { if (e.target.name === 'cliente_cnpj' && cnpjValido(e.target.value)) buscarCnpj(); });
+    bg.addEventListener('click', e => { if (e.target.closest('[data-pp-cnpj]')) { e.preventDefault(); buscarCnpj(true); } }, true);
     bg.addEventListener('paste', e => { // colar consulta de CNPJ (várias linhas) no campo CNPJ: separa os dados
       if (e.target.name !== 'cliente_cnpj') return;
       const t = (e.clipboardData || window.clipboardData).getData('text') || '';
