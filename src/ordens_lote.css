@@ -1,0 +1,38 @@
+/* Ordens: selecionar várias e aprovar de uma vez */
+.toolbar .ol-bt { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.toolbar .ol-bt svg, .ol-acoes svg { width: 16px; height: 16px; }
+.ol-barra { position: sticky; top: 8px; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--surface); border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--line)); box-shadow: 0 8px 24px rgba(20, 30, 10, .12); }
+.ol-barra[hidden] { display: none; }
+.ol-info { display: grid; gap: 1px; min-width: 0; }
+.ol-info b { font-size: 14px; }
+.ol-info span { font-size: 12.5px; color: var(--muted); }
+.ol-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.ol-acoes .btn { display: inline-flex; align-items: center; gap: 6px; }
+.ol-link { border: 0; background: none; padding: 0; font: inherit; color: var(--brand); text-decoration: underline; cursor: pointer; }
+.ol-ck { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid color-mix(in srgb, var(--muted) 70%, transparent); background: var(--surface); flex-shrink: 0; display: inline-grid; place-items: center; transition: background .12s, border-color .12s; }
+.ol-ck::after { content: ''; width: 9px; height: 5px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translate(1px, -1px); opacity: 0; }
+.ol-on .card { position: relative; padding-left: 38px; user-select: none; }
+.ol-on .card > .ol-ck { position: absolute; left: 11px; top: 12px; }
+.ol-on .card.ol-sel { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 7%, var(--surface)); }
+.ol-sel > .ol-ck, .ol-col.on .ol-ck { background: var(--brand); border-color: var(--brand); }
+.ol-sel > .ol-ck::after, .ol-col.on .ol-ck::after { opacity: 1; }
+.ol-col { display: flex; align-items: center; gap: 8px; width: 100%; border: 1px dashed var(--line); background: transparent; border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; text-align: left; }
+.ol-col:hover { border-color: var(--brand); color: var(--text); }
+.ol-corpo { padding: 4px 18px 6px; display: grid; gap: 12px; }
+.ol-corpo > p { margin: 0; }
+.ol-data { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.ol-data legend { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.ol-data label { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.ol-data label:has(input:checked) { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 6%, var(--surface)); }
+.ol-data label > span { display: grid; gap: 2px; }
+.ol-data small { color: var(--muted); font-size: 12px; }
+.ol-data input[type=date] { margin-top: 4px; max-width: 180px; }
+.ol-nota { font-size: 12.5px; color: var(--muted); margin: 0; }
+.ol-prog { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.ol-prog[hidden] { display: none; }
+.ol-prog span { display: block; height: 100%; width: 0; background: var(--brand); transition: width .15s; }
+@media (max-width: 640px) {
+  .toolbar .ol-bt { margin-left: 0; }
+  .ol-barra { position: sticky; top: auto; bottom: 10px; }
+  .ol-acoes { width: 100%; } .ol-acoes .btn { flex: 1; justify-content: center; }
+}
