@@ -1,11 +1,11 @@
 /* INOVAAGRO: service worker. Guarda o app no celular para abrir sem internet.
    Dados do banco NÃO passam por aqui (ficam no IndexedDB, ver src/offline.js). */
-const VERSAO = 'inovaagro-app-v43';
+const VERSAO = 'inovaagro-app-v44';
 const MAPA = 'inovaagro-mapa';
 const MAPA_FAZ = 'inovaagro-mapa-faz'; // fazendas baixadas inteiras (Mapas offline): o app não apaga sozinho
 const ESSENCIAIS = [
   './', './index.html', './config.js', './manifest.webmanifest',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
+  './icons/app-v3-192.png', './icons/app-v3-512.png', './icons/app-v3-apple-180.png', './icons/favicon-32.png',
   './assets/logo.png', './assets/logo-escuro.png', './assets/favicon.png',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js',
