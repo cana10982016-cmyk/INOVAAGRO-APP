@@ -49,8 +49,8 @@ html:not(.ma-desenho) .ma-fsel [data-ma-fundo="sat"], html.ma-desenho .ma-fsel [
 .ma-esc .ma-esc-bg { fill: none; opacity: 1; }
 .ma-cred { display: none; }
 /* Mapa com imagem de satélite: imagem em verde bem clarinho, talhões da ordem em verde da marca */
-.ma-sat:not(.ma-sem-img) .ma-fundo { fill: #e8f2dc; }
-.ma-sat:not(.ma-sem-img) .ma-img { filter: grayscale(1) contrast(1.05); opacity: .3; mix-blend-mode: multiply; }
+.ma-sat:not(.ma-sem-img) .ma-fundo { fill: #eef6e4; }
+.ma-sat:not(.ma-sem-img) .ma-img { filter: grayscale(1) contrast(1.05); opacity: .2; mix-blend-mode: multiply; }
 .ma-sat:not(.ma-sem-img) .ma-viz { fill: rgba(255,255,255,.08); stroke: rgba(47,78,33,.5); stroke-width: 1; }
 .ma-sat:not(.ma-sem-img) .ma-alvo { fill: rgba(94,129,69,.5); stroke: #4f7a3a; stroke-width: 2.4; }
 .ma-sat.ma-clic:not(.ma-sem-img) .ma-viz:hover { fill: rgba(94,129,69,.2); }

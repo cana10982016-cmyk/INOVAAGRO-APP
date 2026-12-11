@@ -155,8 +155,8 @@
     // véu verde da marca por cima da imagem (fica igual à tela)
     // imagem em verde bem clarinho (igual à tela): tons de cinza misturados a um verde claro
     try {
-      const d = cx.getImageData(0, 0, W, H), a = d.data, B = [232, 242, 220];
-      for (let i = 0; i < a.length; i += 4) { const g = (0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2]) / 255, m = 0.72 + 0.28 * g; a[i] = B[0] * m; a[i + 1] = B[1] * m; a[i + 2] = B[2] * m; }
+      const d = cx.getImageData(0, 0, W, H), a = d.data, B = [238, 246, 228];
+      for (let i = 0; i < a.length; i += 4) { const g = (0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2]) / 255, m = 0.81 + 0.19 * g; a[i] = B[0] * m; a[i + 1] = B[1] * m; a[i + 2] = B[2] * m; }
       cx.putImageData(d, 0, 0);
       return cv.toDataURL('image/jpeg', 0.86);
     } catch (e) { return null; }
