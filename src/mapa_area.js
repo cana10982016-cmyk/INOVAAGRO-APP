@@ -1,5 +1,5 @@
 // ---------- Mapa da área: talhões escolhidos (tela e PDF) sobre imagem de satélite ou em desenho simples ----------
-// Sem internet (ou escolhendo "Desenho"), volta para o desenho próprio, que não depende de nada de fora.
+// Padrão: desenho próprio (não depende de internet). O satélite é opcional, só na tela; o PDF sai sempre em desenho.
 (function () {
   const I = () => window.INOVA;
   const k = v => String(v ?? '');
@@ -9,7 +9,7 @@
   // Fundo: satélite (Esri World Imagery, o mesmo do mapa principal, e aproveita as fazendas baixadas para usar sem internet) ou desenho
   const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
   const LS = 'inovaagro.mapaArea.fundo';
-  const usaSat = () => { try { return localStorage.getItem(LS) !== 'desenho'; } catch (e) { return true; } };
+  const usaSat = () => { try { return localStorage.getItem(LS) === 'sat'; } catch (e) { return false; } }; // padrão: desenho
   const aplicaFundo = () => document.documentElement.classList.toggle('ma-desenho', !usaSat());
   aplicaFundo();
   // Quadradinhos de imagem que cobrem o mapa. dens = pixels de imagem por unidade do desenho (2 na tela de alta definição)
@@ -101,7 +101,7 @@
     const dados = esc(JSON.stringify({ ids: ids || [], o: { largura: opts.largura, alto: opts.alto, clicavel: opts.clicavel, fazIds: opts.fazIds, pontos: opts.pontos } }));
     return `<svg class="ma-svg${opts.clicavel ? ' ma-clic' : ''}${sat ? ' ma-sat' : ''}" data-ma="${dados}" data-ma-n="${lad.length}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa da área: ${esc(g.alvos.map(t => t.nome).join(', '))}" preserveAspectRatio="xMidYMid meet"><defs><clipPath id="${id}"><rect width="${W}" height="${H}" rx="10"/></clipPath></defs><g clip-path="url(#${id})"><rect class="ma-fundo" width="${W}" height="${H}"/>${img ? `<g class="ma-img">${img}</g>` : ''}${viz}${alv}${nomes}${pts}</g>${extra}</svg>`;
   }
-  // Escolha do fundo (vale para todos os mapas da área e para o PDF)
+  // Escolha do fundo na tela (o PDF sai sempre em desenho)
   const botaoFundo = () => `<span class="ma-fsel" role="group" aria-label="Fundo do mapa"><button type="button" data-ma-fundo="sat">Satélite</button><button type="button" data-ma-fundo="desenho">Desenho</button></span>`;
   function trocaFundo(v) {
     try { localStorage.setItem(LS, v); } catch (e) {}
@@ -136,30 +136,6 @@
       return `<div class="ma-fz"><div class="ma-fz-h"><b title="${nm}">${nm}</b><span>${tids.length} talhão(ões) · ${N.fmtHa(ar)} ha</span></div>${m || '<div class="ma-vazio"><span>Talhões sem contorno no mapa.</span></div>'}</div>`;
     }).join('');
     return `<div class="ma-box ma-multi"><div class="ma-h"><b>${opts.titulo || 'Mapa da área'}</b>${botaoFundo()}<span>${porF.size} fazendas · ${alvos.length} talhão(ões) · ${N.fmtHa(area)} ha</span></div><div class="ma-grade">${um}</div><div class="ma-leg"><span><i class="ma-l-alvo"></i>${opts.legAlvo || 'Área da recomendação'}</span><span><i class="ma-l-viz"></i>Demais talhões da fazenda</span>${opts.clicavel ? '<em>Toque no talhão para marcar ou desmarcar</em>' : ''}</div></div>`;
-  }
-
-  // ---- PDF: imagem de satélite montada antes (precisa esperar a internet). Sem imagem, o PDF sai com o desenho ----
-  const carrega = url => new Promise((ok, falha) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = falha; im.src = url; });
-  async function fundoPdf(ids, w, h, opts = {}) {
-    if (!usaSat()) return null;
-    const g = montar(ids); if (!g || !g.alvos.length) return null;
-    const K = 9, W = Math.round(w * K), H = Math.round(h * K), Q = quadro(g.alvos, W, H, opts.pontos, opts.folga), lad = ladrilhos(Q, W, H, 1);
-    if (!lad.length || lad.length > 120) return null;
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d');
-    cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, W, H);
-    let ok = 0, fim = false;
-    // "?pdf=1": cópia própria com permissão de leitura (as imagens guardadas para o mapa não servem para o PDF)
-    await Promise.race([Promise.all(lad.map(l => carrega(l.url + '?pdf=1').then(im => { if (!fim) { cx.drawImage(im, l.x - 0.5, l.y - 0.5, l.w + 1, l.h + 1); ok++; } }).catch(() => {}))), new Promise(r => setTimeout(r, 10000))]);
-    fim = true;
-    if (ok < lad.length * 0.75) return null;
-    // véu verde da marca por cima da imagem (fica igual à tela)
-    // imagem em verde bem clarinho (igual à tela): tons de cinza misturados a um verde claro
-    try {
-      const d = cx.getImageData(0, 0, W, H), a = d.data, B = [238, 246, 228];
-      for (let i = 0; i < a.length; i += 4) { const g = (0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2]) / 255, m = 0.81 + 0.19 * g; a[i] = B[0] * m; a[i + 1] = B[1] * m; a[i + 2] = B[2] * m; }
-      cx.putImageData(d, 0, 0);
-      return cv.toDataURL('image/jpeg', 0.86);
-    } catch (e) { return null; }
   }
 
   // ---- PDF (jsPDF): mesmo desenho, em mm, recortado dentro do retângulo ----
@@ -226,5 +202,5 @@
     doc.text(leg, x2 - 2, y2 - 2.5, { align: 'right' });
     return true;
   }
-  window.MapaArea = { svg, caixa, caixas, pdf, fundoPdf, montar, usaSat };
+  window.MapaArea = { svg, caixa, caixas, pdf, montar };
 })();

@@ -3158,24 +3158,23 @@ button.tp-al:hover { border-color: color-mix(in srgb, currentColor 30%, var(--li
 html:not(.ma-desenho) .ma-fsel [data-ma-fundo="sat"], html.ma-desenho .ma-fsel [data-ma-fundo="desenho"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
 .ma-esc .ma-esc-bg { fill: none; opacity: 1; }
 .ma-cred { display: none; }
-/* Mapa com imagem de satélite: imagem em verde bem clarinho, talhões da ordem em verde da marca */
-.ma-sat:not(.ma-sem-img) .ma-fundo { fill: #eef6e4; }
-.ma-sat:not(.ma-sem-img) .ma-img { filter: grayscale(1) contrast(1.05); opacity: .2; mix-blend-mode: multiply; }
-.ma-sat:not(.ma-sem-img) .ma-viz { fill: rgba(255,255,255,.08); stroke: rgba(47,78,33,.5); stroke-width: 1; }
-.ma-sat:not(.ma-sem-img) .ma-alvo { fill: rgba(94,129,69,.5); stroke: #4f7a3a; stroke-width: 2.4; }
-.ma-sat.ma-clic:not(.ma-sem-img) .ma-viz:hover { fill: rgba(94,129,69,.2); }
-.ma-sat.ma-clic:not(.ma-sem-img) .ma-alvo:hover { fill: rgba(94,129,69,.65); }
-.ma-sat:not(.ma-sem-img) .ma-nome { fill: #263f1a; stroke: rgba(255,255,255,.92); stroke-width: 4px; letter-spacing: .01em; }
-.ma-sat:not(.ma-sem-img) .ma-esc .ma-esc-bg { fill: rgba(255,255,255,.75); }
-.ma-sat:not(.ma-sem-img) .ma-esc rect:not(.ma-esc-bg) { fill: #2b3a22; opacity: .85; }
-.ma-sat:not(.ma-sem-img) .ma-esc text { fill: #2b3a22; }
-.ma-sat:not(.ma-sem-img) .ma-cred { display: inline; font: 500 9.5px var(--font-body); fill: rgba(43,58,34,.7); text-anchor: end; }
-.ma-sat:not(.ma-sem-img) .ma-norte circle { fill: #fff; stroke: rgba(43,58,34,.15); }
-.ma-sat:not(.ma-sem-img) .ma-norte path { fill: #2b3a22; opacity: .85; }
-.ma-sat:not(.ma-sem-img) .ma-norte text { fill: #2b3a22; }
+/* Mapa com imagem de satélite */
+.ma-sat:not(.ma-sem-img) .ma-fundo { fill: #2c3427; }
+.ma-sat:not(.ma-sem-img) .ma-viz { fill: rgba(255,255,255,.02); stroke: rgba(255,255,255,.62); stroke-width: 1; }
+.ma-sat:not(.ma-sem-img) .ma-alvo { fill: rgba(214,240,168,.26); stroke: #e3f8b5; stroke-width: 2.4; filter: drop-shadow(0 0 1.5px rgba(0,0,0,.55)); }
+.ma-sat.ma-clic:not(.ma-sem-img) .ma-viz:hover { fill: rgba(255,255,255,.14); }
+.ma-sat.ma-clic:not(.ma-sem-img) .ma-alvo:hover { fill: rgba(214,240,168,.4); }
+.ma-sat:not(.ma-sem-img) .ma-nome { fill: #fff; stroke: rgba(16,22,12,.82); stroke-width: 4px; letter-spacing: .01em; }
+.ma-sat:not(.ma-sem-img) .ma-esc .ma-esc-bg { fill: rgba(16,22,12,.55); }
+.ma-sat:not(.ma-sem-img) .ma-norte text { fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.5); stroke-width: 2.5px; }
+.ma-sat:not(.ma-sem-img) .ma-esc rect:not(.ma-esc-bg) { fill: #fff; opacity: .95; }
+.ma-sat:not(.ma-sem-img) .ma-esc text { fill: #fff; }
+.ma-sat:not(.ma-sem-img) .ma-cred { display: inline; font: 500 9.5px var(--font-body); fill: rgba(255,255,255,.8); text-anchor: end; paint-order: stroke; stroke: rgba(0,0,0,.45); stroke-width: 2px; }
+.ma-sat:not(.ma-sem-img) .ma-norte circle { fill: rgba(255,255,255,.95); stroke: none; }
 .ma-sat.ma-sem-img .ma-img { display: none; }
-html:not(.ma-desenho) .ma-leg .ma-l-alvo { background: rgba(94,129,69,.6); border-color: #4f7a3a; }
-html:not(.ma-desenho) .ma-leg .ma-l-viz { background: #dfe9d2; border: 1.5px solid rgba(47,78,33,.5); }
+html:not(.ma-desenho) .ma-leg .ma-l-alvo { background: #6f8a5a; border-color: #e3f8b5; box-shadow: inset 0 0 0 20px rgba(214,240,168,.3); }
+html:not(.ma-desenho) .ma-leg .ma-l-viz { background: #5d6b52; border: 1.5px solid rgba(255,255,255,.85); }
+.ma-sat:not(.ma-sem-img) .ma-norte path { fill: #2b2b2b; opacity: .9; }
 
 /* Editar contorno do talhão (src/contorno.js) */
 .ct-pt { background: none; border: 0; }
@@ -6369,23 +6368,19 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
       doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...TINTA); doc.text('Mapa da área de aplicação', M, y);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...CINZA); doc.text(grpF.length + ' fazendas · ' + ts.length + ' talhão(ões) · ' + n2(area) + ' ha', W - M, y, { align: 'right' });
       y += 4;
-      if (MapaArea.usaSat()) toast('Buscando a imagem de satélite…');
-      const fundos = await Promise.all(grpF.map(g => MapaArea.fundoPdf(g.ts.map(t => t.id), GW, GH)));
       grpF.forEach((g, i) => {
         const col = i % 2; if (col === 0 && i > 0) y += GH + 9; if (col === 0 && y + GH + 6 > 280) { doc.addPage(); y = 18; }
         const gx = M + col * (GW + 6);
         doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(...TINTA); doc.text(doc.splitTextToSize(g.f?.nome || 'Fazenda', GW - 30)[0], gx, y + 3);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(...CINZA); doc.text(g.ts.length + ' talhão(ões) · ' + n2(g.ts.reduce((a, t) => a + areaT(t), 0)) + ' ha', gx + GW, y + 3, { align: 'right' });
-        MapaArea.pdf(doc, gx, y + 5, GW, GH, g.ts.map(t => t.id), { legenda: 'Verde: talhões da ordem', fundo: fundos[i] });
+        MapaArea.pdf(doc, gx, y + 5, GW, GH, g.ts.map(t => t.id), { legenda: 'Verde: talhões da ordem' });
       });
       y += GH + 7;
     } else if (window.MapaArea && MapaArea.montar(o.talhao_ids)) {
       const livre = 262 - y - 9; let MH = Math.min(92, livre); if (livre < 52) { doc.addPage(); y = 18; MH = 110; }
       doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...TINTA); doc.text('Mapa da área de aplicação', M, y);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...CINZA); doc.text(ts.length + ' talhão(ões) · ' + n2(area) + ' ha', W - M, y, { align: 'right' });
-      if (MapaArea.usaSat()) toast('Buscando a imagem de satélite…');
-      const fundo = await MapaArea.fundoPdf(o.talhao_ids, W - 2 * M, MH);
-      if (MapaArea.pdf(doc, M, y + 2.5, W - 2 * M, MH, o.talhao_ids, { legenda: 'Talhões da ordem em verde · demais talhões da fazenda em branco', fundo })) y += MH + 2.5;
+      if (MapaArea.pdf(doc, M, y + 2.5, W - 2 * M, MH, o.talhao_ids, { legenda: 'Talhões da ordem em verde · demais talhões da fazenda em branco' })) y += MH + 2.5;
     }
     y += 6;
     const temAss = !!(window.Assinatura && Assinatura.img()); if (temAss) y += 6;
@@ -6722,10 +6717,8 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     }
     return { lista, imgs };
   }
-  async function mapaPDF(doc, x, y, w, h, ids, pontos, legenda) {
-    if (!window.MapaArea) return false;
-    const fundo = await MapaArea.fundoPdf(ids, w, h, { pontos, folga: 0.25 });
-    return MapaArea.pdf(doc, x, y, w, h, ids, { pontos, folga: 0.25, fundo, legenda: legenda || 'Talhão em verde · pontos da visita numerados · demais talhões da fazenda em branco' });
+  function mapaPDF(doc, x, y, w, h, ids, pontos, legenda) {
+    return !!window.MapaArea && MapaArea.pdf(doc, x, y, w, h, ids, { pontos, folga: 0.25, legenda: legenda || 'Talhão em verde · pontos da visita numerados · demais talhões da fazenda em branco' });
   }
   async function visitaPDF(m) {
     try { await loadLib('jspdf'); await loadLib('autotable'); } catch (e) { toast('Não foi possível carregar o gerador de PDF. Verifique a internet.'); return; }
@@ -6767,8 +6760,8 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
     const pts = (m.pontos || []).map((q, i) => ({ lat: q.lat == null ? null : num(q.lat), lng: q.lng == null ? null : num(q.lng), n: i + 1 })).filter(q => q.lat != null && q.lng != null && (q.lat || q.lng)); // mantém o número do ponto igual ao das fotos
     const idsRec = rcv ? [...new Set([...(rcv.talhao_ids || []), ...(m.talhao_id ? [m.talhao_id] : [])].map(key))] : null;
     if (idsRec) y += 4;
-    if (inteira && !idsRec) { if (talsF.some(x => x.geometry)) { if (y > 190) { doc.addPage(); y = 18; } tit('Mapa da fazenda'); if (await mapaPDF(doc, M, y, W - 2 * M, 76, talsF.map(x => x.id), pts, 'Fazenda inteira em verde · pontos da visita numerados')) y += 82; } }
-    else if ((t || inteira) && ((t && t.geometry) || idsRec)) { if (y > 190) { doc.addPage(); y = 18; } tit(idsRec && (idsRec.length > 1 || inteira) ? 'Mapa da área recomendada' : 'Mapa do talhão'); if (await mapaPDF(doc, M, y, W - 2 * M, 76, idsRec || [t.id], pts, idsRec && (idsRec.length > 1 || inteira) ? 'Área recomendada em verde · pontos da visita numerados · demais talhões da fazenda em branco' : null)) y += 82; }
+    if (inteira && !idsRec) { if (talsF.some(x => x.geometry)) { if (y > 190) { doc.addPage(); y = 18; } tit('Mapa da fazenda'); if (mapaPDF(doc, M, y, W - 2 * M, 76, talsF.map(x => x.id), pts, 'Fazenda inteira em verde · pontos da visita numerados')) y += 82; } }
+    else if ((t || inteira) && ((t && t.geometry) || idsRec)) { if (y > 190) { doc.addPage(); y = 18; } tit(idsRec && (idsRec.length > 1 || inteira) ? 'Mapa da área recomendada' : 'Mapa do talhão'); if (mapaPDF(doc, M, y, W - 2 * M, 76, idsRec || [t.id], pts, idsRec && (idsRec.length > 1 || inteira) ? 'Área recomendada em verde · pontos da visita numerados · demais talhões da fazenda em branco' : null)) y += 82; }
     if (inteira && (m.pontos || []).length) {
       // visita da fazenda inteira: cada ponto com o talhão onde foi marcado
       if (y > 250) { doc.addPage(); y = 18; } tit('Pontos da visita por talhão');
@@ -11902,7 +11895,7 @@ window.EscFaz = (function () {
 })();
 
 // ---------- Mapa da área: talhões escolhidos (tela e PDF) sobre imagem de satélite ou em desenho simples ----------
-// Sem internet (ou escolhendo "Desenho"), volta para o desenho próprio, que não depende de nada de fora.
+// Padrão: desenho próprio (não depende de internet). O satélite é opcional, só na tela; o PDF sai sempre em desenho.
 (function () {
   const I = () => window.INOVA;
   const k = v => String(v ?? '');
@@ -11912,7 +11905,7 @@ window.EscFaz = (function () {
   // Fundo: satélite (Esri World Imagery, o mesmo do mapa principal, e aproveita as fazendas baixadas para usar sem internet) ou desenho
   const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
   const LS = 'inovaagro.mapaArea.fundo';
-  const usaSat = () => { try { return localStorage.getItem(LS) !== 'desenho'; } catch (e) { return true; } };
+  const usaSat = () => { try { return localStorage.getItem(LS) === 'sat'; } catch (e) { return false; } }; // padrão: desenho
   const aplicaFundo = () => document.documentElement.classList.toggle('ma-desenho', !usaSat());
   aplicaFundo();
   // Quadradinhos de imagem que cobrem o mapa. dens = pixels de imagem por unidade do desenho (2 na tela de alta definição)
@@ -12004,7 +11997,7 @@ window.EscFaz = (function () {
     const dados = esc(JSON.stringify({ ids: ids || [], o: { largura: opts.largura, alto: opts.alto, clicavel: opts.clicavel, fazIds: opts.fazIds, pontos: opts.pontos } }));
     return `<svg class="ma-svg${opts.clicavel ? ' ma-clic' : ''}${sat ? ' ma-sat' : ''}" data-ma="${dados}" data-ma-n="${lad.length}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa da área: ${esc(g.alvos.map(t => t.nome).join(', '))}" preserveAspectRatio="xMidYMid meet"><defs><clipPath id="${id}"><rect width="${W}" height="${H}" rx="10"/></clipPath></defs><g clip-path="url(#${id})"><rect class="ma-fundo" width="${W}" height="${H}"/>${img ? `<g class="ma-img">${img}</g>` : ''}${viz}${alv}${nomes}${pts}</g>${extra}</svg>`;
   }
-  // Escolha do fundo (vale para todos os mapas da área e para o PDF)
+  // Escolha do fundo na tela (o PDF sai sempre em desenho)
   const botaoFundo = () => `<span class="ma-fsel" role="group" aria-label="Fundo do mapa"><button type="button" data-ma-fundo="sat">Satélite</button><button type="button" data-ma-fundo="desenho">Desenho</button></span>`;
   function trocaFundo(v) {
     try { localStorage.setItem(LS, v); } catch (e) {}
@@ -12039,30 +12032,6 @@ window.EscFaz = (function () {
       return `<div class="ma-fz"><div class="ma-fz-h"><b title="${nm}">${nm}</b><span>${tids.length} talhão(ões) · ${N.fmtHa(ar)} ha</span></div>${m || '<div class="ma-vazio"><span>Talhões sem contorno no mapa.</span></div>'}</div>`;
     }).join('');
     return `<div class="ma-box ma-multi"><div class="ma-h"><b>${opts.titulo || 'Mapa da área'}</b>${botaoFundo()}<span>${porF.size} fazendas · ${alvos.length} talhão(ões) · ${N.fmtHa(area)} ha</span></div><div class="ma-grade">${um}</div><div class="ma-leg"><span><i class="ma-l-alvo"></i>${opts.legAlvo || 'Área da recomendação'}</span><span><i class="ma-l-viz"></i>Demais talhões da fazenda</span>${opts.clicavel ? '<em>Toque no talhão para marcar ou desmarcar</em>' : ''}</div></div>`;
-  }
-
-  // ---- PDF: imagem de satélite montada antes (precisa esperar a internet). Sem imagem, o PDF sai com o desenho ----
-  const carrega = url => new Promise((ok, falha) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = falha; im.src = url; });
-  async function fundoPdf(ids, w, h, opts = {}) {
-    if (!usaSat()) return null;
-    const g = montar(ids); if (!g || !g.alvos.length) return null;
-    const K = 9, W = Math.round(w * K), H = Math.round(h * K), Q = quadro(g.alvos, W, H, opts.pontos, opts.folga), lad = ladrilhos(Q, W, H, 1);
-    if (!lad.length || lad.length > 120) return null;
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d');
-    cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, W, H);
-    let ok = 0, fim = false;
-    // "?pdf=1": cópia própria com permissão de leitura (as imagens guardadas para o mapa não servem para o PDF)
-    await Promise.race([Promise.all(lad.map(l => carrega(l.url + '?pdf=1').then(im => { if (!fim) { cx.drawImage(im, l.x - 0.5, l.y - 0.5, l.w + 1, l.h + 1); ok++; } }).catch(() => {}))), new Promise(r => setTimeout(r, 10000))]);
-    fim = true;
-    if (ok < lad.length * 0.75) return null;
-    // véu verde da marca por cima da imagem (fica igual à tela)
-    // imagem em verde bem clarinho (igual à tela): tons de cinza misturados a um verde claro
-    try {
-      const d = cx.getImageData(0, 0, W, H), a = d.data, B = [238, 246, 228];
-      for (let i = 0; i < a.length; i += 4) { const g = (0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2]) / 255, m = 0.81 + 0.19 * g; a[i] = B[0] * m; a[i + 1] = B[1] * m; a[i + 2] = B[2] * m; }
-      cx.putImageData(d, 0, 0);
-      return cv.toDataURL('image/jpeg', 0.86);
-    } catch (e) { return null; }
   }
 
   // ---- PDF (jsPDF): mesmo desenho, em mm, recortado dentro do retângulo ----
@@ -12129,7 +12098,7 @@ window.EscFaz = (function () {
     doc.text(leg, x2 - 2, y2 - 2.5, { align: 'right' });
     return true;
   }
-  window.MapaArea = { svg, caixa, caixas, pdf, fundoPdf, montar, usaSat };
+  window.MapaArea = { svg, caixa, caixas, pdf, montar };
 })();
 
 // Editar o contorno de um talhão já cadastrado: mover, criar e apagar pontos no mapa,

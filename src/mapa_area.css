@@ -48,21 +48,20 @@
 html:not(.ma-desenho) .ma-fsel [data-ma-fundo="sat"], html.ma-desenho .ma-fsel [data-ma-fundo="desenho"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
 .ma-esc .ma-esc-bg { fill: none; opacity: 1; }
 .ma-cred { display: none; }
-/* Mapa com imagem de satélite: imagem em verde bem clarinho, talhões da ordem em verde da marca */
-.ma-sat:not(.ma-sem-img) .ma-fundo { fill: #eef6e4; }
-.ma-sat:not(.ma-sem-img) .ma-img { filter: grayscale(1) contrast(1.05); opacity: .2; mix-blend-mode: multiply; }
-.ma-sat:not(.ma-sem-img) .ma-viz { fill: rgba(255,255,255,.08); stroke: rgba(47,78,33,.5); stroke-width: 1; }
-.ma-sat:not(.ma-sem-img) .ma-alvo { fill: rgba(94,129,69,.5); stroke: #4f7a3a; stroke-width: 2.4; }
-.ma-sat.ma-clic:not(.ma-sem-img) .ma-viz:hover { fill: rgba(94,129,69,.2); }
-.ma-sat.ma-clic:not(.ma-sem-img) .ma-alvo:hover { fill: rgba(94,129,69,.65); }
-.ma-sat:not(.ma-sem-img) .ma-nome { fill: #263f1a; stroke: rgba(255,255,255,.92); stroke-width: 4px; letter-spacing: .01em; }
-.ma-sat:not(.ma-sem-img) .ma-esc .ma-esc-bg { fill: rgba(255,255,255,.75); }
-.ma-sat:not(.ma-sem-img) .ma-esc rect:not(.ma-esc-bg) { fill: #2b3a22; opacity: .85; }
-.ma-sat:not(.ma-sem-img) .ma-esc text { fill: #2b3a22; }
-.ma-sat:not(.ma-sem-img) .ma-cred { display: inline; font: 500 9.5px var(--font-body); fill: rgba(43,58,34,.7); text-anchor: end; }
-.ma-sat:not(.ma-sem-img) .ma-norte circle { fill: #fff; stroke: rgba(43,58,34,.15); }
-.ma-sat:not(.ma-sem-img) .ma-norte path { fill: #2b3a22; opacity: .85; }
-.ma-sat:not(.ma-sem-img) .ma-norte text { fill: #2b3a22; }
+/* Mapa com imagem de satélite */
+.ma-sat:not(.ma-sem-img) .ma-fundo { fill: #2c3427; }
+.ma-sat:not(.ma-sem-img) .ma-viz { fill: rgba(255,255,255,.02); stroke: rgba(255,255,255,.62); stroke-width: 1; }
+.ma-sat:not(.ma-sem-img) .ma-alvo { fill: rgba(214,240,168,.26); stroke: #e3f8b5; stroke-width: 2.4; filter: drop-shadow(0 0 1.5px rgba(0,0,0,.55)); }
+.ma-sat.ma-clic:not(.ma-sem-img) .ma-viz:hover { fill: rgba(255,255,255,.14); }
+.ma-sat.ma-clic:not(.ma-sem-img) .ma-alvo:hover { fill: rgba(214,240,168,.4); }
+.ma-sat:not(.ma-sem-img) .ma-nome { fill: #fff; stroke: rgba(16,22,12,.82); stroke-width: 4px; letter-spacing: .01em; }
+.ma-sat:not(.ma-sem-img) .ma-esc .ma-esc-bg { fill: rgba(16,22,12,.55); }
+.ma-sat:not(.ma-sem-img) .ma-norte text { fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.5); stroke-width: 2.5px; }
+.ma-sat:not(.ma-sem-img) .ma-esc rect:not(.ma-esc-bg) { fill: #fff; opacity: .95; }
+.ma-sat:not(.ma-sem-img) .ma-esc text { fill: #fff; }
+.ma-sat:not(.ma-sem-img) .ma-cred { display: inline; font: 500 9.5px var(--font-body); fill: rgba(255,255,255,.8); text-anchor: end; paint-order: stroke; stroke: rgba(0,0,0,.45); stroke-width: 2px; }
+.ma-sat:not(.ma-sem-img) .ma-norte circle { fill: rgba(255,255,255,.95); stroke: none; }
 .ma-sat.ma-sem-img .ma-img { display: none; }
-html:not(.ma-desenho) .ma-leg .ma-l-alvo { background: rgba(94,129,69,.6); border-color: #4f7a3a; }
-html:not(.ma-desenho) .ma-leg .ma-l-viz { background: #dfe9d2; border: 1.5px solid rgba(47,78,33,.5); }
+html:not(.ma-desenho) .ma-leg .ma-l-alvo { background: #6f8a5a; border-color: #e3f8b5; box-shadow: inset 0 0 0 20px rgba(214,240,168,.3); }
+html:not(.ma-desenho) .ma-leg .ma-l-viz { background: #5d6b52; border: 1.5px solid rgba(255,255,255,.85); }
+.ma-sat:not(.ma-sem-img) .ma-norte path { fill: #2b2b2b; opacity: .9; }

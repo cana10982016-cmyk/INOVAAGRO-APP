@@ -2695,23 +2695,19 @@
       doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...TINTA); doc.text('Mapa da área de aplicação', M, y);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...CINZA); doc.text(grpF.length + ' fazendas · ' + ts.length + ' talhão(ões) · ' + n2(area) + ' ha', W - M, y, { align: 'right' });
       y += 4;
-      if (MapaArea.usaSat()) toast('Buscando a imagem de satélite…');
-      const fundos = await Promise.all(grpF.map(g => MapaArea.fundoPdf(g.ts.map(t => t.id), GW, GH)));
       grpF.forEach((g, i) => {
         const col = i % 2; if (col === 0 && i > 0) y += GH + 9; if (col === 0 && y + GH + 6 > 280) { doc.addPage(); y = 18; }
         const gx = M + col * (GW + 6);
         doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(...TINTA); doc.text(doc.splitTextToSize(g.f?.nome || 'Fazenda', GW - 30)[0], gx, y + 3);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.setTextColor(...CINZA); doc.text(g.ts.length + ' talhão(ões) · ' + n2(g.ts.reduce((a, t) => a + areaT(t), 0)) + ' ha', gx + GW, y + 3, { align: 'right' });
-        MapaArea.pdf(doc, gx, y + 5, GW, GH, g.ts.map(t => t.id), { legenda: 'Verde: talhões da ordem', fundo: fundos[i] });
+        MapaArea.pdf(doc, gx, y + 5, GW, GH, g.ts.map(t => t.id), { legenda: 'Verde: talhões da ordem' });
       });
       y += GH + 7;
     } else if (window.MapaArea && MapaArea.montar(o.talhao_ids)) {
       const livre = 262 - y - 9; let MH = Math.min(92, livre); if (livre < 52) { doc.addPage(); y = 18; MH = 110; }
       doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...TINTA); doc.text('Mapa da área de aplicação', M, y);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...CINZA); doc.text(ts.length + ' talhão(ões) · ' + n2(area) + ' ha', W - M, y, { align: 'right' });
-      if (MapaArea.usaSat()) toast('Buscando a imagem de satélite…');
-      const fundo = await MapaArea.fundoPdf(o.talhao_ids, W - 2 * M, MH);
-      if (MapaArea.pdf(doc, M, y + 2.5, W - 2 * M, MH, o.talhao_ids, { legenda: 'Talhões da ordem em verde · demais talhões da fazenda em branco', fundo })) y += MH + 2.5;
+      if (MapaArea.pdf(doc, M, y + 2.5, W - 2 * M, MH, o.talhao_ids, { legenda: 'Talhões da ordem em verde · demais talhões da fazenda em branco' })) y += MH + 2.5;
     }
     y += 6;
     const temAss = !!(window.Assinatura && Assinatura.img()); if (temAss) y += 6;
@@ -3048,10 +3044,8 @@
     }
     return { lista, imgs };
   }
-  async function mapaPDF(doc, x, y, w, h, ids, pontos, legenda) {
-    if (!window.MapaArea) return false;
-    const fundo = await MapaArea.fundoPdf(ids, w, h, { pontos, folga: 0.25 });
-    return MapaArea.pdf(doc, x, y, w, h, ids, { pontos, folga: 0.25, fundo, legenda: legenda || 'Talhão em verde · pontos da visita numerados · demais talhões da fazenda em branco' });
+  function mapaPDF(doc, x, y, w, h, ids, pontos, legenda) {
+    return !!window.MapaArea && MapaArea.pdf(doc, x, y, w, h, ids, { pontos, folga: 0.25, legenda: legenda || 'Talhão em verde · pontos da visita numerados · demais talhões da fazenda em branco' });
   }
   async function visitaPDF(m) {
     try { await loadLib('jspdf'); await loadLib('autotable'); } catch (e) { toast('Não foi possível carregar o gerador de PDF. Verifique a internet.'); return; }
@@ -3093,8 +3087,8 @@
     const pts = (m.pontos || []).map((q, i) => ({ lat: q.lat == null ? null : num(q.lat), lng: q.lng == null ? null : num(q.lng), n: i + 1 })).filter(q => q.lat != null && q.lng != null && (q.lat || q.lng)); // mantém o número do ponto igual ao das fotos
     const idsRec = rcv ? [...new Set([...(rcv.talhao_ids || []), ...(m.talhao_id ? [m.talhao_id] : [])].map(key))] : null;
     if (idsRec) y += 4;
-    if (inteira && !idsRec) { if (talsF.some(x => x.geometry)) { if (y > 190) { doc.addPage(); y = 18; } tit('Mapa da fazenda'); if (await mapaPDF(doc, M, y, W - 2 * M, 76, talsF.map(x => x.id), pts, 'Fazenda inteira em verde · pontos da visita numerados')) y += 82; } }
-    else if ((t || inteira) && ((t && t.geometry) || idsRec)) { if (y > 190) { doc.addPage(); y = 18; } tit(idsRec && (idsRec.length > 1 || inteira) ? 'Mapa da área recomendada' : 'Mapa do talhão'); if (await mapaPDF(doc, M, y, W - 2 * M, 76, idsRec || [t.id], pts, idsRec && (idsRec.length > 1 || inteira) ? 'Área recomendada em verde · pontos da visita numerados · demais talhões da fazenda em branco' : null)) y += 82; }
+    if (inteira && !idsRec) { if (talsF.some(x => x.geometry)) { if (y > 190) { doc.addPage(); y = 18; } tit('Mapa da fazenda'); if (mapaPDF(doc, M, y, W - 2 * M, 76, talsF.map(x => x.id), pts, 'Fazenda inteira em verde · pontos da visita numerados')) y += 82; } }
+    else if ((t || inteira) && ((t && t.geometry) || idsRec)) { if (y > 190) { doc.addPage(); y = 18; } tit(idsRec && (idsRec.length > 1 || inteira) ? 'Mapa da área recomendada' : 'Mapa do talhão'); if (mapaPDF(doc, M, y, W - 2 * M, 76, idsRec || [t.id], pts, idsRec && (idsRec.length > 1 || inteira) ? 'Área recomendada em verde · pontos da visita numerados · demais talhões da fazenda em branco' : null)) y += 82; }
     if (inteira && (m.pontos || []).length) {
       // visita da fazenda inteira: cada ponto com o talhão onde foi marcado
       if (y > 250) { doc.addPage(); y = 18; } tit('Pontos da visita por talhão');
