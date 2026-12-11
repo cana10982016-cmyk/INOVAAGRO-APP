@@ -1,9 +1,30 @@
-// ---------- Mapa da área: desenho dos talhões escolhidos (tela e PDF), sem depender de internet ----------
+// ---------- Mapa da área: talhões escolhidos (tela e PDF) sobre imagem de satélite ou em desenho simples ----------
+// Padrão: desenho próprio (não depende de internet). O satélite é opcional, só na tela; o PDF sai sempre em desenho.
 (function () {
   const I = () => window.INOVA;
   const k = v => String(v ?? '');
   const aneis = g => !g ? [] : g.type === 'Polygon' ? g.coordinates : g.type === 'MultiPolygon' ? g.coordinates.flat() : [];
   const poligonos = g => !g ? [] : g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+
+  // Fundo: satélite (Esri World Imagery, o mesmo do mapa principal, e aproveita as fazendas baixadas para usar sem internet) ou desenho
+  const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
+  const LS = 'inovaagro.mapaArea.fundo';
+  const usaSat = () => { try { return localStorage.getItem(LS) === 'sat'; } catch (e) { return false; } }; // padrão: desenho
+  const aplicaFundo = () => document.documentElement.classList.toggle('ma-desenho', !usaSat());
+  aplicaFundo();
+  // Quadradinhos de imagem que cobrem o mapa. dens = pixels de imagem por unidade do desenho (2 na tela de alta definição)
+  function ladrilhos(Q, W, H, dens) {
+    const z = Math.max(3, Math.min(18, Math.ceil(Math.log2(360 * Q.kx * Q.s * dens / 256)))), n = 2 ** z;
+    const tx = lo => (lo + 180) / 360 * n, ty = la => { const r = la * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n; };
+    const lo = x => x / n * 360 - 180, la = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI;
+    const [a, d] = Q.inv(0, 0), [c, b] = Q.inv(W, H), out = [];
+    for (let x = Math.floor(tx(a)); x <= Math.floor(tx(c)); x++) for (let y = Math.floor(ty(d)); y <= Math.floor(ty(b)); y++) {
+      if (y < 0 || y >= n) continue;
+      const [x0, y0] = Q.P([lo(x), la(y)]), [x1, y1] = Q.P([lo(x + 1), la(y + 1)]);
+      out.push({ url: SAT + z + '/' + y + '/' + (((x % n) + n) % n), x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+    }
+    return out;
+  }
 
   // Talhões escolhidos + os demais talhões da(s) mesma(s) fazenda(s), para dar contexto
   function montar(ids, fazIds) {
@@ -31,8 +52,9 @@
     if (cw / ch > w / h) ch = cw * h / w; else cw = ch * w / h;
     const cx = (a + c) / 2, cy = (b + d) / 2, s = w / cw;
     const P = ([lo, la]) => [w / 2 + (lo - cx) * kx * s, h / 2 - (la - cy) * s];
+    const inv = (x, y) => [cx + (x - w / 2) / (kx * s), cy - (y - h / 2) / s];
     const mPorUnid = 111320 / s; // metros por unidade do desenho (mm no PDF, px na tela)
-    return { P, s, mPorUnid };
+    return { P, inv, s, kx, mPorUnid };
   }
   // Ponto bom para o nome: o lugar mais "de dentro" do maior polígono do talhão
   function pontoNome(t, P) {
@@ -44,7 +66,13 @@
     const distBorda = (x, y) => { let m = Infinity; for (const r of melhor) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [ax, ay] = r[j], [bx, by] = r[i], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, u = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / L)) : 0; m = Math.min(m, Math.hypot(x - ax - u * dx, y - ay - u * dy)); } return m; };
     let best = [(x0 + x1) / 2, (y0 + y1) / 2], bd = dentro(...best) ? distBorda(...best) : -1; const G = 14;
     for (let i = 1; i < G; i++) for (let j = 1; j < G; j++) { const x = x0 + (x1 - x0) * i / G, y = y0 + (y1 - y0) * j / G; if (!dentro(x, y)) continue; const dd = distBorda(x, y); if (dd > bd) { bd = dd; best = [x, y]; } }
-    return { x: best[0], y: best[1], folga: bd, larg: x1 - x0 };
+    return { x: best[0], y: best[1], folga: bd, larg: x1 - x0, area: mArea };
+  }
+  // Um nome só por talhão: quando há dois talhões com o mesmo nome (ex.: um pedaço separado), escreve só no maior
+  function rotulos(alvos, P) {
+    const por = new Map();
+    for (const t of alvos) { const p = pontoNome(t, P); if (!p) continue; const nm = curto(t), ch = nm.trim().toLowerCase(), ant = por.get(ch); if (!ant || p.area > ant.p.area) por.set(ch, { t, p, nm }); }
+    return [...por.values()];
   }
   // Régua de escala com número "redondo"
   function escala(mPorUnid, maxUnid) {
@@ -58,24 +86,40 @@
   // ---- Tela: SVG que segue o tema (claro/escuro). Talhões clicáveis quando opts.clicavel ----
   function svg(ids, opts = {}) {
     const g = montar(ids, opts.fazIds); if (!g) return '';
-    const W = opts.largura || 640, H = opts.alto || 300, Q = quadro(g.quadro || g.alvos, W, H, opts.pontos, g.quadro ? 0.06 : undefined);
+    const W = opts.largura || 640, H = opts.alto || 300, Q = quadro(g.quadro || g.alvos, W, H, opts.pontos, g.quadro ? 0.06 : undefined), sat = usaSat();
     const path = t => aneis(t.geometry).map(r => 'M' + r.map(P => Q.P(P).map(v => v.toFixed(1)).join(',')).join('L') + 'Z').join('');
     const viz = g.viz.map(t => `<path class="ma-viz" d="${path(t)}"${opts.clicavel ? ` data-ma-tal="${esc(t.id)}"><title>${esc(t.nome)} · toque para incluir</title></path>` : '/>'}`).join('');
     const alv = g.alvos.map(t => `<path class="ma-alvo" d="${path(t)}"${opts.clicavel ? ` data-ma-tal="${esc(t.id)}"><title>${esc(t.nome)} · toque para tirar</title></path>` : '/>'}`).join('');
-    const nomes = g.alvos.map(t => { const p = pontoNome(t, Q.P); if (!p) return ''; const nm = curto(t), fs = Math.max(10, Math.min(13, p.folga * 0.9)); return `<text class="ma-nome" x="${p.x.toFixed(1)}" y="${(p.y + fs * 0.35).toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(nm)}</text>`; }).join('');
+    const nomes = rotulos(g.alvos, Q.P).map(({ p, nm }) => { const fs = Math.max(10, Math.min(13, p.folga * 0.9)); return `<text class="ma-nome" x="${p.x.toFixed(1)}" y="${(p.y + fs * 0.35).toFixed(1)}" font-size="${fs.toFixed(1)}">${esc(nm)}</text>`; }).join('');
+    const lad = sat ? ladrilhos(Q, W, H, 2) : [];
+    const img = lad.map(l => `<image class="ma-tile" href="${l.url}" x="${(l.x - 0.3).toFixed(1)}" y="${(l.y - 0.3).toFixed(1)}" width="${(l.w + 0.6).toFixed(1)}" height="${(l.h + 0.6).toFixed(1)}" preserveAspectRatio="none"/>`).join('');
     const pts = (opts.pontos || []).map(p => { const [x, y] = Q.P([p.lng, p.lat]); return `<circle class="ma-pt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/>`; }).join('');
     const e = escala(Q.mPorUnid, 110);
-    const extra = `<g class="ma-esc" transform="translate(14 ${H - 16})"><rect x="0" y="-3" width="${e.unid.toFixed(1)}" height="5" rx="1"/><text x="${(e.unid + 6).toFixed(1)}" y="3">${e.txt}</text></g>
+    const extra = `<g class="ma-esc" transform="translate(14 ${H - 16})"><rect class="ma-esc-bg" x="-7" y="-10" width="${(e.unid + 20 + e.txt.length * 6.2).toFixed(1)}" height="20" rx="10"/><rect x="0" y="-3" width="${e.unid.toFixed(1)}" height="5" rx="1"/><text x="${(e.unid + 6).toFixed(1)}" y="3">${e.txt}</text></g>${sat ? `<text class="ma-cred" x="${W - 8}" y="${H - 7}">Imagem: Esri</text>` : ''}
       <g class="ma-norte" transform="translate(${W - 24} 26)"><circle r="14"/><path d="M0,-9 L5,5 L0,2 L-5,5Z"/><text y="-17">N</text></g>`;
     const id = 'ma' + Math.random().toString(36).slice(2, 7);
-    return `<svg class="ma-svg${opts.clicavel ? ' ma-clic' : ''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa da área: ${esc(g.alvos.map(t => t.nome).join(', '))}" preserveAspectRatio="xMidYMid meet"><defs><clipPath id="${id}"><rect width="${W}" height="${H}" rx="10"/></clipPath></defs><g clip-path="url(#${id})"><rect class="ma-fundo" width="${W}" height="${H}"/>${viz}${alv}${nomes}${pts}</g>${extra}</svg>`;
+    const dados = esc(JSON.stringify({ ids: ids || [], o: { largura: opts.largura, alto: opts.alto, clicavel: opts.clicavel, fazIds: opts.fazIds, pontos: opts.pontos } }));
+    return `<svg class="ma-svg${opts.clicavel ? ' ma-clic' : ''}${sat ? ' ma-sat' : ''}" data-ma="${dados}" data-ma-n="${lad.length}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa da área: ${esc(g.alvos.map(t => t.nome).join(', '))}" preserveAspectRatio="xMidYMid meet"><defs><clipPath id="${id}"><rect width="${W}" height="${H}" rx="10"/></clipPath></defs><g clip-path="url(#${id})"><rect class="ma-fundo" width="${W}" height="${H}"/>${img ? `<g class="ma-img">${img}</g>` : ''}${viz}${alv}${nomes}${pts}</g>${extra}</svg>`;
+  }
+  // Escolha do fundo na tela (o PDF sai sempre em desenho)
+  const botaoFundo = () => `<span class="ma-fsel" role="group" aria-label="Fundo do mapa"><button type="button" data-ma-fundo="sat">Satélite</button><button type="button" data-ma-fundo="desenho">Desenho</button></span>`;
+  function trocaFundo(v) {
+    try { localStorage.setItem(LS, v); } catch (e) {}
+    aplicaFundo();
+    for (const el of document.querySelectorAll('svg.ma-svg[data-ma]')) { try { const d = JSON.parse(el.getAttribute('data-ma')); const novo = svg(d.ids, d.o); if (novo) el.outerHTML = novo; } catch (e) {} }
+  }
+  if (!window.__maFundo) {
+    window.__maFundo = 1;
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ma-fundo]'); if (!b) return; e.preventDefault(); e.stopPropagation(); trocaFundo(b.dataset.maFundo); }, true);
+    // Sem internet a imagem não vem: passado de um terço de falhas, o mapa volta para o desenho
+    document.addEventListener('error', e => { const t = e.target; if (!t || !t.classList || !t.classList.contains('ma-tile')) return; const s = t.ownerSVGElement; t.remove(); if (!s) return; s.__erros = (s.__erros || 0) + 1; if (s.__erros >= Math.max(1, (+s.dataset.maN || 1) / 3)) s.classList.add('ma-sem-img'); }, true);
   }
   // Caixa completa (cabeçalho + mapa + legenda) para a tela
   function caixa(ids, opts = {}) {
     const g = montar(ids, opts.fazIds), N = I();
     if (!g) return opts.vazio === false ? '' : `<div class="ma-box ma-vazio"><span>${opts.semTalhao || 'Marque os talhões para ver o mapa da área.'}</span></div>`;
     const area = g.alvos.reduce((a, t) => a + (+t.area_ha || 0), 0), semGeo = (ids || []).length - g.alvos.length;
-    return `<div class="ma-box${opts.compacto ? ' ma-compacto' : ''}"><div class="ma-h"><b>${opts.titulo || 'Mapa da área'}</b><span>${g.quadro ? 'nenhum talhão marcado' : g.alvos.length + ' talhão(ões) · ' + N.fmtHa(area) + ' ha'}</span></div>${svg(ids, opts)}<div class="ma-leg"><span><i class="ma-l-alvo"></i>${opts.legAlvo || 'Área da recomendação'}</span><span><i class="ma-l-viz"></i>Demais talhões da fazenda</span>${opts.pontos && opts.pontos.length ? '<span><i class="ma-l-pt"></i>Pontos da visita</span>' : ''}${opts.clicavel ? '<em>Toque no talhão para marcar ou desmarcar</em>' : ''}${semGeo > 0 ? `<em>${semGeo} talhão(ões) sem contorno no mapa</em>` : ''}</div></div>`;
+    return `<div class="ma-box${opts.compacto ? ' ma-compacto' : ''}"><div class="ma-h"><b>${opts.titulo || 'Mapa da área'}</b>${botaoFundo()}<span>${g.quadro ? 'nenhum talhão marcado' : g.alvos.length + ' talhão(ões) · ' + N.fmtHa(area) + ' ha'}</span></div>${svg(ids, opts)}<div class="ma-leg"><span><i class="ma-l-alvo"></i>${opts.legAlvo || 'Área da recomendação'}</span><span><i class="ma-l-viz"></i>Demais talhões da fazenda</span>${opts.pontos && opts.pontos.length ? '<span><i class="ma-l-pt"></i>Pontos da visita</span>' : ''}${opts.clicavel ? '<em>Toque no talhão para marcar ou desmarcar</em>' : ''}${semGeo > 0 ? `<em>${semGeo} talhão(ões) sem contorno no mapa</em>` : ''}</div></div>`;
   }
 
   // Várias fazendas: um mapa por fazenda, lado a lado (fazendas costumam ficar longe uma da outra)
@@ -91,7 +135,7 @@
       const ar = tids.reduce((a, id) => a + (+(N.get('talhoes', id) || {}).area_ha || 0), 0), m = svg(tids, Object.assign({}, opts, { largura: 420, alto: 240 }));
       return `<div class="ma-fz"><div class="ma-fz-h"><b title="${nm}">${nm}</b><span>${tids.length} talhão(ões) · ${N.fmtHa(ar)} ha</span></div>${m || '<div class="ma-vazio"><span>Talhões sem contorno no mapa.</span></div>'}</div>`;
     }).join('');
-    return `<div class="ma-box ma-multi"><div class="ma-h"><b>${opts.titulo || 'Mapa da área'}</b><span>${porF.size} fazendas · ${alvos.length} talhão(ões) · ${N.fmtHa(area)} ha</span></div><div class="ma-grade">${um}</div><div class="ma-leg"><span><i class="ma-l-alvo"></i>${opts.legAlvo || 'Área da recomendação'}</span><span><i class="ma-l-viz"></i>Demais talhões da fazenda</span>${opts.clicavel ? '<em>Toque no talhão para marcar ou desmarcar</em>' : ''}</div></div>`;
+    return `<div class="ma-box ma-multi"><div class="ma-h"><b>${opts.titulo || 'Mapa da área'}</b>${botaoFundo()}<span>${porF.size} fazendas · ${alvos.length} talhão(ões) · ${N.fmtHa(area)} ha</span></div><div class="ma-grade">${um}</div><div class="ma-leg"><span><i class="ma-l-alvo"></i>${opts.legAlvo || 'Área da recomendação'}</span><span><i class="ma-l-viz"></i>Demais talhões da fazenda</span>${opts.clicavel ? '<em>Toque no talhão para marcar ou desmarcar</em>' : ''}</div></div>`;
   }
 
   // ---- PDF (jsPDF): mesmo desenho, em mm, recortado dentro do retângulo ----
@@ -108,14 +152,23 @@
       return corta(pts, p => p[1] <= y2, (p, q) => emY(p, q, y2));
     };
     const poli = (r, st) => { const pts = recorta(r.map(P)); if (pts.length < 3) return; const dl = pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]); doc.lines(dl, pts[0][0], pts[0][1], [1, 1], st, true); };
-    doc.setFillColor(244, 246, 240); doc.setDrawColor(222, 226, 216); doc.setLineWidth(0.2); doc.roundedRect(x, y, w, h, 2, 2, 'FD');
-    for (const v of g.viz) { doc.setFillColor(255, 255, 255); doc.setDrawColor(196, 201, 190); doc.setLineWidth(0.2); for (const r of aneis(v.geometry)) poli(r, 'FD'); }
-    doc.setFillColor(205, 225, 184); doc.setDrawColor(79, 122, 58); doc.setLineWidth(0.6); for (const t of g.alvos) for (const r of aneis(t.geometry)) poli(r, 'FD');
+    const sat = !!opts.fundo, opac = v => { try { doc.setGState(new doc.GState({ opacity: v })); return true; } catch (e) { return false; } };
+    if (sat) {
+      doc.addImage(opts.fundo, 'JPEG', x, y, w, h, undefined, 'FAST');
+      doc.setDrawColor(120, 150, 100); doc.setLineWidth(0.3); for (const v of g.viz) for (const r of aneis(v.geometry)) poli(r, 'S');
+      if (opac(0.5)) { doc.setFillColor(94, 129, 69); for (const t of g.alvos) for (const r of aneis(t.geometry)) poli(r, 'F'); opac(1); }
+      doc.setDrawColor(79, 122, 58); doc.setLineWidth(0.7); for (const t of g.alvos) for (const r of aneis(t.geometry)) poli(r, 'S');
+      doc.setDrawColor(222, 226, 216); doc.setLineWidth(0.2); doc.roundedRect(x, y, w, h, 2, 2, 'S');
+    } else {
+      doc.setFillColor(244, 246, 240); doc.setDrawColor(222, 226, 216); doc.setLineWidth(0.2); doc.roundedRect(x, y, w, h, 2, 2, 'FD');
+      for (const v of g.viz) { doc.setFillColor(255, 255, 255); doc.setDrawColor(196, 201, 190); doc.setLineWidth(0.2); for (const r of aneis(v.geometry)) poli(r, 'FD'); }
+      doc.setFillColor(205, 225, 184); doc.setDrawColor(79, 122, 58); doc.setLineWidth(0.6); for (const t of g.alvos) for (const r of aneis(t.geometry)) poli(r, 'FD');
+    }
     // nomes dos talhões escolhidos, em etiqueta branca
     doc.setFont('helvetica', 'bold');
-    for (const t of g.alvos) {
-      const p = pontoNome(t, P); if (!p || p.x < x + 3 || p.x > x2 - 3 || p.y < y + 3 || p.y > y2 - 3) continue;
-      const nm = curto(t), fs = Math.max(6, Math.min(8, p.folga * 2.4)); doc.setFontSize(fs);
+    for (const { p, nm } of rotulos(g.alvos, P)) {
+      if (p.x < x + 3 || p.x > x2 - 3 || p.y < y + 3 || p.y > y2 - 3) continue;
+      const fs = Math.max(6, Math.min(8, p.folga * 2.4)); doc.setFontSize(fs);
       const tw = doc.getTextWidth(nm) + 2.4, th = fs * 0.42 + 1.4;
       doc.setFillColor(255, 255, 255); doc.setDrawColor(79, 122, 58); doc.setLineWidth(0.25); doc.roundedRect(p.x - tw / 2, p.y - th / 2, tw, th, 0.9, 0.9, 'FD');
       doc.setTextColor(47, 78, 33); doc.text(nm, p.x, p.y + fs * 0.13, { align: 'center' });
@@ -139,8 +192,14 @@
     doc.setFillColor(60, 60, 60); doc.rect(ex, ey - 0.8, e.unid, 1.4, 'F');
     doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.text(e.txt, ex + e.unid + 1.8, ey + 0.6);
     // legenda
-    doc.setFontSize(7); doc.setTextColor(120);
-    doc.text(opts.legenda || 'Área da aplicação em verde · demais talhões da fazenda em branco', x2 - 2, y2 - 2.5, { align: 'right' });
+    let leg = opts.legenda || 'Área da aplicação em verde · demais talhões da fazenda em branco';
+    doc.setFontSize(7);
+    if (sat) {
+      leg = leg.replace(/em branco/gi, 'só contornados') + ' · Imagem: Esri';
+      const lw = doc.getTextWidth(leg) + 4; doc.setFillColor(255, 255, 255); doc.setDrawColor(225); doc.setLineWidth(0.2); doc.roundedRect(x2 - 2 - lw + 1, y2 - 5.6, lw, 4.4, 1, 1, 'FD');
+      doc.setTextColor(90);
+    } else doc.setTextColor(120);
+    doc.text(leg, x2 - 2, y2 - 2.5, { align: 'right' });
     return true;
   }
   window.MapaArea = { svg, caixa, caixas, pdf, montar };
