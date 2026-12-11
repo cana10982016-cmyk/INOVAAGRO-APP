@@ -3158,24 +3158,24 @@ button.tp-al:hover { border-color: color-mix(in srgb, currentColor 30%, var(--li
 html:not(.ma-desenho) .ma-fsel [data-ma-fundo="sat"], html.ma-desenho .ma-fsel [data-ma-fundo="desenho"] { background: var(--surface); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
 .ma-esc .ma-esc-bg { fill: none; opacity: 1; }
 .ma-cred { display: none; }
-/* Mapa com imagem de satélite */
-.ma-sat:not(.ma-sem-img) .ma-fundo { fill: #3f5b2c; }
-.ma-sat:not(.ma-sem-img) .ma-img { opacity: .72; }
-.ma-sat:not(.ma-sem-img) .ma-viz { fill: rgba(255,255,255,.02); stroke: rgba(255,255,255,.62); stroke-width: 1; }
-.ma-sat:not(.ma-sem-img) .ma-alvo { fill: rgba(122,170,82,.55); stroke: #e3f8b5; stroke-width: 2.4; filter: drop-shadow(0 0 1.5px rgba(0,0,0,.55)); }
-.ma-sat.ma-clic:not(.ma-sem-img) .ma-viz:hover { fill: rgba(255,255,255,.14); }
-.ma-sat.ma-clic:not(.ma-sem-img) .ma-alvo:hover { fill: rgba(122,170,82,.7); }
-.ma-sat:not(.ma-sem-img) .ma-nome { fill: #fff; stroke: rgba(16,22,12,.82); stroke-width: 4px; letter-spacing: .01em; }
-.ma-sat:not(.ma-sem-img) .ma-esc .ma-esc-bg { fill: rgba(16,22,12,.55); }
-.ma-sat:not(.ma-sem-img) .ma-norte text { fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.5); stroke-width: 2.5px; }
-.ma-sat:not(.ma-sem-img) .ma-esc rect:not(.ma-esc-bg) { fill: #fff; opacity: .95; }
-.ma-sat:not(.ma-sem-img) .ma-esc text { fill: #fff; }
-.ma-sat:not(.ma-sem-img) .ma-cred { display: inline; font: 500 9.5px var(--font-body); fill: rgba(255,255,255,.8); text-anchor: end; paint-order: stroke; stroke: rgba(0,0,0,.45); stroke-width: 2px; }
-.ma-sat:not(.ma-sem-img) .ma-norte circle { fill: rgba(255,255,255,.95); stroke: none; }
+/* Mapa com imagem de satélite: imagem em verde bem clarinho, talhões da ordem em verde da marca */
+.ma-sat:not(.ma-sem-img) .ma-fundo { fill: #e8f2dc; }
+.ma-sat:not(.ma-sem-img) .ma-img { filter: grayscale(1) contrast(1.05); opacity: .3; mix-blend-mode: multiply; }
+.ma-sat:not(.ma-sem-img) .ma-viz { fill: rgba(255,255,255,.08); stroke: rgba(47,78,33,.5); stroke-width: 1; }
+.ma-sat:not(.ma-sem-img) .ma-alvo { fill: rgba(94,129,69,.5); stroke: #4f7a3a; stroke-width: 2.4; }
+.ma-sat.ma-clic:not(.ma-sem-img) .ma-viz:hover { fill: rgba(94,129,69,.2); }
+.ma-sat.ma-clic:not(.ma-sem-img) .ma-alvo:hover { fill: rgba(94,129,69,.65); }
+.ma-sat:not(.ma-sem-img) .ma-nome { fill: #263f1a; stroke: rgba(255,255,255,.92); stroke-width: 4px; letter-spacing: .01em; }
+.ma-sat:not(.ma-sem-img) .ma-esc .ma-esc-bg { fill: rgba(255,255,255,.75); }
+.ma-sat:not(.ma-sem-img) .ma-esc rect:not(.ma-esc-bg) { fill: #2b3a22; opacity: .85; }
+.ma-sat:not(.ma-sem-img) .ma-esc text { fill: #2b3a22; }
+.ma-sat:not(.ma-sem-img) .ma-cred { display: inline; font: 500 9.5px var(--font-body); fill: rgba(43,58,34,.7); text-anchor: end; }
+.ma-sat:not(.ma-sem-img) .ma-norte circle { fill: #fff; stroke: rgba(43,58,34,.15); }
+.ma-sat:not(.ma-sem-img) .ma-norte path { fill: #2b3a22; opacity: .85; }
+.ma-sat:not(.ma-sem-img) .ma-norte text { fill: #2b3a22; }
 .ma-sat.ma-sem-img .ma-img { display: none; }
-html:not(.ma-desenho) .ma-leg .ma-l-alvo { background: #7aaa52; border-color: #e3f8b5; }
-html:not(.ma-desenho) .ma-leg .ma-l-viz { background: #5d6b52; border: 1.5px solid rgba(255,255,255,.85); }
-.ma-sat:not(.ma-sem-img) .ma-norte path { fill: #2b2b2b; opacity: .9; }
+html:not(.ma-desenho) .ma-leg .ma-l-alvo { background: rgba(94,129,69,.6); border-color: #4f7a3a; }
+html:not(.ma-desenho) .ma-leg .ma-l-viz { background: #dfe9d2; border: 1.5px solid rgba(47,78,33,.5); }
 
 /* Editar contorno do talhão (src/contorno.js) */
 .ct-pt { background: none; border: 0; }
@@ -12049,15 +12049,20 @@ window.EscFaz = (function () {
     const K = 9, W = Math.round(w * K), H = Math.round(h * K), Q = quadro(g.alvos, W, H, opts.pontos, opts.folga), lad = ladrilhos(Q, W, H, 1);
     if (!lad.length || lad.length > 120) return null;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d');
-    cx.fillStyle = '#2c3427'; cx.fillRect(0, 0, W, H);
+    cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, W, H);
     let ok = 0, fim = false;
     // "?pdf=1": cópia própria com permissão de leitura (as imagens guardadas para o mapa não servem para o PDF)
     await Promise.race([Promise.all(lad.map(l => carrega(l.url + '?pdf=1').then(im => { if (!fim) { cx.drawImage(im, l.x - 0.5, l.y - 0.5, l.w + 1, l.h + 1); ok++; } }).catch(() => {}))), new Promise(r => setTimeout(r, 10000))]);
     fim = true;
     if (ok < lad.length * 0.75) return null;
     // véu verde da marca por cima da imagem (fica igual à tela)
-    cx.globalAlpha = 0.28; cx.fillStyle = '#3f5b2c'; cx.fillRect(0, 0, W, H); cx.globalAlpha = 1;
-    try { return cv.toDataURL('image/jpeg', 0.84); } catch (e) { return null; }
+    // imagem em verde bem clarinho (igual à tela): tons de cinza misturados a um verde claro
+    try {
+      const d = cx.getImageData(0, 0, W, H), a = d.data, B = [232, 242, 220];
+      for (let i = 0; i < a.length; i += 4) { const g = (0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2]) / 255, m = 0.72 + 0.28 * g; a[i] = B[0] * m; a[i + 1] = B[1] * m; a[i + 2] = B[2] * m; }
+      cx.putImageData(d, 0, 0);
+      return cv.toDataURL('image/jpeg', 0.86);
+    } catch (e) { return null; }
   }
 
   // ---- PDF (jsPDF): mesmo desenho, em mm, recortado dentro do retângulo ----
@@ -12077,9 +12082,9 @@ window.EscFaz = (function () {
     const sat = !!opts.fundo, opac = v => { try { doc.setGState(new doc.GState({ opacity: v })); return true; } catch (e) { return false; } };
     if (sat) {
       doc.addImage(opts.fundo, 'JPEG', x, y, w, h, undefined, 'FAST');
-      doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.3); for (const v of g.viz) for (const r of aneis(v.geometry)) poli(r, 'S');
-      if (opac(0.55)) { doc.setFillColor(122, 170, 82); for (const t of g.alvos) for (const r of aneis(t.geometry)) poli(r, 'F'); opac(1); }
-      doc.setDrawColor(222, 247, 170); doc.setLineWidth(0.8); for (const t of g.alvos) for (const r of aneis(t.geometry)) poli(r, 'S');
+      doc.setDrawColor(120, 150, 100); doc.setLineWidth(0.3); for (const v of g.viz) for (const r of aneis(v.geometry)) poli(r, 'S');
+      if (opac(0.5)) { doc.setFillColor(94, 129, 69); for (const t of g.alvos) for (const r of aneis(t.geometry)) poli(r, 'F'); opac(1); }
+      doc.setDrawColor(79, 122, 58); doc.setLineWidth(0.7); for (const t of g.alvos) for (const r of aneis(t.geometry)) poli(r, 'S');
       doc.setDrawColor(222, 226, 216); doc.setLineWidth(0.2); doc.roundedRect(x, y, w, h, 2, 2, 'S');
     } else {
       doc.setFillColor(244, 246, 240); doc.setDrawColor(222, 226, 216); doc.setLineWidth(0.2); doc.roundedRect(x, y, w, h, 2, 2, 'FD');
@@ -12117,7 +12122,7 @@ window.EscFaz = (function () {
     let leg = opts.legenda || 'Área da aplicação em verde · demais talhões da fazenda em branco';
     doc.setFontSize(7);
     if (sat) {
-      leg = leg.replace(/em branco/gi, 'contornados em branco') + ' · Imagem: Esri';
+      leg = leg.replace(/em branco/gi, 'só contornados') + ' · Imagem: Esri';
       const lw = doc.getTextWidth(leg) + 4; doc.setFillColor(255, 255, 255); doc.setDrawColor(225); doc.setLineWidth(0.2); doc.roundedRect(x2 - 2 - lw + 1, y2 - 5.6, lw, 4.4, 1, 1, 'FD');
       doc.setTextColor(90);
     } else doc.setTextColor(120);
