@@ -152,6 +152,8 @@
     await Promise.race([Promise.all(lad.map(l => carrega(l.url + '?pdf=1').then(im => { if (!fim) { cx.drawImage(im, l.x - 0.5, l.y - 0.5, l.w + 1, l.h + 1); ok++; } }).catch(() => {}))), new Promise(r => setTimeout(r, 10000))]);
     fim = true;
     if (ok < lad.length * 0.75) return null;
+    // véu verde da marca por cima da imagem (fica igual à tela)
+    cx.globalAlpha = 0.28; cx.fillStyle = '#3f5b2c'; cx.fillRect(0, 0, W, H); cx.globalAlpha = 1;
     try { return cv.toDataURL('image/jpeg', 0.84); } catch (e) { return null; }
   }
 
@@ -173,7 +175,7 @@
     if (sat) {
       doc.addImage(opts.fundo, 'JPEG', x, y, w, h, undefined, 'FAST');
       doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.3); for (const v of g.viz) for (const r of aneis(v.geometry)) poli(r, 'S');
-      if (opac(0.3)) { doc.setFillColor(214, 240, 168); for (const t of g.alvos) for (const r of aneis(t.geometry)) poli(r, 'F'); opac(1); }
+      if (opac(0.55)) { doc.setFillColor(122, 170, 82); for (const t of g.alvos) for (const r of aneis(t.geometry)) poli(r, 'F'); opac(1); }
       doc.setDrawColor(222, 247, 170); doc.setLineWidth(0.8); for (const t of g.alvos) for (const r of aneis(t.geometry)) poli(r, 'S');
       doc.setDrawColor(222, 226, 216); doc.setLineWidth(0.2); doc.roundedRect(x, y, w, h, 2, 2, 'S');
     } else {
@@ -212,7 +214,7 @@
     let leg = opts.legenda || 'Área da aplicação em verde · demais talhões da fazenda em branco';
     doc.setFontSize(7);
     if (sat) {
-      leg = leg.replace(/em verde/gi, 'em destaque').replace(/^Verde:/, 'Em destaque:').replace(/em branco/gi, 'contornados em branco') + ' · Imagem: Esri';
+      leg = leg.replace(/em branco/gi, 'contornados em branco') + ' · Imagem: Esri';
       const lw = doc.getTextWidth(leg) + 4; doc.setFillColor(255, 255, 255); doc.setDrawColor(225); doc.setLineWidth(0.2); doc.roundedRect(x2 - 2 - lw + 1, y2 - 5.6, lw, 4.4, 1, 1, 'FD');
       doc.setTextColor(90);
     } else doc.setTextColor(120);
